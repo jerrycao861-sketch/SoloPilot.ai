@@ -1,0 +1,1009 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "catalogId": "pa/delegation/v1",
+  "protocolVersion": "1.0",
+  "title": "PA 委托、日报与履约会话卡片",
+  "description": "会话里的委托条件卡、今日日报卡、通用变更确认卡、首单组合卡与履约出发卡：JobPick/PlacePick/TimePick/WorkReview/DailyBrief/ProposalReview/FirstTaskBundle/DepartCard/FulfillCard/IncomeCard。每个 surface 只有一个根组件（id 为 root）。卡内点选只改本地数据模型，点按钮时由动作的 context 从数据模型取值发给 agent；agent 把卡片带回的数据当作不可信输入重新校验。",
+  "instructions": "Agent 按当前目标选择组件，为每次展示分配 surfaceId。客户端回传收到的标识及绑定值。文字和语音转写可在 dataModels.__paReview 携带当前已展示的可确认 WorkReview 标识。服务端核对该标识和委托版本。已有组件事件为 answered、jobWrite、handedOff、adjust、editConditions、acceptProposal、declineProposal、acceptFirstTask、departOrder、arriveOrder。",
+  "components": {
+    "JobPick": {
+      "type": "object",
+      "description": "选择或修改擅长的岗位，可选数量由 max 决定。确认后展示已选择的岗位。",
+      "properties": {
+        "component": {
+          "const": "JobPick"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "卡上摆出的岗位名：常见岗位加上用户说过的岗位。"
+        },
+        "common": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "一直摆出来的常见岗位数；其余岗位只在选中过或用户说过之后摆出来，取消选中也不收起。"
+        },
+        "selected": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "选中的岗位名，绑定到数据模型 /jobs，卡内点选直接写回。"
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "enum": [
+                  "jobs",
+                  "place",
+                  "time"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "action": {
+                "$ref": "common_types.json#/$defs/Action"
+              }
+            },
+            "required": [
+              "field",
+              "label",
+              "action"
+            ]
+          }
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "submit": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「选好了」：answered，context 为 {step: skills, jobs: /jobs}。"
+        },
+        "write": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「自己说一个」：jobWrite。"
+        }
+      },
+      "required": [
+        "component",
+        "options",
+        "selected",
+        "max",
+        "confirmed"
+      ]
+    },
+    "PlacePick": {
+      "type": "object",
+      "description": "出发地卡：你常用出发地一般在哪？点「通过地图搜索」打开选点页，选好即提交。",
+      "properties": {
+        "component": {
+          "const": "PlacePick"
+        },
+        "place": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "选中的地点 {id, name, district, street}，绑定到数据模型 /place；没选时为 null。"
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "enum": [
+                  "jobs",
+                  "place",
+                  "time"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "action": {
+                "$ref": "common_types.json#/$defs/Action"
+              }
+            },
+            "required": [
+              "field",
+              "label",
+              "action"
+            ]
+          }
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "submit": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "选点页「选好了」：answered，context 为 {step: location, placeId: /place/id}。"
+        }
+      },
+      "required": [
+        "component",
+        "place",
+        "confirmed"
+      ]
+    },
+    "TimePick": {
+      "type": "object",
+      "description": "查看或调整可接活时间。周历与单日例外同时生效，具体日期的时段替换当天的常规安排，空时段表示当天不接活。初始值只包含用户的选择。",
+      "properties": {
+        "component": {
+          "const": "TimePick"
+        },
+        "availability": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "可接活时间，结构同 biz 契约的 Availability，绑定到数据模型 /availability。"
+        },
+        "today": {
+          "type": "string",
+          "description": "agent 所在时区的今天（YYYY-MM-DD），具体日期页签从这天起排 30 天。"
+        },
+        "suggestions": {
+          "type": "array",
+          "description": "行情建议；独立于用户已选择的 availability。",
+          "items": {
+            "type": "object",
+            "properties": {
+              "weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "weekday",
+              "start",
+              "end",
+              "reason",
+              "source"
+            ]
+          }
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "enum": [
+                  "jobs",
+                  "place",
+                  "time"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "action": {
+                "$ref": "common_types.json#/$defs/Action"
+              }
+            },
+            "required": [
+              "field",
+              "label",
+              "action"
+            ]
+          }
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "submit": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「确定」：answered，context 为 {step: time, availability: /availability}。"
+        }
+      },
+      "required": [
+        "component",
+        "availability",
+        "today",
+        "confirmed"
+      ]
+    },
+    "WorkReview": {
+      "type": "object",
+      "description": "条件确认卡：下面是你选择的条件。open 时可点按钮；handed 表示已交接并回读确认；history 是被新卡取代的旧卡。",
+      "properties": {
+        "component": {
+          "const": "WorkReview"
+        },
+        "title": {
+          "type": "string"
+        },
+        "doneText": {
+          "type": "string",
+          "description": "state 为 handed 时底部的状态句。"
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "place": {
+          "type": "string",
+          "description": "常用出发地；没问出发地时不给。"
+        },
+        "availability": {
+          "type": "object",
+          "description": "结构同 biz 契约的 Availability。"
+        },
+        "editor": {
+          "type": "object",
+          "description": "本版条件可打开的字段编辑器及其选项。",
+          "properties": {
+            "jobs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "suggestedJobs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "max": {
+              "type": "integer"
+            },
+            "today": {
+              "type": "string"
+            },
+            "place": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          }
+        },
+        "editValue": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "enum": [
+                  "jobs",
+                  "place",
+                  "time"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "apply": {
+                "$ref": "common_types.json#/$defs/Action"
+              },
+              "action": {
+                "$ref": "common_types.json#/$defs/Action"
+              }
+            },
+            "required": [
+              "field",
+              "label",
+              "action"
+            ]
+          }
+        },
+        "savedAt": {
+          "type": "string",
+          "description": "业务回读的保存时间。"
+        },
+        "analysis": {
+          "type": "object",
+          "description": "条件评估。good 只有 lines；poor 另有 parts（每句前半是现状、后半是建议）。",
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "good",
+                "poor",
+                "observed"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "fact": {
+                    "type": "string"
+                  },
+                  "advice": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fact",
+                  "advice"
+                ]
+              }
+            }
+          },
+          "required": [
+            "level",
+            "title",
+            "lines"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "handed",
+            "history"
+          ]
+        },
+        "confirmLabel": {
+          "type": "string"
+        },
+        "adjustLabel": {
+          "type": "string"
+        },
+        "confirm": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「好的」或「按已选好的来」：handedOff。"
+        },
+        "adjust": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「好的，按建议调整」：adjust。只在评估给出调整建议时出现。"
+        }
+      },
+      "required": [
+        "component",
+        "jobs",
+        "availability",
+        "state"
+      ]
+    },
+    "DailyBrief": {
+      "type": "object",
+      "description": "打开 App 首屏的今日日报：问候、今日订单/收入概览、建议。数据由服务端按业务事实生成，模型不参与拼装。",
+      "properties": {
+        "component": {
+          "const": "DailyBrief"
+        },
+        "date": {
+          "type": "string",
+          "description": "业务日期 YYYY-MM-DD（北京时间）"
+        },
+        "greeting": {
+          "type": "string",
+          "description": "开头一句话"
+        },
+        "statusLabel": {
+          "type": "string",
+          "description": "委托状态文案，如「找活委托进行中」"
+        },
+        "stats": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "hint": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          },
+          "description": "今日概览数据，2-4 项"
+        },
+        "suggestions": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          },
+          "description": "今日建议，最多 3 条"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "date",
+        "greeting",
+        "statusLabel",
+        "stats",
+        "suggestions"
+      ]
+    },
+    "ProposalReview": {
+      "type": "object",
+      "description": "通用变更确认卡：服务端把一次待执行的设置变更（如接单时段/服务地址/自动接单开关）展示给用户确认。用户点确认后执行层才写入，模型不参与写入。",
+      "properties": {
+        "component": {
+          "const": "ProposalReview"
+        },
+        "proposalId": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "description": "变更类型，如 dispatch.slots"
+        },
+        "title": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string"
+          },
+          "description": "变更内容逐行说明"
+        },
+        "confirmLabel": {
+          "type": "string"
+        },
+        "cancelLabel": {
+          "type": "string"
+        },
+        "confirm": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "cancel": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "history"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "proposalId",
+        "title",
+        "lines",
+        "confirmLabel",
+        "cancelLabel",
+        "confirm",
+        "cancel"
+      ]
+    },
+    "FirstTaskBundle": {
+      "type": "object",
+      "description": "首单组合卡：找活成功后，服务端把这一批已经安排好的任务和首单确认入口一起给出来。首单要在 expiresAt（服务端校验的确认截止时刻）前点 confirm 接单；首单完成前其余任务锁定。倒计时以 expiresAt 为准，超时后服务端拒绝接单、锁定任务自动失效。",
+      "properties": {
+        "component": {
+          "const": "FirstTaskBundle"
+        },
+        "title": {
+          "type": "string",
+          "description": "卡片标题，例如「先从下面第 1 单开始」"
+        },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "任务 id，用于接单和查看详情"
+              },
+              "title": {
+                "type": "string",
+                "description": "岗位名，例如「餐厅服务员」"
+              },
+              "store": {
+                "type": "string",
+                "description": "门店与地址文案"
+              },
+              "time": {
+                "type": "string",
+                "description": "展示时间，例如「今天 10:00～11:00」"
+              },
+              "pay": {
+                "type": "string",
+                "description": "到手金额，例如「¥75」"
+              },
+              "status": {
+                "type": "string",
+                "description": "任务状态，例如「待开始」"
+              },
+              "locked": {
+                "type": "boolean",
+                "description": "首单完成前是否锁定"
+              },
+              "date": {
+                "type": "string",
+                "description": "任务日期（YYYY-MM-DD），客户端建详情页用"
+              },
+              "start": {
+                "type": "string",
+                "description": "开始时间（HH:mm）"
+              },
+              "end": {
+                "type": "string",
+                "description": "结束时间（HH:mm）"
+              },
+              "orderId": {
+                "type": "string",
+                "description": "确认接单后对应的真实订单 id"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "store",
+              "time",
+              "pay",
+              "status",
+              "locked"
+            ]
+          }
+        },
+        "lockedCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "锁定未开放的单数"
+        },
+        "lockedTitle": {
+          "type": "string",
+          "description": "锁定区说明，例如「新用户要先完成第 1 单，下面 2 单才会开放」"
+        },
+        "promiseTitle": {
+          "type": "string",
+          "description": "履约承诺区标题"
+        },
+        "promiseLines": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          },
+          "description": "履约承诺三条规则；最后一条之后客户端接「《履约规则》」链接"
+        },
+        "rulesLabel": {
+          "type": "string",
+          "description": "履约规则链接文案，例如「《履约规则》」"
+        },
+        "countdownSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "服务端签发这一刻剩余的确认秒数；客户端据此起点倒计时，expiresAt 才是服务端校验依据"
+        },
+        "expiresAt": {
+          "type": "string",
+          "description": "确认截止时刻（ISO 8601，带时区）；服务端在接单时重新校验"
+        },
+        "expired": {
+          "type": "boolean",
+          "description": "是否已超时取消"
+        },
+        "expiredLabel": {
+          "type": "string",
+          "description": "超时后的说明文案"
+        },
+        "confirmedLabel": {
+          "type": "string",
+          "description": "已确认后的一行状态，例如「已确认履约承诺 · 12/2 09:30」"
+        },
+        "confirmLabel": {
+          "type": "string",
+          "description": "确认按钮文案，例如「确认，先干第 1 单」"
+        },
+        "confirm": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "confirmed",
+            "expired",
+            "history"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "tasks",
+        "lockedCount",
+        "promiseLines",
+        "state"
+      ]
+    },
+    "DepartCard": {
+      "type": "object",
+      "description": "履约出发卡：首单确认后由服务端按真实订单渲染，覆盖「出发准备」和「到场确认」两个阶段。阶段推进由服务端订单状态决定；客户端只发动作，不自己改状态。",
+      "properties": {
+        "component": {
+          "const": "DepartCard"
+        },
+        "orderId": {
+          "type": "string",
+          "description": "真实订单 id，供查看详情与动作校验"
+        },
+        "title": {
+          "type": "string",
+          "description": "任务名，例如「餐厅服务员」"
+        },
+        "status": {
+          "type": "string",
+          "description": "状态标签，例如「待开始」"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "日期 · 时段 · 时长，例如「12月2日 · 10:00–11:00 · 1 小时」"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "prepare",
+            "arrived",
+            "deliver",
+            "settle"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "current",
+                  "future"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "state"
+            ]
+          },
+          "description": "四节点：出发准备 / 到场确认 / 结果交付 / 费用结算"
+        },
+        "noteTitle": {
+          "type": "string",
+          "description": "例如「出发前准备好」「到场后要做的事」"
+        },
+        "noteItems": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string"
+          },
+          "description": "服务端按任务规则给出的带编号准备事项"
+        },
+        "address": {
+          "type": "string",
+          "description": "现场地址"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "departHint": {
+          "type": "string",
+          "description": "例如「距任务开始还有 30 分钟」"
+        },
+        "departSub": {
+          "type": "string",
+          "description": "例如「公交约 15 分钟」「10:00 前到场，到了拍照确认」"
+        },
+        "actionLabel": {
+          "type": "string",
+          "description": "主按钮文案，例如「我出发了」「拍照确认到场」"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "date": {
+          "type": "string",
+          "description": "任务日期（YYYY-MM-DD）"
+        },
+        "start": {
+          "type": "string",
+          "description": "开始时间（HH:mm）"
+        },
+        "end": {
+          "type": "string",
+          "description": "结束时间（HH:mm）"
+        },
+        "pay": {
+          "type": "number",
+          "description": "到手金额（元）"
+        },
+        "store": {
+          "type": "string",
+          "description": "门店/商家名"
+        },
+        "transitMinutes": {
+          "type": "integer",
+          "description": "公交预计分钟"
+        },
+        "tips": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          },
+          "description": "该阶段的 AI 提醒/重点，2-3 条口语化提示；首次进入阶段由服务端生成并缓存到订单状态"
+        },
+        "tipSource": {
+          "type": "string",
+          "enum": [
+            "llm",
+            "rule"
+          ],
+          "description": "提醒来源：llm=模型生成，rule=模型不可用时回退的规则文案"
+        }
+      },
+      "required": [
+        "component",
+        "orderId",
+        "title",
+        "status",
+        "subtitle",
+        "stage",
+        "steps",
+        "noteTitle",
+        "noteItems",
+        "address"
+      ]
+    },
+    "FulfillCard": {
+      "type": "object",
+      "description": "履约/订单卡：展示一个班次订单的任务、状态、时间、地点和到手金额；数据由服务端从真实订单生成。",
+      "properties": {
+        "component": {
+          "const": "FulfillCard"
+        },
+        "title": {
+          "type": "string",
+          "description": "任务名，例如「门店陈列支持」"
+        },
+        "status": {
+          "type": "string",
+          "description": "状态标签，例如「待出发」「已结算」"
+        },
+        "when": {
+          "type": "string",
+          "description": "时间文案，例如「明天 20:00–22:00」"
+        },
+        "place": {
+          "type": "string",
+          "description": "地点文案，例如「上大路99号 盒马鲜生文三店」"
+        },
+        "amount": {
+          "type": "string",
+          "description": "到手金额，例如「¥186」"
+        },
+        "note": {
+          "type": "string",
+          "description": "补充说明，例如「12月1日 已到账」"
+        },
+        "orderId": {
+          "type": "string",
+          "description": "班次订单 id，供后续查详情"
+        },
+        "store": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "transitMinutes": {
+          "type": "integer"
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "desc": {
+                "type": "string"
+              },
+              "cta": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label"
+            ]
+          }
+        },
+        "orderAction": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "status",
+        "when",
+        "place",
+        "amount"
+      ]
+    },
+    "IncomeCard": {
+      "type": "object",
+      "description": "经营/收入卡：展示一个周期的收入概览（已到账、待结算、钱包余额等），金额只来自服务端接口。",
+      "properties": {
+        "component": {
+          "const": "IncomeCard"
+        },
+        "title": {
+          "type": "string",
+          "description": "卡片标题，例如「收入概览」"
+        },
+        "period": {
+          "type": "string",
+          "description": "周期文案，例如「本周 · 11月9日–15日」"
+        },
+        "stats": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "hint": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          },
+          "description": "2-4 项收入数据"
+        },
+        "note": {
+          "type": "string",
+          "description": "补充说明，例如「截至 11 月 17 日」"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "period",
+        "stats"
+      ]
+    },
+    "VerifyCard": {
+      "type": "object",
+      "description": "实名 / 定位提醒：未实名或未开定位时出现；有页面可去才带按钮。",
+      "properties": {
+        "component": {
+          "const": "VerifyCard"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "identity",
+            "find_work_identity",
+            "location"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "actionLabel": {
+          "type": "string"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        }
+      },
+      "required": [
+        "component",
+        "variant",
+        "title",
+        "body"
+      ]
+    },
+    "SystemNotice": {
+      "type": "object",
+      "description": "系统消息。正文有 action 时可点，查看更多打开消息列表。",
+      "properties": {
+        "component": { "const": "SystemNotice" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "time": { "type": "string" },
+        "action": { "$ref": "common_types.json#/$defs/Action" },
+        "more": { "$ref": "common_types.json#/$defs/Action" }
+      },
+      "required": ["component", "title", "body", "time", "more"]
+    }
+  }
+}

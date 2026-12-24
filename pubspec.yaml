@@ -1,0 +1,53 @@
+name: zhuanqiandazi
+description: 赚钱搭子 · 个人作品演示：AI 经纪人的 Flutter H5 客户端。
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: '>=3.50.1'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  a2ui_core: 0.8.0
+  a2ui_flutter: 0.4.0
+  ag_ui: 0.3.0
+  collection: 1.19.1
+  crypto: ^3.0.6
+  flutter_secure_storage: 11.2.0
+  flutter_screenutil: 5.9.3
+  flutter_svg: ^2.0.9
+  go_router: 17.0.0
+  http: 1.6.0
+  logger: ^2.5.0
+  material_ui: 1.11.1
+  path_provider: ^2.1.5
+  permission_handler: ^11.3.1
+  record: ^6.1.2
+  uuid: 4.6.0
+  web: 1.1.2
+  image_picker: 1.2.4
+  url_launcher: 6.3.3
+  camera: 0.12.2
+  flutter_tencent_map: ^1.0.1
+  tencent_location_flutter_plugin: ^0.2.2
+dev_dependencies:
+  camera_platform_interface: 2.15.1
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/demo/
+    - assets/demo/scenes/
+    - assets/a2ui/
+    - assets/onboarding/
+    - assets/covers/
+    - assets/credit/credit-hex-logo.png
+  fonts:
+    - family: PaNumber
+      fonts:
+        - asset: assets/fonts/PaNumber.ttf
+          weight: 700

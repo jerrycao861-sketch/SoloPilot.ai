@@ -1,0 +1,1726 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "catalogId": "zhuanle/v1",
+  "protocolVersion": "1.0",
+  "title": "赚钱搭子 · 经纪人会话卡片",
+  "description": "赚钱搭子会话里由服务端下发的业务卡片。每个 surface 一个根组件（id 为 root）。卡片自带渲染所需的全部事实，客户端不得用本地数据补全。设置确认卡和实名/定位提醒在设置与身份目录，不在此重复。",
+  "instructions": "1. 组件的 version 高于客户端支持的版本，或组件未登记时，客户端按 fallback 显示兜底卡。2. 动作名以 client. 开头的只在客户端执行（client.open、client.tab、client.send、client.cancelTask），不发给服务端；其余动作原样回传，服务端重新校验。3. 剧本卡（Onboarding、FirstTask、Task、RePick、Veteran）用 view 选择子视图，facts 带该视图要显示的全部事实。4. 用户可见文字遵循统一的文案与术语规范。5. 中文字段名「状态」统一为 statusText；确认动作由客户端回传服务端校验。",
+  "$defs": {
+    "Fallback": {
+      "type": "object",
+      "description": "兜底卡：组件未登记或版本过新时显示。",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cta": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "ScriptAction": {
+      "type": "object",
+      "description": "剧本卡上的一个按钮。",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "action"
+      ]
+    }
+  },
+  "components": {
+    "Income": {
+      "type": "object",
+      "description": "收入概览卡。对应旧 card.type=income。旧协议的 detail（进明细页时带入的明细）取消，明细页改读 /api/biz。",
+      "properties": {
+        "component": {
+          "const": "Income"
+        },
+        "version": {
+          "const": 1
+        },
+        "statusText": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "primary": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "amount"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        },
+        "cta": {
+          "type": "string"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "client.open，context { target: income, tab? }"
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "statusText",
+        "period",
+        "primary",
+        "rows",
+        "fallback"
+      ]
+    },
+    "Plan": {
+      "type": "object",
+      "description": "后续安排卡。对应旧 card.type=plan。",
+      "properties": {
+        "component": {
+          "const": "Plan"
+        },
+        "version": {
+          "const": 1
+        },
+        "statusText": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "confirmed": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "amount": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "count",
+            "amount"
+          ]
+        },
+        "item": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "time": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title"
+          ]
+        },
+        "locked": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "amount": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "count"
+          ]
+        },
+        "cta": {
+          "type": "string"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "client.tab，context { tab: schedule }"
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "statusText",
+        "period",
+        "confirmed",
+        "item",
+        "fallback"
+      ]
+    },
+    "TaskProposal": {
+      "type": "object",
+      "description": "后台找活任务的结果提案。对应旧 card.type=run_proposal。不直接接单：用户点确认后由会话执行接单。",
+      "properties": {
+        "component": {
+          "const": "TaskProposal"
+        },
+        "version": {
+          "const": 1
+        },
+        "taskId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "pay": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "time",
+              "pay"
+            ]
+          }
+        },
+        "total": {
+          "type": "string"
+        },
+        "statusText": {
+          "type": "string",
+          "enum": [
+            "已确认",
+            "已取消"
+          ]
+        },
+        "confirm": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "动作 confirmProposal，context { taskId }；服务端核对任务仍为 awaiting_user"
+        },
+        "cancel": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "动作 cancelProposal，context { taskId }"
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "taskId",
+        "title",
+        "confirm"
+      ]
+    },
+    "ScenePicker": {
+      "type": "object",
+      "description": "演示场景切换卡，仅演示用户。对应旧 card.type=scene_picker。",
+      "properties": {
+        "component": {
+          "const": "ScenePicker"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "current": {
+          "type": "string",
+          "description": "当前场景 key，卡上高亮"
+        },
+        "groups": {
+          "type": "array",
+          "description": "每个可点的标签（self 为 true 的一级场景与全部二级场景）自带 action",
+          "items": {
+            "type": "object",
+            "properties": {
+              "no": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "action": {
+                "$ref": "common_types.json#/$defs/Action",
+                "description": "切换到这个场景：动作 switchScene，context { scene: key }，userMessage「切换到「编号. 名称」」"
+              },
+              "self": {
+                "type": "boolean",
+                "description": "false 时只作分组标题"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "no": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "$ref": "common_types.json#/$defs/Action",
+                      "description": "切换到这个场景：动作 switchScene，context { scene: key }，userMessage「切换到「编号. 名称」」"
+                    }
+                  },
+                  "required": [
+                    "no",
+                    "key",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "no",
+              "key",
+              "name",
+              "children"
+            ]
+          }
+        },
+        "reset": {
+          "type": "boolean",
+          "description": "是否显示「按当前时间重置订单」"
+        },
+        "resetAction": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "动作 resetOrders；服务端重置后发 pa.invalidate { resources: [all] }"
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "groups",
+        "fallback"
+      ]
+    },
+    "Onboarding": {
+      "type": "object",
+      "description": "新用户首次委托剧本卡。对应旧 card.type=onboarding。只是节奏信号、没有卡面；三问的卡由服务端另发 IntakeJobs / IntakePlace / IntakeTime / IntakeReview。",
+      "properties": {
+        "component": {
+          "const": "Onboarding"
+        },
+        "version": {
+          "const": 1
+        },
+        "view": {
+          "enum": [
+            "introDone",
+            "react",
+            "step",
+            "customTime",
+            "schedule",
+            "market",
+            "marketReview",
+            "ack",
+            "editReady",
+            "editSaved",
+            "restored",
+            "synced"
+          ]
+        },
+        "step": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "react、step 视图所在的步骤（第几问，从 1 起）"
+        },
+        "facts": {
+          "type": "object",
+          "description": "该视图要显示的全部事实；结构见待定 T1"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptAction"
+          }
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "view"
+      ]
+    },
+    "FirstTask": {
+      "type": "object",
+      "description": "首单再次进入剧本卡。对应旧 card.type=first_task（场景 firstTask）。",
+      "properties": {
+        "component": {
+          "const": "FirstTask"
+        },
+        "version": {
+          "const": 1
+        },
+        "view": {
+          "enum": [
+            "arrangement",
+            "fulfill",
+            "business",
+            "turn",
+            "error"
+          ]
+        },
+        "facts": {
+          "type": "object",
+          "description": "订单环节、排期、金额汇总、时钟等；结构见待定 T1"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptAction"
+          }
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "view"
+      ]
+    },
+    "Task": {
+      "type": "object",
+      "description": "履约与任务剧本卡。对应旧 card.type=task。只是节奏信号、没有卡面；挑活结果卡由服务端另发 TaskBundle / SingleTask / NoMatch。",
+      "properties": {
+        "component": {
+          "const": "Task"
+        },
+        "version": {
+          "const": 1
+        },
+        "view": {
+          "enum": [
+            "bundle",
+            "prepare",
+            "arrival",
+            "notes",
+            "policy",
+            "turn"
+          ]
+        },
+        "facts": {
+          "type": "object",
+          "description": "结构见待定 T1"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptAction"
+          }
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "view"
+      ]
+    },
+    "RePick": {
+      "type": "object",
+      "description": "重新挑选任务剧本卡。对应旧 card.type=repick（场景 rePick）。",
+      "properties": {
+        "component": {
+          "const": "RePick"
+        },
+        "version": {
+          "const": 1
+        },
+        "view": {
+          "enum": [
+            "think",
+            "flow"
+          ]
+        },
+        "facts": {
+          "type": "object",
+          "description": "挑活结果、流程来源（旧 from）、时钟等；结构见待定 T1"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptAction"
+          }
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "view"
+      ]
+    },
+    "Veteran": {
+      "type": "object",
+      "description": "老用户首次开启剧本卡。对应旧 card.type=veteran（场景 firstHost）。",
+      "properties": {
+        "component": {
+          "const": "Veteran"
+        },
+        "version": {
+          "const": 1
+        },
+        "view": {
+          "enum": [
+            "card",
+            "schedule",
+            "marketReview",
+            "turn"
+          ]
+        },
+        "key": {
+          "enum": [
+            "known",
+            "time",
+            "handover",
+            "arrange",
+            "result"
+          ],
+          "description": "card 视图的子卡"
+        },
+        "facts": {
+          "type": "object",
+          "description": "结构见待定 T1"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptAction"
+          }
+        },
+        "fallback": {
+          "$ref": "#/$defs/Fallback"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "view"
+      ]
+    },
+    "IntakeJobs": {
+      "type": "object",
+      "description": "新用户三问 · 擅长干什么（JobPickCard.vue）。选中项在数据模型 /jobs。",
+      "properties": {
+        "component": {
+          "const": "IntakeJobs"
+        },
+        "version": {
+          "const": 1
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "卡上的岗位名；前 common 个一直摆出来，其余选中过才摆。"
+        },
+        "common": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "selected": {
+          "$ref": "common_types.json#/$defs/DynamicStringList"
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "答过后：标题「擅长干的」+「共 N 项」，只摆选中的。"
+        },
+        "submit": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「选好了」：第一次是 answered，context { step: skills, jobs: /jobs }；改的那张是 editConfirm，context { field: skills, jobs: /jobs }。"
+        },
+        "write": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「自己说一个」：jobWrite。"
+        },
+        "editing": {
+          "type": "boolean",
+          "description": "对话里改的那张：标题「擅长干的」，底部「取消」「选好了」（小号）。"
+        },
+        "cancel": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「取消」：editCancel。"
+        },
+        "chip": {
+          "type": "object",
+          "description": "卡下方的修改入口（ConversationEditChip）：只挂在这一项最新的一版卡上。",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "$ref": "common_types.json#/$defs/Action"
+            }
+          },
+          "required": [
+            "label",
+            "action"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "问题标题；不给时是「先说说，你擅长干什么」。老用户首次开启：「你擅长干的是这些吗？」"
+        },
+        "confirmText": {
+          "type": "string",
+          "description": "确认按钮的字；不给时岗位卡「选好了」、时间卡「确定」、出发地卡不出按钮（选好即提交）。老用户首次开启帮他选好时是「是的」"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "options",
+        "common",
+        "selected",
+        "confirmed"
+      ]
+    },
+    "IntakePlace": {
+      "type": "object",
+      "description": "新用户三问 · 常用出发地（JourneyFinal.vue place-card）。地图选点后提交，选中的地点在 /place。",
+      "properties": {
+        "component": {
+          "const": "IntakePlace"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "place": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "landmark": {
+          "type": "string",
+          "description": "已选地点的地标名；没选时不给，卡上显示「通过地图搜索」。"
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "submit": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "地图里选好：第一次是 answered；确认卡出来前重选是 placeChange；修改卡上是 editConfirm。context 带 placeId: /place/id。"
+        },
+        "editing": {
+          "type": "boolean",
+          "description": "「复核前修改」出发地那张：标题「修改常用出发地」，地图里选好即提交，底部「取消」。"
+        },
+        "cancel": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「取消」：editCancel。"
+        },
+        "tap": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "条件确认卡出来后、交接前点出发地那一行：不打开地图，发 placeChange，服务端进「复核前修改」（经纪人说一句，出「修改常用出发地」卡）。"
+        },
+        "confirmText": {
+          "type": "string",
+          "description": "确认按钮的字；不给时岗位卡「选好了」、时间卡「确定」、出发地卡不出按钮（选好即提交）。老用户首次开启帮他选好时是「是的」"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "place",
+        "confirmed"
+      ]
+    },
+    "IntakeTime": {
+      "type": "object",
+      "description": "新用户三问 · 可接活时间（TimePickCard.vue）。经纪人推荐的时段预先选好；可接活时间在 /availability。",
+      "properties": {
+        "component": {
+          "const": "IntakeTime"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string",
+          "description": "「工作日 1 个时段、周末 1 个时段 · 每周约 26 小时」，服务端算好。"
+        },
+        "groups": {
+          "type": "array",
+          "description": "已选时段按天分组：days 如「每周一至周五」，times 如 [\"17:00–21:00\"]。",
+          "items": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "string"
+              },
+              "times": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "days",
+              "times"
+            ]
+          }
+        },
+        "availability": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "submit": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「确定」：answered，context { step: time, availability: /availability }。"
+        },
+        "draft": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「修改一下」在周历里改好：timeDraft，context { availability: /availability }，服务端原位更新本卡。"
+        },
+        "custom": {
+          "type": "boolean",
+          "description": "用户说出来的时段（customTime）：没有「上面时间都不太行？」那一行。"
+        },
+        "editing": {
+          "type": "boolean",
+          "description": "对话里改的那张：底部「取消」「确定」（小号）。"
+        },
+        "cancel": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「取消」：editCancel。"
+        },
+        "chip": {
+          "type": "object",
+          "description": "卡下方的修改入口（ConversationEditChip）：只挂在这一项最新的一版卡上。",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "$ref": "common_types.json#/$defs/Action"
+            }
+          },
+          "required": [
+            "label",
+            "action"
+          ]
+        },
+        "confirmText": {
+          "type": "string",
+          "description": "确认按钮的字；不给时岗位卡「选好了」、时间卡「确定」、出发地卡不出按钮（选好即提交）。老用户首次开启帮他选好时是「是的」"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "summary",
+        "groups",
+        "availability",
+        "confirmed"
+      ]
+    },
+    "IntakeReview": {
+      "type": "object",
+      "description": "新用户三问 · 找活条件确认（FindWorkConfirmCard.vue）。",
+      "properties": {
+        "component": {
+          "const": "IntakeReview"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "items": {
+          "type": "array",
+          "description": "擅长干的活、常用出发地两行（label + value）。擅长的活超过 2 项时只放「共 N 项」，名称在 skills 里另起一行。",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        },
+        "hours": {
+          "type": "string",
+          "description": "「每周约 26 小时」"
+        },
+        "groups": {
+          "type": "array",
+          "description": "已选时段按天分组：days 如「每周一至周五」，times 如 [\"17:00–21:00\"]。",
+          "items": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "string"
+              },
+              "times": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "days",
+              "times"
+            ]
+          }
+        },
+        "analysis": {
+          "type": "object",
+          "description": "条件评估（marketReview）：lines 每条一句，highlights 与 lines 一一对应、是要上色的那段。",
+          "properties": {
+            "level": {
+              "enum": [
+                "good",
+                "poor"
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "highlights": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "level",
+            "lines"
+          ]
+        },
+        "state": {
+          "enum": [
+            "open",
+            "handed",
+            "history"
+          ],
+          "description": "history：被新一版取代，按钮和修改图标都收起。"
+        },
+        "confirmLabel": {
+          "type": "string"
+        },
+        "confirm": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「好的」：handedOff。"
+        },
+        "doneText": {
+          "type": "string",
+          "description": "交接后的状态句「找活这事已委托」。"
+        },
+        "availability": {
+          "type": "object",
+          "description": "可接活时间（契约的 Availability），修改时间的周历抽屉从这份起步。"
+        },
+        "edits": {
+          "type": "array",
+          "description": "三项旁的修改图标：客户端打开对应抽屉，把选好的值写进 /editValue 后发 apply（conditionEdit，context { field, value: /editValue }）。",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "enum": [
+                  "jobs",
+                  "place",
+                  "time"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "apply": {
+                "$ref": "common_types.json#/$defs/Action"
+              }
+            },
+            "required": [
+              "field",
+              "label",
+              "apply"
+            ]
+          }
+        },
+        "editor": {
+          "type": "object",
+          "description": "抽屉要用的选项：岗位全集、上限、建议加上的岗位、今天、当前出发地。",
+          "properties": {
+            "jobs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "max": {
+              "type": "integer"
+            },
+            "suggestedJobs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "today": {
+              "type": "string"
+            },
+            "place": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          }
+        },
+        "editValue": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "skills",
+        "items",
+        "hours",
+        "groups",
+        "state"
+      ]
+    },
+    "IntakeOptions": {
+      "type": "object",
+      "description": "追问时的快捷回复（几点到几点、每周还是只这次、加不加）：点了就是替用户说这一句。",
+      "properties": {
+        "component": {
+          "const": "IntakeOptions"
+        },
+        "version": {
+          "const": 1
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "action": {
+                "$ref": "common_types.json#/$defs/Action",
+                "description": "client.send，context { text }"
+              }
+            },
+            "required": [
+              "label",
+              "action"
+            ]
+          }
+        },
+        "tone": {
+          "enum": [
+            "chip",
+            "plain"
+          ],
+          "description": "chip（默认）：追问的紫色小标签；plain：白底深色字的大按钮（重新挑选的两个选项）"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "options"
+      ]
+    },
+    "TaskBundle": {
+      "type": "object",
+      "description": "首批任务卡（TaskBundleCard.vue）：第 1 单开放、后面锁着，卡内带履约承诺与 10 分钟确认倒计时。各行文字由服务端按原卡算好。",
+      "properties": {
+        "component": {
+          "const": "TaskBundle"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "instruction": {
+          "type": "string",
+          "description": "「现在可以开始 N 单，…」：没有承诺、也没有锁着的单时才有。"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              },
+              "pay": {
+                "type": "string"
+              },
+              "shop": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "cover": {
+                "type": "string",
+                "description": "封面名，客户端打包的 covers/<名>.jpg"
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "open": {
+                "$ref": "common_types.json#/$defs/Action",
+                "description": "点这一行：client.open 履约详情"
+              }
+            },
+            "required": [
+              "index",
+              "title",
+              "pay",
+              "shop",
+              "time",
+              "status",
+              "cover",
+              "locked"
+            ]
+          }
+        },
+        "waiting": {
+          "type": "integer",
+          "description": "锁着的单数：「完成第 1 单后，下面 N 单将自动开放」"
+        },
+        "promise": {
+          "type": "object",
+          "description": "履约承诺：pending（未确认，deadline 为真实时间的截止毫秒数）、confirmed（at 为确认时间）、expired（超时已取消）。",
+          "properties": {
+            "state": {
+              "enum": [
+                "pending",
+                "confirmed",
+                "expired"
+              ]
+            },
+            "deadline": {
+              "type": "number"
+            },
+            "at": {
+              "type": "string"
+            },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "state",
+            "terms"
+          ]
+        },
+        "agreement": {
+          "type": "object",
+          "description": "首单确认要勾选同意的协议（只在新人首单卡上有）：title 是协议名，正文随客户端打包；version 是协议版本。",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "version"
+          ]
+        },
+        "agreed": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "是否勾选了协议：绑定数据模型 /agreed，确认时随 confirm 的 context.agreed 带回；没勾的确认服务端不接单。"
+        },
+        "confirm": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「请在 m:ss 内确认」：acceptFirstTask，context 带 bundleId 和 agreed"
+        },
+        "expire": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "倒计时到点客户端发一次：promiseExpire"
+        },
+        "startLabel": {
+          "type": "string"
+        },
+        "start": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "没有承诺时的开始按钮：startFirst"
+        },
+        "schedule": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「更多任务，查看完整日程」：client.tab schedule"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "rows",
+        "waiting"
+      ]
+    },
+    "SingleTask": {
+      "type": "object",
+      "description": "单任务卡（SingleTaskCard.vue）：只挑到 1 单、线上体验、新人福利。",
+      "properties": {
+        "component": {
+          "const": "SingleTask"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "store": {
+          "type": "string"
+        },
+        "pay": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        },
+        "cover": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "description": "卡底带铃铛的那句"
+        },
+        "hint": {
+          "type": "string",
+          "description": "不摆按钮时的灰色提示"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "点任务那一块：client.open 履约详情"
+        },
+        "startText": {
+          "type": "string"
+        },
+        "start": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "新人福利「好，开始体验」：startWelfare"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "name",
+        "store",
+        "pay",
+        "time",
+        "cover"
+      ]
+    },
+    "NoMatch": {
+      "type": "object",
+      "description": "没挑到时的建议卡（NoMatchCard.vue）：有可操作的建议才出。",
+      "properties": {
+        "component": {
+          "const": "NoMatch"
+        },
+        "version": {
+          "const": 1
+        },
+        "heading": {
+          "type": "string"
+        },
+        "suggestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "act": {
+                "$ref": "common_types.json#/$defs/Action",
+                "description": "补时间：noMatchTime，context { slots }；健康证：client.alert"
+              }
+            },
+            "required": [
+              "title",
+              "detail",
+              "action",
+              "act"
+            ]
+          }
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "heading",
+        "suggestions"
+      ]
+    },
+    "FulfillStep": {
+      "type": "object",
+      "description": "履约一步一张卡（FulfillmentFlow.vue 对话模式）：record（做完的记录）、depart（出发）、arrive（到场）、deliver（交付）、settle（结算）五选一，文字和进度都由服务端算好。arrive / deliver 带照片抽屉的文案 evidence，客户端把选好的照片和说明写进 /photos、/note 后发 submit（fulfillEvidence）。",
+      "properties": {
+        "component": {
+          "const": "FulfillStep"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "statusKey": {
+          "enum": [
+            "pending",
+            "active",
+            "settling",
+            "done"
+          ]
+        },
+        "statusLabel": {
+          "type": "string"
+        },
+        "schedule": {
+          "type": "string"
+        },
+        "rail": {
+          "type": "object",
+          "properties": {
+            "titles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "completed": {
+              "type": "integer"
+            },
+            "current": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "titles",
+            "completed"
+          ]
+        },
+        "notes": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "strong": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          },
+          "required": [
+            "title",
+            "items"
+          ]
+        },
+        "record": {
+          "type": "object",
+          "description": "做完的这一步：{ result, map?, site?, navigate?, photos[] }",
+          "properties": {
+            "result": {
+              "type": "string"
+            },
+            "site": {
+              "type": "string"
+            },
+            "map": {
+              "type": "object"
+            },
+            "photos": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "navigate": {
+              "$ref": "common_types.json#/$defs/Action",
+              "description": "「导航」：client.navigate { keyword }"
+            }
+          },
+          "required": [
+            "result"
+          ]
+        },
+        "depart": {
+          "type": "object",
+          "description": "出发：{ map, site, notice?{state,text,detail}, act }；map 是路线示意的坐标",
+          "properties": {
+            "map": {
+              "type": "object"
+            },
+            "site": {
+              "type": "string"
+            },
+            "notice": {
+              "type": "object"
+            },
+            "act": {
+              "$ref": "common_types.json#/$defs/Action",
+              "description": "「确认出发」：fulfillDepart"
+            }
+          },
+          "required": [
+            "site"
+          ]
+        },
+        "arrive": {
+          "type": "object",
+          "description": "{ big, late, sub, fraction?, urgent?, label }"
+        },
+        "deliver": {
+          "type": "object",
+          "description": "{ big, sub, tone, fraction?, from?, to?, label }"
+        },
+        "settle": {
+          "type": "object",
+          "description": "{ waitingTitle?, feeLabel, amount, hint? }"
+        },
+        "evidence": {
+          "type": "object",
+          "description": "照片抽屉的文案（FulfillmentEvidenceSheet.vue）"
+        },
+        "photos": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "note": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "submit": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "detail": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "「查看详情」：client.open 履约详情"
+        },
+        "issue": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "上报现场异常（商家未开门/要求不符/迟到等）。"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "statusKey",
+        "statusLabel",
+        "rail"
+      ]
+    },
+    "HourlyPolicy": {
+      "type": "object",
+      "description": "出发后经纪人投的小时保（FulfillmentFlow.vue 的 hourly-policy）。",
+      "properties": {
+        "component": {
+          "const": "HourlyPolicy"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "client.open 履约详情的保险部分"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "period"
+      ]
+    },
+    "TaskSchedule": {
+      "type": "object",
+      "description": "已开放、还没开始的任务（OpenTaskSchedule.vue）：按天分组，最早一天展开，其余点开；点一单看详情。只展示最近有单的 3 天。",
+      "properties": {
+        "component": {
+          "const": "TaskSchedule"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "description": "今天 / 明天 / 后天 / 12月5日 周六"
+              },
+              "count": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "time": {
+                      "type": "string"
+                    },
+                    "pay": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "shop": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "$ref": "common_types.json#/$defs/Action",
+                      "description": "client.open 履约详情"
+                    }
+                  },
+                  "required": [
+                    "time",
+                    "pay",
+                    "title",
+                    "status"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "day",
+              "count",
+              "rows"
+            ]
+          }
+        },
+        "more": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "client.open 我的任务（待开始）"
+        },
+        "business": {
+          "type": "object",
+          "description": "第 1 单到账后的经营头部（FirstPaidBusinessCard.vue）：已到账、全部完成可得、进度、负责人评价。没有就不显示。",
+          "properties": {
+            "paid": {
+              "type": "string"
+            },
+            "of": {
+              "type": "string"
+            },
+            "percent": {
+              "type": "number"
+            },
+            "note": {
+              "type": "string"
+            },
+            "review": {
+              "type": "object",
+              "properties": {
+                "stars": {
+                  "type": "number"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "paid",
+            "of",
+            "percent",
+            "note"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "groups"
+      ]
+    },
+    "PaidReceipt": {
+      "type": "object",
+      "description": "到账卡（FulfillmentFlow.vue 的 flow-receipt）：这一单实际到账多少、什么时候到账，去钱包提现。",
+      "properties": {
+        "component": {
+          "const": "PaidReceipt"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string",
+          "description": "两位小数，不带 ¥"
+        },
+        "task": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "client.open 钱包；按钮文字在 actionLabel"
+        },
+        "actionLabel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title",
+        "amount",
+        "task",
+        "time"
+      ]
+    },
+    "CreditGain": {
+      "type": "object",
+      "description": "完单资产卡里的信用分卡（AssetCards.vue 的 credit）：本次加了多少分、现在多少分、每一项加分。",
+      "properties": {
+        "component": {
+          "const": "CreditGain"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "lead": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "maxScore": {
+          "type": "number"
+        },
+        "before": {
+          "type": "number",
+          "description": "这一单之前的分数，环上的浅色段"
+        },
+        "gain": {
+          "type": "string"
+        },
+        "rowsTitle": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "stars": {
+                "type": "number"
+              },
+              "rating": {
+                "type": "string"
+              },
+              "points": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "points"
+            ]
+          }
+        }
+      },
+      "required": [
+        "component",
+        "version",
+        "title"
+      ]
+    }
+  }
+}
