@@ -9,6 +9,7 @@ import '../../domain/models/session.dart';
 import '../repositories/biz_repository.dart' show bizRealRoutes;
 import 'demo_data.dart';
 import 'demo_freshness.dart';
+import 'llm_client.dart';
 
 /// A complete, self-contained demo backend.
 ///
@@ -16,9 +17,10 @@ import 'demo_freshness.dart';
 /// pages and the recorded Agent scenes. Nothing in this file touches the
 /// network, and the state only lives in memory.
 class DemoBackend {
-  DemoBackend({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
+  DemoBackend({AssetBundle? bundle, this.llm}) : _bundle = bundle ?? rootBundle;
 
   final AssetBundle _bundle;
+  final LlmClient? llm;
   Future<DemoData>? _dataFuture;
   Future<DemoData> _data() => _dataFuture ??= DemoData.load(_bundle);
 
@@ -566,7 +568,11 @@ class DemoBackend {
     ]);
   }
 
-  http.Response _fallback(String runId, {String? text, Json? action}) {
+  Future<http.Response> _fallback(
+    String runId, {
+    String? text,
+    Json? action,
+  }) async {
     if (_snapshot == null) {
       _mode = 'home';
       _sceneKey = null;
@@ -596,16 +602,43 @@ class DemoBackend {
         'text': echo,
       });
     }
+    String? reply;
+    if (llm case final client?) {
+      reply = await client.reply(_llmHistory(transcript));
+    }
     transcript.add({
       'id': 'local-a-${_localId++}',
       'role': 'assistant',
       'kind': 'text',
-      'text': _fallbackHint,
+      'text': reply ?? _fallbackHint,
     });
     snap['transcript'] = transcript;
     snap['composer'] = {'placeholder': _placeholder};
     _snapshot = _copy(DemoFreshness.refreshDeadlines(snap)) as Json;
     return _serveSnapshot(runId);
+  }
+
+  List<Map<String, String>> _llmHistory(List<Object?> transcript) {
+    final messages = <Map<String, String>>[];
+    for (final entry in transcript) {
+      if (entry is! Map) continue;
+      final kind = entry['kind'];
+      final value = entry['text'];
+      if (kind != 'text' || value is! String) continue;
+      final role = entry['role'] == 'user'
+          ? 'user'
+          : entry['role'] == 'assistant'
+          ? 'assistant'
+          : null;
+      if (role == null) continue;
+      final content = value.trim();
+      if (content.isEmpty) continue;
+      messages.add({'role': role, 'content': content});
+    }
+    if (messages.length > 10) {
+      messages.removeRange(0, messages.length - 10);
+    }
+    return messages;
   }
 
   // ---------------------------------------------------------------------------

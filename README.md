@@ -6,12 +6,12 @@
 
 **一个会帮你找活、讲清履约要求、提醒到场、跟到结算的 AI 经纪人。**
 
-个人作品演示 · Flutter H5 · AG-UI + A2UI · 本地 Mock 后端
+个人作品演示 · Flutter H5 · AG-UI + A2UI · 脚本场景 + DeepSeek 自由问答
 
 > **在线体验：** [YOUR_GITHUB_USERNAME.github.io/zhuanqiandazi](https://YOUR_GITHUB_USERNAME.github.io/zhuanqiandazi/)
 >
 > 第一次部署后，把上面的 `YOUR_GITHUB_USERNAME` 换成你的 GitHub 用户名即可。
-> 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的；所有交互都在浏览器本地完成，不会发送真实短信、调用真实支付或上传你的个人信息。
+> 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
 
 ---
 
@@ -22,6 +22,8 @@
 | <img src="docs/screenshots/login.png" width="300" alt="登录页"> | <img src="docs/screenshots/home.png" width="300" alt="演示目录"> |
 | **履约承诺** | **任务详情** |
 | <img src="docs/screenshots/promise.png" width="300" alt="履约承诺"> | <img src="docs/screenshots/task-detail.png" width="300" alt="任务详情"> |
+| **固定问答（脚本）** | **自由问答（DeepSeek）** |
+| <img src="docs/screenshots/fixed-qa.png" width="300" alt="固定问答"> | <img src="docs/screenshots/llm.png" width="300" alt="自由问答"> |
 
 <p align="center">
   <img src="docs/screenshots/about.png" width="720" alt="关于这个作品">
@@ -57,6 +59,8 @@
 
 页面底部的“快捷对话”里始终可以输入 **“演示场景”** 回到目录；也可以直接打字追问。
 
+脚本没有覆盖的自由输入会交给 DeepSeek 生成回复（例如「你能帮我做什么？」「履约规则怎么理解？」）；涉及具体任务、金额、收入、日程或订单状态的问题，仍由对应的固定场景和 4 个固定问题提供精确答案。
+
 ## 产品设计
 
 这个演示虽然用了虚构数据，但尽量保留了真实产品的关键状态：
@@ -73,7 +77,9 @@
 - **Flutter H5**：`lib/main_web.dart` 是 H5 入口；同一套业务代码保留了移动端的结构，但这个仓库以 H5 为交付形态。
 - **AG-UI 事件流**：会话按 `RUN_STARTED`、`TEXT_MESSAGE_*`、`CUSTOM pa.*`、`STATE_SNAPSHOT`、`RUN_FINISHED` 回放与渲染，保留“正在执行/正在打字”的过程感。
 - **A2UI 卡片协议**：`assets/a2ui/zhuanle-catalog-v1.json` 定义任务匹配、履约、报价、到账等卡片；服务端下发事实，客户端只负责按协议渲染。
-- **本地演示后端**：`lib/data/demo/demo_backend.dart` 在客户端内响应 `/api/auth/*`、`/api/biz/*`、`/agent/*`，不需要任何网络服务；`http.Client` 由 `MockClient` 提供。
+- **脚本 + 本地演示后端**：`lib/data/demo/demo_backend.dart` 在客户端内响应 `/api/auth/*`、`/api/biz/*`、`/agent/*`，固定场景、卡片、QA 和业务页面不依赖网络；`http.Client` 由 `MockClient` 提供。
+- **LLM 自由问答**：`lib/data/demo/llm_client.dart` 把脚本未覆盖的自由输入 POST 到 `/api/llm/chat`；代理追加系统提示词、限制长度与频率后调用 `deepseek-flash`（可换 `deepseek-v4-pro`）。API key 只在 `server/` 的 `.env` 或托管平台 secret 里，不进入 H5。
+- **可部署代理**：`server/llm-proxy.mjs` 同时托管 H5 和本地代理；`server/cloudflare-worker.mjs` 可作为 GitHub Pages 的跨域后端。
 - **日期与倒计时刷新**：录制数据的“今天”是 2026-12-02；加载时会把日期、时间、周几和毫秒时间戳平移到访问当天，履约承诺截止时间会刷新为进入时刻后 10 分钟。
 - **缺失详情生成**：录制的卡片能打开的任务比录制的订单详情多；`lib/data/demo/demo_orders.dart` 会从任务行和订单摘要生成缺失的详情，避免点进任务后出现 404。
 - **PWA**：`web/` 带 manifest、图标和 `tool/generate_pwa.mjs` 生成的服务 worker；首屏可离线，发版后按版本换缓存。
@@ -93,46 +99,76 @@ lib/
   services/             网关、语音等基础服务
   ui/features/          会话、登录、履约、业务页面与卡片渲染
   routing/              页面清单与路由
+server/                 本地代理、Cloudflare Worker、系统提示词
 test/                   数据与交互测试
 tool/                   PWA 生成脚本
 web/                    H5 外壳、PWA 资源、静态素材
 docs/                   品牌图与 README 截图
+.env.example            本地代理配置示例（真实 key 只放 .env，不提交）
 ```
 
 ## 本地运行
 
-需要 Flutter 3.50.1 和 Node.js 20+（Node 只用于生成 PWA service worker）。
+需要 Flutter 3.50.1 和 Node.js 20+。
 
 ```sh
 flutter pub get
 flutter analyze --no-pub
 flutter test --no-pub
 
-# 本地调试
-flutter run -d chrome --target lib/main_web.dart
-
-# 静态构建
+# 构建 H5
 flutter build web --target lib/main_web.dart --no-web-resources-cdn
 node tool/generate_pwa.mjs
 
-# 用静态服务器看构建产物
-python3 -m http.server 8766 -d build/web
+# 本地 LLM 代理：.env 已被 .gitignore 忽略
+cp .env.example .env
+# 在 .env 里填 DEEPSEEK_API_KEY；可选 DEEPSEEK_MODEL=deepseek-flash / deepseek-v4-pro
+
+# 同一个进程提供 H5 和 /api/llm/chat
+node server/llm-proxy.mjs
 ```
 
-也可以直接打开 `build/web` 前的本机地址，例如 `http://127.0.0.1:8766/`。
+打开 `http://127.0.0.1:8766/`。不启动代理时，固定场景、固定问答和业务页面仍然可用；自由输入会回到固定提示。
+
+只调试 Flutter 时，可以另开一个代理进程，把 `LLM_PROXY_URL` 指向它：
+
+```sh
+node server/llm-proxy.mjs
+flutter run -d chrome --target lib/main_web.dart --dart-define=LLM_PROXY_URL=http://127.0.0.1:8766/api/llm/chat
+```
+
+如果 `flutter run` 的地址不在 `.env` 的 `ALLOWED_ORIGIN` 里，把启动后的本地地址加进去再重启代理。
 
 ## 部署
+
+### 1. 部署 LLM 代理（Cloudflare Worker）
+
+GitHub Pages 只能托管静态文件，所以自由问答需要一个服务端代理。仓库里的 `server/cloudflare-worker.mjs` 是自包含的 Worker 代码（内含系统提示词）：
+
+1. 在 Cloudflare 控制台创建一个 Worker，把 `server/cloudflare-worker.mjs` 的内容粘进去。
+2. 在 Worker 的 Settings → Variables and Secrets 中添加：
+   - `DEEPSEEK_API_KEY`：你的 DeepSeek key（选 Secret）。
+   - `ALLOWED_ORIGIN`：你的 GitHub Pages 站点源，例如 `https://<你的用户名>.github.io`；用自定义域名就填自定义域名。
+   - 可选 `DEEPSEEK_MODEL`：`deepseek-flash`（默认）或 `deepseek-v4-pro`。
+3. 部署 Worker，记下 URL，例如 `https://zhuanqiandazi-llm.<子域>.workers.dev`。
+
+### 2. 部署 H5（GitHub Pages）
 
 仓库自带 [GitHub Pages 工作流](.github/workflows/pages.yml)：
 
 1. 在 GitHub 新建一个名为 `zhuanqiandazi` 的公开仓库（也可以改名为你想要的项目名）。
 2. 把本仓库推送到 `main`。
-3. 打开仓库 **Settings → Pages → Build and deployment**，把 Source 选为 **GitHub Actions**。
-4. 等待 Actions 跑完，访问 `https://<你的用户名>.github.io/<仓库名>/`。
+3. 在仓库 **Settings → Secrets and variables → Actions → Variables** 新建变量 `LLM_PROXY_URL`，值为 Worker URL + `/api/llm/chat`，例如 `https://zhuanqiandazi-llm.<子域>.workers.dev/api/llm/chat`。
+4. 打开仓库 **Settings → Pages → Build and deployment**，把 Source 选为 **GitHub Actions**。
+5. 等待 Actions 跑完，访问 `https://<你的用户名>.github.io/<仓库名>/`。
 
-工作流会安装 Flutter、运行测试、构建 H5、生成 service worker，并用 `--base-href "/<仓库名>/"` 处理 GitHub Pages 的项目路径。如果仓库名就是 `<用户名>.github.io`，把工作流里的 base href 改为 `/`。
+工作流会安装 Flutter、运行测试、构建 H5、生成 service worker，并用 `--base-href "/<仓库名>/"` 处理 GitHub Pages 的项目路径，同时把 `LLM_PROXY_URL` 通过 `--dart-define` 编进 H5。如果仓库名就是 `<用户名>.github.io`，把工作流里的 base href 改为 `/`。
 
-也可以部署到 Cloudflare Pages / Netlify / Vercel 等静态托管：构建命令用 `flutter build web --target lib/main_web.dart --no-web-resources-cdn --base-href /`，构建后运行 `node tool/generate_pwa.mjs`，发布目录选 `build/web`。
+没有配置 `LLM_PROXY_URL` 时，H5 仍然能打开，固定场景、固定问答和业务页面正常；自由输入只会得到固定提示。
+
+也可以把 `server/llm-proxy.mjs` 部署到 Render / Railway 等 Node 托管，并把 H5 与代理同源托管（`--base-href /`）。GitHub Pages + Worker 不需要改动 Flutter 构建流程。
+
+不要把 key 写进 H5、`build/web`、README 或提交记录；如果 key 曾在聊天或日志里出现过，建议在 DeepSeek 后台轮换，再更新 `.env` 或 Worker secret。
 
 ## 测试
 
@@ -140,10 +176,11 @@ python3 -m http.server 8766 -d build/web
 flutter test --no-pub
 ```
 
-当前包含 48 项测试，覆盖：
+当前包含 51 项测试，覆盖：
 
 - 演示数据加载、任务详情生成、缺失订单补全；
 - 日期平移、履约承诺倒计时、时间戳和时间段；
+- LLM 客户端、代理响应解析、自由输入与固定问答分流；
 - 网关事件解析、相机取景、语音代理；
 - 面板转场、日程、提示浮层、时间选择等界面单元。
 
@@ -151,12 +188,14 @@ flutter test --no-pub
 
 - **产品设计**：用户路径、场景脚本、任务与履约状态、承诺/规则/结算的产品结构。
 - **交互与演示数据**：虚构人物、任务、门店、地址、日期与金额；13 个演示场景；数据刷新逻辑。
-- **工程推进**：Flutter H5 版本的整体实现由我主导，前端部分借助 AI 编程工具完成。
+- **工程推进**：Flutter H5 版本的整体实现由我主导，前端和 LLM 代理部分借助 AI 编程工具完成。
 
 这是一个个人作品演示，不接入真实业务系统。浏览器版聚焦 AI 经纪人的核心流程；真实地图选点、活体人脸核身等依赖原生能力的功能没有在浏览器里启用。
 
 ## 说明
 
 - 所有人物、任务、门店、金额、地址、保险和客服信息均为虚构，仅用于作品展示。
+- 固定场景、固定问答和业务页面是本地脚本/本地数据；自由输入会经代理发送给 DeepSeek 生成回复，可能不准确，也不代表真实平台的服务或承诺。
+- 自由输入请不要写真实姓名、手机号、证件号、银行卡号等个人信息；代理本身不保存输入内容，模型服务按其条款处理请求。
 - 演示不会创建真实账号、发送真实短信或发起真实支付；登录凭据只保存在本地。
 - 第三方字体、图标与依赖遵循各自许可；用于真实业务前请替换为你自己的协议、隐私政策和服务条款。

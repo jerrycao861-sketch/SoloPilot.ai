@@ -31,7 +31,8 @@ jobs:
       - run: flutter test --no-pub
 
       # 项目页部署在 /<repo>/ 下；用户名站点请把 base-href 改成 /。
-      - run: flutter build web --target lib/main_web.dart --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+      # 自由问答代理地址来自仓库变量 LLM_PROXY_URL；没配置时固定场景仍可运行。
+      - run: flutter build web --target lib/main_web.dart --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define=LLM_PROXY_URL=${{ vars.LLM_PROXY_URL }}
       - run: node tool/generate_pwa.mjs
 
       - uses: actions/configure-pages@v5
