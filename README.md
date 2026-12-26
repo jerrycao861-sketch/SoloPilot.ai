@@ -24,6 +24,8 @@
 | <img src="docs/screenshots/promise.png" width="300" alt="履约承诺"> | <img src="docs/screenshots/task-detail.png" width="300" alt="任务详情"> |
 | **固定问答（脚本）** | **自由问答（DeepSeek）** |
 | <img src="docs/screenshots/fixed-qa.png" width="300" alt="固定问答"> | <img src="docs/screenshots/llm.png" width="300" alt="自由问答"> |
+| **进入时思考** | **欢迎语逐字出现** |
+| <img src="docs/screenshots/entry-thinking.png" width="300" alt="思考中"> | <img src="docs/screenshots/entry-typing.png" width="300" alt="欢迎语逐字出现"> |
 
 <p align="center">
   <img src="docs/screenshots/about.png" width="720" alt="关于这个作品">
@@ -42,7 +44,7 @@
 
 ## 可以体验什么
 
-进入登录页后点击 **直接体验** 即可，不需要注册，也不需要短信验证码。
+进入登录页后点击 **直接体验** 即可，不需要注册，也不需要短信验证码。首次进入会先显示「思考中」，欢迎语逐字出现后再展开演示目录。
 
 演示目录里有 13 个场景：
 
@@ -176,9 +178,10 @@ GitHub Pages 只能托管静态文件，所以自由问答需要一个服务端�
 flutter test --no-pub
 ```
 
-当前包含 51 项测试，覆盖：
+当前包含 52 项测试，覆盖：
 
 - 演示数据加载、任务详情生成、缺失订单补全；
+- 首屏入场（思考、逐字欢迎语、演示目录出现顺序）；
 - 日期平移、履约承诺倒计时、时间戳和时间段；
 - LLM 客户端、代理响应解析、自由输入与固定问答分流；
 - 网关事件解析、相机取景、语音代理；

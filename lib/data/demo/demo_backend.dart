@@ -34,6 +34,7 @@ class DemoBackend {
   int _nextTurn = 0;
   String? _sourceThreadId;
   Json? _snapshot;
+  bool _firstHome = true;
   int _localId = 0;
 
   String _locationMode = 'origin';
@@ -177,6 +178,7 @@ class DemoBackend {
     _nextTurn = 0;
     _sourceThreadId = null;
     _snapshot = null;
+    _firstHome = true;
   }
 
   // ---------------------------------------------------------------------------
@@ -375,14 +377,73 @@ class DemoBackend {
   }
 
   http.Response _home(String runId) {
+    final intro = _firstHome;
+    _firstHome = false;
     _mode = 'home';
     _sceneKey = null;
     _turns = null;
     _nextTurn = 0;
     _sourceThreadId = null;
-    _snapshot = _homeSnapshot();
+    final home = _homeSnapshot();
+    _snapshot = _copy(home) as Json;
+    if (intro) return _sse(_homeIntroEvents(runId, home));
     return _serveSnapshot(runId);
   }
+
+  /// 首屏先留白/思考，再把欢迎语逐字打出来，最后出现演示目录。
+  List<Json> _homeIntroEvents(String runId, Json home) => [
+    {'type': 'RUN_STARTED', 'threadId': threadId, 'runId': runId},
+    {
+      'type': 'CUSTOM',
+      'name': 'pa.turn',
+      'value': {'turnId': 'home-intro'},
+    },
+    {
+      'type': 'CUSTOM',
+      'name': 'pa.pace',
+      'value': {'waitMs': 0, 'typing': false, 'tokenMs': 32},
+    },
+    {
+      'type': 'CUSTOM',
+      'name': 'pa.stage',
+      'value': {'id': 'wait', 'label': '思考中', 'status': 'running'},
+    },
+    {
+      'type': 'CUSTOM',
+      'name': 'pa.pace',
+      'value': {'waitMs': 900, 'typing': true},
+    },
+    {
+      'type': 'CUSTOM',
+      'name': 'pa.pace',
+      'value': {'waitMs': 200, 'typing': false},
+    },
+    {
+      'type': 'CUSTOM',
+      'name': 'pa.text',
+      'value': {'messageId': 'home-welcome', 'segment': 'welcome'},
+    },
+    {
+      'type': 'TEXT_MESSAGE_START',
+      'messageId': 'home-welcome',
+      'role': 'assistant',
+    },
+    for (final rune in _welcome.runes)
+      {
+        'type': 'TEXT_MESSAGE_CONTENT',
+        'messageId': 'home-welcome',
+        'delta': String.fromCharCode(rune),
+      },
+    {'type': 'TEXT_MESSAGE_END', 'messageId': 'home-welcome'},
+    {'type': 'CUSTOM', 'name': 'a2ui', 'value': home['a2uiMessages']},
+    {
+      'type': 'CUSTOM',
+      'name': 'pa.card',
+      'value': {'id': 'demo-menu-entry', 'surfaceId': 'demo-menu'},
+    },
+    {'type': 'STATE_SNAPSHOT', 'snapshot': home},
+    {'type': 'RUN_FINISHED', 'threadId': threadId, 'runId': runId},
+  ];
 
   http.Response _restart(String runId, DemoData data) {
     final sceneKey = _sceneKey;
@@ -580,6 +641,7 @@ class DemoBackend {
       _nextTurn = 0;
       _sourceThreadId = null;
       _snapshot = _homeSnapshot();
+      _firstHome = false;
     }
     final snap = _copy(_snapshot!) as Json;
     final transcript = <Object?>[
