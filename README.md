@@ -91,6 +91,38 @@
 
 代码里的内部模块还沿用原型阶段的命名（例如 `zhuanle/v1` 卡片目录和 `zhuanle_*` 文件），公开品牌统一为 **SoloPilot--有余**。
 
+## 品牌形象
+
+`lib/ui/core/solo_pilot_mascot.dart` 的 `SoloPilotMascot` 是 SoloPilot · 有余的品牌形象组件：圆润暖金奶霜团子、复古飞行员护目镜、珊瑚红领巾，支持六种 Agent 状态和 `mascot` / `icon` / `lockup` 三种形态。
+
+![SoloPilot · 有余品牌形象预览](docs/brand/solopilot-brand-preview.png)
+
+```dart
+// 顶部品牌横向 Lockup（light / dark）
+SoloPilotMascot(
+  variant: MascotVariant.lockup,
+  size: 44,
+  theme: MascotTheme.light,
+  interactive: false,
+)
+
+// 对话气泡里的实时状态头像
+SoloPilotMascot(
+  variant: MascotVariant.icon,
+  mood: MascotMood.thinking,
+  size: 36,
+)
+
+// 欢迎页 / 空状态大形象：点击 Q 弹
+SoloPilotMascot(
+  variant: MascotVariant.mascot,
+  mood: MascotMood.proposing,
+  size: 140,
+)
+```
+
+浏览器与 PWA 图标、启动页、登录页、关于页、会话头像和空状态均已切换为新形象。
+
 ## 目录
 
 ```text
@@ -181,7 +213,7 @@ GitHub Pages 只能托管静态文件，所以自由问答需要一个服务端�
 flutter test --no-pub
 ```
 
-当前包含 52 项测试，覆盖：
+当前包含 56 项测试，覆盖：
 
 - 演示数据加载、任务详情生成、缺失订单补全；
 - 首屏入场（思考、逐字欢迎语、演示目录出现顺序）；

@@ -6,10 +6,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../../core/assistant_avatar.dart';
 import '../../../core/glass.dart';
 import '../../../core/page_kit.dart' show toast;
 import '../../../core/rpx.dart';
+import '../../../core/solo_pilot_mascot.dart';
 import '../../../../data/services/speech.dart';
 import '../../../../data/services/speech_native.dart'
     if (dart.library.js_interop) '../../../../data/services/speech_web.dart';
@@ -435,6 +435,12 @@ class _ConversationPageState extends State<ConversationPage> {
     setState(() => _menu = false);
   }
 
+  MascotMood get _headerMood {
+    if (_listening) return MascotMood.listening;
+    if (vm.busy || vm.typing) return MascotMood.thinking;
+    return MascotMood.idle;
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: vm,
@@ -545,7 +551,7 @@ class _ConversationPageState extends State<ConversationPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Header(collapse: collapse),
+                      _Header(collapse: collapse, mood: _headerMood),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: rpx(30)),
                         child: _TopCapsules(
@@ -907,8 +913,9 @@ class _ConversationPageState extends State<ConversationPage> {
 
 /// 磨砂标题栏：盖在会话上，往上翻时头像淡出，收成一行名字。
 class _Header extends StatelessWidget {
-  const _Header({required this.collapse});
+  const _Header({required this.collapse, required this.mood});
   final double collapse;
+  final MascotMood mood;
 
   @override
   Widget build(BuildContext context) {
@@ -933,7 +940,11 @@ class _Header extends StatelessWidget {
                     child: Transform.scale(
                       scale: shown,
                       alignment: Alignment.topCenter,
-                      child: AssistantAvatar(size: rpx(84), live: true),
+                      child: SoloPilotMascot(
+                        variant: MascotVariant.icon,
+                        mood: mood,
+                        size: rpx(84),
+                      ),
                     ),
                   ),
                 ),

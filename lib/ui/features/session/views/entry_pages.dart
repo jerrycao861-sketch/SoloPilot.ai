@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/rpx.dart';
-import '../../../core/assistant_avatar.dart';
 import '../../../core/pa_icon.dart';
 import '../../../core/page_kit.dart';
+import '../../../core/solo_pilot_mascot.dart';
 import '../../../../routing/zhuanle_routes.dart' show homePath;
 import '../../conversation/views/cards/card_style.dart';
 
@@ -42,43 +42,35 @@ class _SplashPageState extends State<SplashPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xfff4efff), Colors.white],
+          stops: [0, .62, 1],
+          colors: [Color(0xfffff4e6), Color(0xfffffbf6), Colors.white],
         ),
       ),
       child: SafeArea(
         child: Column(
           children: [
             const Spacer(flex: 2),
-            Image.asset(
-              'assets/onboarding/brand-mark.png',
-              height: rpx(150),
-              semanticLabel: 'SoloPilot--有余',
+            SoloPilotMascot(
+              variant: MascotVariant.lockup,
+              size: rpx(100),
+              interactive: false,
             ),
             Container(
               width: rpx(60),
               height: rpx(6),
-              margin: EdgeInsets.symmetric(vertical: rpx(38)),
+              margin: EdgeInsets.symmetric(vertical: rpx(22)),
               decoration: BoxDecoration(
-                color: Pa.primary4,
+                color: const Color(0xffe68773),
                 borderRadius: BorderRadius.circular(rpx(4)),
               ),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: rpx(14),
-              children: [
-                Text(
-                  'SoloPilot--有余',
-                  style: TextStyle(
-                    fontSize: rpx(38),
-                    fontWeight: FontWeight.w700,
-                    color: Pa.text,
-                  ),
-                ),
-                AssistantAvatar(size: rpx(52)),
-              ],
+            SoloPilotMascot(
+              variant: MascotVariant.mascot,
+              mood: MascotMood.listening,
+              size: rpx(252),
+              interactive: true,
             ),
-            SizedBox(height: rpx(18)),
+            SizedBox(height: rpx(4)),
             PaNote(
               '你的 AI个人赚钱助手 · 接单、干活、结算',
               size: rpx(26),
@@ -177,31 +169,13 @@ class AboutPage extends StatelessWidget {
     ),
   );
 
-  static final _brand = Row(
-    spacing: rpx(14),
-    children: [
-      Image.asset(
-        'assets/onboarding/brand-mark.png',
-        width: rpx(54),
-        height: rpx(54),
-        excludeFromSemantics: true,
-      ),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: rpx(2),
-        children: [
-          Text(
-            'SoloPilot--有余',
-            style: TextStyle(
-              fontSize: rpx(30),
-              fontWeight: FontWeight.w700,
-              color: Pa.text,
-            ),
-          ),
-          PaNote('AI个人赚钱助手 · 独立作品演示'),
-        ],
-      ),
-    ],
+  static final _brand = Align(
+    alignment: Alignment.centerLeft,
+    child: SoloPilotMascot(
+      variant: MascotVariant.lockup,
+      size: rpx(74),
+      interactive: false,
+    ),
   );
 
   static final _head = Column(
@@ -260,7 +234,12 @@ class AboutPage extends StatelessWidget {
             Row(
               spacing: rpx(14),
               children: [
-                AssistantAvatar(size: rpx(44)),
+                SoloPilotMascot(
+                  variant: MascotVariant.icon,
+                  mood: MascotMood.celebrating,
+                  size: rpx(62),
+                  interactive: false,
+                ),
                 Text(
                   'AI 已为你锁定 2 单',
                   style: TextStyle(

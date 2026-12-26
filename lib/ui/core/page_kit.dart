@@ -10,6 +10,7 @@ import '../features/conversation/views/cards/card_style.dart';
 import 'glass.dart';
 import 'rpx.dart';
 import 'pa_icon.dart';
+import 'solo_pilot_mascot.dart';
 
 /// 各页面共用的外壳和小组件，样式取自 原设计稿 的 Cell、StatusTag、Segment、Sheet 等组件。
 
@@ -224,20 +225,26 @@ class PaEmpty extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: rpx(14),
       children: [
-        Container(
-          width: rpx(128),
-          height: rpx(128),
-          margin: EdgeInsets.only(bottom: rpx(16)),
-          decoration: const BoxDecoration(
-            color: Pa.card,
-            shape: BoxShape.circle,
+        if (icon == null)
+          Padding(
+            padding: EdgeInsets.only(bottom: rpx(10)),
+            child: SoloPilotMascot(
+              variant: MascotVariant.mascot,
+              size: rpx(172),
+              interactive: true,
+            ),
+          )
+        else
+          Container(
+            width: rpx(128),
+            height: rpx(128),
+            margin: EdgeInsets.only(bottom: rpx(16)),
+            decoration: const BoxDecoration(
+              color: Pa.card,
+              shape: BoxShape.circle,
+            ),
+            child: PaIcon(icon!, size: rpx(56), color: Pa.disabled),
           ),
-          child: PaIcon(
-            icon ?? Icons.inbox_outlined,
-            size: rpx(56),
-            color: Pa.disabled,
-          ),
-        ),
         Text(
           title,
           textAlign: TextAlign.center,

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/rpx.dart';
-import '../../../core/assistant_avatar.dart';
+import '../../../core/solo_pilot_mascot.dart';
 
 const _slides = [
   (
@@ -72,36 +72,18 @@ class _LoginPostersState extends State<LoginPosters> {
                 right: 16,
                 child: Row(
                   children: [
-                    Image.asset(
-                      'assets/onboarding/brand-mark.png',
-                      width: rpx(42),
-                      height: rpx(42),
-                      excludeFromSemantics: true,
-                    ),
-                    SizedBox(width: rpx(10)),
-                    Text(
-                      'SoloPilot--有余',
-                      style: TextStyle(
-                        fontSize: rpx(30),
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xff252b28),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SoloPilotMascot(
+                          variant: MascotVariant.lockup,
+                          size: rpx(82),
+                          interactive: false,
+                        ),
                       ),
                     ),
-                    SizedBox(width: rpx(10)),
-                    Container(
-                      width: 1,
-                      height: rpx(22),
-                      color: const Color(0xffd9d7d0),
-                    ),
-                    SizedBox(width: rpx(10)),
-                    Text(
-                      'AI个人赚钱助手',
-                      style: TextStyle(
-                        fontSize: rpx(20),
-                        color: const Color(0xff777a69),
-                      ),
-                    ),
-                    const Spacer(),
+                    SizedBox(width: rpx(8)),
                     TextButton(
                       key: const ValueKey('demo-login'),
                       onPressed: widget.onDemo,
@@ -375,7 +357,12 @@ class _Poster extends StatelessWidget {
                 child: _Bubble(
                   child: Row(
                     children: [
-                      AssistantAvatar(size: rpx(68)),
+                      SoloPilotMascot(
+                        variant: MascotVariant.icon,
+                        mood: MascotMood.proposing,
+                        size: rpx(68),
+                        interactive: false,
+                      ),
                       SizedBox(width: rpx(22)),
                       Expanded(
                         child: Text(
@@ -426,7 +413,12 @@ class _Poster extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AssistantAvatar(size: rpx(68)),
+                          SoloPilotMascot(
+                            variant: MascotVariant.icon,
+                            mood: MascotMood.celebrating,
+                            size: rpx(68),
+                            interactive: false,
+                          ),
                           SizedBox(width: rpx(16)),
                           Text('交付结果已确认'),
                         ],
@@ -548,7 +540,12 @@ class _WorkStages extends StatelessWidget {
                             ? OverflowBox(
                                 maxWidth: 40,
                                 maxHeight: 40,
-                                child: AssistantAvatar(size: rpx(74)),
+                                child: SoloPilotMascot(
+                                  variant: MascotVariant.icon,
+                                  mood: MascotMood.listening,
+                                  size: rpx(74),
+                                  interactive: false,
+                                ),
                               )
                             : Container(
                                 width: rpx(22),

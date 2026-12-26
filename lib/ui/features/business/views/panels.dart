@@ -9,10 +9,10 @@ import '../../../../data/services/gateway.dart';
 import '../../../../domain/models/availability.dart';
 import '../../../../domain/models/session.dart';
 import '../../../../routing/zhuanle_routes.dart';
-import '../../../core/assistant_avatar.dart';
 import '../../../core/page_kit.dart';
 import '../../../core/red_dots.dart';
 import '../../../core/rpx.dart';
+import '../../../core/solo_pilot_mascot.dart';
 import '../../conversation/views/cards/card_style.dart';
 import '../../conversation/views/cards/weekly_time_sheet.dart';
 import 'fulfill_pages.dart' show asMap, asMaps, contactSupport;
@@ -43,7 +43,12 @@ class BrokerInsight extends StatelessWidget {
         Row(
           spacing: rpx(12),
           children: [
-            AssistantAvatar(size: rpx(38), live: true),
+            SoloPilotMascot(
+              variant: MascotVariant.icon,
+              mood: MascotMood.proposing,
+              size: rpx(58),
+              interactive: false,
+            ),
             Text(
               '有余',
               style: TextStyle(
@@ -545,7 +550,12 @@ class _WeeklyTasks extends StatelessWidget {
           Row(
             spacing: rpx(14),
             children: [
-              AssistantAvatar(size: rpx(38), live: true),
+              SoloPilotMascot(
+                variant: MascotVariant.icon,
+                mood: MascotMood.thinking,
+                size: rpx(58),
+                interactive: false,
+              ),
               const Expanded(
                 child: Text(
                   '有余',
