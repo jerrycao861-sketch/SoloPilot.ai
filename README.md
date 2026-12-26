@@ -8,6 +8,8 @@
 
 个人作品演示 · Flutter H5 · AG-UI + A2UI · 脚本场景 + DeepSeek 自由问答
 
+底部是常驻五栏导航（有余 / 日程 / 任务 / 钱包 / 我的）；顶部消息提醒可下拉展开「工作台」，查看正在处理的委托、系统消息和全部消息。
+
 > **在线体验：** [jerrycao861-sketch.github.io/zhuanqiandazi](https://jerrycao861-sketch.github.io/zhuanqiandazi/)
 >
 > 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
@@ -19,6 +21,8 @@
 | 登录页 | 演示目录 |
 | --- | --- |
 | <img src="docs/screenshots/login.png" width="300" alt="登录页"> | <img src="docs/screenshots/home.png" width="300" alt="演示目录"> |
+| **消息提醒工作台** | **调整建议** |
+| <img src="docs/screenshots/workbench.png" width="300" alt="消息提醒工作台"> | <img src="docs/screenshots/delegated-reply.png" width="300" alt="调整建议"> |
 | **履约承诺** | **任务详情** |
 | <img src="docs/screenshots/promise.png" width="300" alt="履约承诺"> | <img src="docs/screenshots/task-detail.png" width="300" alt="任务详情"> |
 | **固定问答（脚本）** | **自由问答（DeepSeek）** |
