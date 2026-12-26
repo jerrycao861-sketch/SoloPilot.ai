@@ -10,7 +10,7 @@
 
 底部是常驻五栏导航（有余 / 日程 / 任务 / 钱包 / 我的）；顶部消息提醒可下拉展开「工作台」，查看正在处理的委托、系统消息和全部消息。
 
-> **在线体验：** [jerrycao861-sketch.github.io/zhuanqiandazi](https://jerrycao861-sketch.github.io/zhuanqiandazi/)
+> **在线体验：** [jerrycao861-sketch.github.io/SoloPilot.ai](https://jerrycao861-sketch.github.io/SoloPilot.ai/)
 >
 > 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
 
