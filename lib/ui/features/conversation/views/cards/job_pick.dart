@@ -166,7 +166,7 @@ class _Tag extends StatelessWidget {
         ? FontWeight.w400
         : (done ? FontWeight.w500 : FontWeight.w600);
     return Semantics(
-      hint: suggested && !picked ? '经纪人建议的相近岗位' : null,
+      hint: suggested && !picked ? '有余建议的相近岗位' : null,
       checked: done ? null : picked,
       enabled: done ? null : onTap != null,
       excludeSemantics: true,

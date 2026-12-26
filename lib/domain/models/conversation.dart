@@ -103,7 +103,7 @@ class ConversationSnapshot {
   /// Orders still being fulfilled that the top bar lets the user return to.
   final List<ResumeItem> resume;
 
-  /// 委托动态：经纪人在后台刚接下、还没给用户看的单。auto：用户没在操作时直接要，否则出顶部胶囊。
+  /// 委托动态：有余在后台刚接下、还没给用户看的单。auto：用户没在操作时直接要，否则出顶部胶囊。
   final DelegatedNotice? delegated;
   final SystemNotice? systemNotice;
   final int systemNoticeVersion;

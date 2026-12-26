@@ -116,7 +116,7 @@ class _TimePickState extends State<TimePick>
                 Padding(
                   padding: EdgeInsets.only(top: rpx(22)),
                   child: Text(
-                    '经纪人建议的时段',
+                    '有余建议的时段',
                     style: TextStyle(fontSize: rpx(24), color: Pa.secondary),
                   ),
                 ),

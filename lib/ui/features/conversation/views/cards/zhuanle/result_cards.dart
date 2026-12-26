@@ -777,7 +777,7 @@ class _AgreementRow extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(left: rpx(43)),
             child: Text(
-              '请先阅读并同意协议，经纪人才能替你接这几单',
+              '请先阅读并同意协议，有余才能替你接这几单',
               style: TextStyle(fontSize: rpx(22), color: Pa.error),
             ),
           ),

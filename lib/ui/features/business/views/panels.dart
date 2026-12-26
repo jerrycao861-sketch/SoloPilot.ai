@@ -21,7 +21,7 @@ import '../../../core/pa_icon.dart';
 
 /// 首页四个入口打开的功能页：任务、日程、钱包、消息、我的（AssistantFunctionContent.vue）。
 
-/// 经纪人的一句话概览（WeekOverviewInsight.vue、schedulePanel.vue 的本周分析）。
+/// 有余的一句话概览（WeekOverviewInsight.vue、schedulePanel.vue 的本周分析）。
 class BrokerInsight extends StatelessWidget {
   const BrokerInsight(this.text, {super.key, this.title, this.action});
   final String text;

@@ -76,9 +76,11 @@ class PaBottomNav extends StatelessWidget {
     final color = active ? Pa.text : Pa.muted;
     final icon = _icon(i, active);
     return Semantics(
+      container: true,
       button: true,
       selected: active,
       label: _labels[i],
+      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => onTap(i),

@@ -171,7 +171,7 @@ class PaRepository {
     ag.SimpleRunAgentInput input,
   ) => gateway.run(session.token, input);
 
-  /// 委托动态推送（接口契约/conversation-v1.md 6.1）：经纪人在后台刚接下、还没给用户看的单；
+  /// 委托动态推送（接口契约/conversation-v1.md 6.1）：有余在后台刚接下、还没给用户看的单；
   /// null 表示没有（已经看过）。
   Stream<ConversationNotices> notificationFeed(
     LoginSession session,

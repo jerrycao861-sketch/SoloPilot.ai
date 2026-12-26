@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "catalogId": "zhuanle/v1",
   "protocolVersion": "1.0",
-  "title": "SoloPilot--有余 · 经纪人会话卡片",
+  "title": "SoloPilot--有余 · AI个人赚钱助手会话卡片",
   "description": "SoloPilot--有余会话里由服务端下发的业务卡片。每个 surface 一个根组件（id 为 root）。卡片自带渲染所需的全部事实，客户端不得用本地数据补全。设置确认卡和实名/定位提醒在设置与身份目录，不在此重复。",
   "instructions": "1. 组件的 version 高于客户端支持的版本，或组件未登记时，客户端按 fallback 显示兜底卡。2. 动作名以 client. 开头的只在客户端执行（client.open、client.tab、client.send、client.cancelTask），不发给服务端；其余动作原样回传，服务端重新校验。3. 剧本卡（Onboarding、FirstTask、Task、RePick、Veteran）用 view 选择子视图，facts 带该视图要显示的全部事实。4. 用户可见文字遵循统一的文案与术语规范。5. 中文字段名「状态」统一为 statusText；确认动作由客户端回传服务端校验。",
   "$defs": {
@@ -700,7 +700,7 @@
         },
         "tap": {
           "$ref": "common_types.json#/$defs/Action",
-          "description": "条件确认卡出来后、交接前点出发地那一行：不打开地图，发 placeChange，服务端进「复核前修改」（经纪人说一句，出「修改常用出发地」卡）。"
+          "description": "条件确认卡出来后、交接前点出发地那一行：不打开地图，发 placeChange，服务端进「复核前修改」（有余说一句，出「修改常用出发地」卡）。"
         },
         "confirmText": {
           "type": "string",
@@ -717,7 +717,7 @@
     },
     "IntakeTime": {
       "type": "object",
-      "description": "新用户三问 · 可接活时间（TimePickCard.vue）。经纪人推荐的时段预先选好；可接活时间在 /availability。",
+      "description": "新用户三问 · 可接活时间（TimePickCard.vue）。有余推荐的时段预先选好；可接活时间在 /availability。",
       "properties": {
         "component": {
           "const": "IntakeTime"
@@ -1474,7 +1474,7 @@
     },
     "HourlyPolicy": {
       "type": "object",
-      "description": "出发后经纪人投的小时保（FulfillmentFlow.vue 的 hourly-policy）。",
+      "description": "出发后有余投的小时保（FulfillmentFlow.vue 的 hourly-policy）。",
       "properties": {
         "component": {
           "const": "HourlyPolicy"

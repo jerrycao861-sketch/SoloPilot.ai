@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('选择位置'), findsOneWidget);
     // 已有常用出发地：这里不给修改入口，也不再多一句说明。
-    expect(find.text('经纪人会按你选的位置找活、算路程'), findsNothing);
+    expect(find.text('有余会按你选的位置找活、算路程'), findsNothing);
     expect(find.text('修改常用出发地 ›'), findsNothing);
     expect(find.text('去设置 ›'), findsNothing);
     expect(find.textContaining('重新定位'), findsOneWidget);

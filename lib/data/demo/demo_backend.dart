@@ -368,6 +368,8 @@ class DemoBackend {
       return _serveSnapshot(runId);
     }
 
+    if (trigger == 'delegated') return _delegated(runId);
+
     if (_mode != 'home') {
       final index = _matchingTurn(forwarded, text);
       if (index != null) return _serveTurn(runId, index);
@@ -387,6 +389,27 @@ class DemoBackend {
     final home = _homeSnapshot();
     _snapshot = _copy(home) as Json;
     if (intro) return _sse(_homeIntroEvents(runId, home));
+    return _serveSnapshot(runId);
+  }
+
+  /// 工作台「看调整建议」：清掉顶部提醒，给出一个本地的演示建议。
+  http.Response _delegated(String runId) {
+    final snap = _copy(_snapshot ?? _homeSnapshot()) as Json;
+    snap.remove('delegated');
+    final transcript = <Object?>[
+      ...(snap['transcript'] as List? ?? const <Object?>[]),
+    ];
+    transcript.add({
+      'id': 'local-a-${_localId++}',
+      'role': 'assistant',
+      'kind': 'text',
+      'text':
+          '调整建议：把今天 16:00 的展台讲解协助和明天 15:00 的餐厅迎宾错开半小时，'
+          '中间留出通勤和吃饭的时间。这样两单都不会赶，也不会互相影响。'
+          '要按这个建议改明天的安排吗？',
+    });
+    snap['transcript'] = transcript;
+    _snapshot = _copy(DemoFreshness.refreshDeadlines(snap)) as Json;
     return _serveSnapshot(runId);
   }
 
@@ -765,7 +788,7 @@ class DemoBackend {
       ('newReturn', '首单待完成 · 再次进入'),
       ('newDone', '首单已完成 · 再次进入'),
     ]);
-    addGroup('直接问经纪人', 'qa', [
+    addGroup('直接问有余', 'qa', [
       ('qa-orders', '我明天有什么单'),
       ('qa-income', '这周赚了多少'),
       ('qa-plan', '后续安排'),
@@ -816,6 +839,8 @@ class DemoBackend {
       'composer': {'placeholder': _homePlaceholder},
       'dataMode': 'demo',
       'scene': {'key': 'home', 'name': '演示目录'},
+      // 截图同款：首屏顶部显示“正在处理 1 件事 · 看调整建议”，关联消息工作台。
+      'delegated': {'id': 1, 'notice': '正在处理 1 件事 · 看调整建议', 'auto': false},
     };
   }
 
