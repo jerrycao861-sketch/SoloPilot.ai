@@ -50,6 +50,10 @@ app.*.map.json
 
 .env
 .env.*
+!.env.example
 *.p12
 *.mobileprovision
 tool/browser/node_modules/
+
+# Local Cloudflare deployment state
+.wrangler/

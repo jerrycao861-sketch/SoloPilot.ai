@@ -8,9 +8,8 @@
 
 个人作品演示 · Flutter H5 · AG-UI + A2UI · 脚本场景 + DeepSeek 自由问答
 
-> **在线体验：** [YOUR_GITHUB_USERNAME.github.io/zhuanqiandazi](https://YOUR_GITHUB_USERNAME.github.io/zhuanqiandazi/)
+> **在线体验：** [jerrycao861-sketch.github.io/zhuanqiandazi](https://jerrycao861-sketch.github.io/zhuanqiandazi/)
 >
-> 第一次部署后，把上面的 `YOUR_GITHUB_USERNAME` 换成你的 GitHub 用户名即可。
 > 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
 
 ---
