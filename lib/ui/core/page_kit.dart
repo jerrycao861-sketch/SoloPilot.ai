@@ -44,6 +44,7 @@ class PaPage extends StatelessWidget {
     this.footer,
     this.actions = const [],
     this.onBack,
+    this.showBack = true,
   });
   final String title;
   final Widget body;
@@ -52,6 +53,9 @@ class PaPage extends StatelessWidget {
   final Widget? footer;
   final List<Widget> actions;
   final VoidCallback? onBack;
+
+  /// false 时不显示返回箭头（嵌入底部 Tab 的一级页面）。
+  final bool showBack;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -73,11 +77,18 @@ class PaPage extends StatelessWidget {
       scrolledUnderElevation: 0,
       flexibleSpace: const Glass.header(child: SizedBox.expand()),
       centerTitle: true,
-      leading: IconButton(
-        tooltip: '返回',
-        onPressed: onBack ?? () => goBack(context),
-        icon: PaIcon(Icons.arrow_back_ios_new, size: rpx(38), color: Pa.text),
-      ),
+      automaticallyImplyLeading: showBack,
+      leading: showBack
+          ? IconButton(
+              tooltip: '返回',
+              onPressed: onBack ?? () => goBack(context),
+              icon: PaIcon(
+                Icons.arrow_back_ios_new,
+                size: rpx(38),
+                color: Pa.text,
+              ),
+            )
+          : null,
       actions: actions,
     ),
     body: SafeArea(

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/rpx.dart';
 import 'card_style.dart';
 
-/// 赚钱搭子的紫色品牌色，用在今日日报的强调处；品牌主色仍是 [Pa.primary]。
+/// SoloPilot--有余的紫色品牌色，用在今日日报的强调处；品牌主色仍是 [Pa.primary]。
 const _accent = Color(0xff6043d6);
 const _accentSoft = Color(0xfff0edff);
 const _accentDeep = Color(0xff3a217f);

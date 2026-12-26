@@ -29,12 +29,14 @@ import 'cards/zhuanle/zhuanle_catalog.dart';
 import '../../../core/pa_icon.dart';
 import '../../../core/red_dots.dart';
 import 'typing_orb.dart';
+import 'workbench_panel.dart';
 
 class ConversationPage extends StatefulWidget {
   const ConversationPage({
     super.key,
     required this.vm,
     this.onOpenPanel,
+    this.onOpenMessages,
     this.dots,
     this.realname,
   });
@@ -43,6 +45,7 @@ class ConversationPage extends StatefulWidget {
   /// 读本人的实名资料，交给会话里的实名卡（认证通过后脱敏显示）。
   final Future<Map<String, dynamic>> Function()? realname;
   final ValueChanged<String>? onOpenPanel;
+  final VoidCallback? onOpenMessages;
   final ConversationViewModel vm;
 
   @override
@@ -64,6 +67,7 @@ class _ConversationPageState extends State<ConversationPage> {
   /// Off while the user reads further up, so new lines don't pull the list away.
   bool _following = true;
   bool _menu = false, _listening = false;
+  bool _workbench = false;
   late int _turnsSeen = widget.vm.turns;
 
   /// 标题栏收起的进度：0 完整，1 只剩一行名字。
@@ -291,9 +295,14 @@ class _ConversationPageState extends State<ConversationPage> {
 
   void _toggleShortcuts() {
     setState(() {
-      if (_focus.hasFocus) _menu = false;
+      if (_focus.hasFocus) _menu = _workbench = false;
     });
     _maybeDeliver();
+  }
+
+  void _toggleWorkbench() {
+    _focus.unfocus();
+    setState(() => _workbench = !_workbench);
   }
 
   int? _requestedDelegated, _heldDelegated;
@@ -519,6 +528,14 @@ class _ConversationPageState extends State<ConversationPage> {
                   ),
                 ),
               ),
+              if (_workbench)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _workbench = false),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
               ValueListenableBuilder(
                 valueListenable: _collapse,
                 builder: (context, collapse, _) => Positioned(
@@ -536,15 +553,44 @@ class _ConversationPageState extends State<ConversationPage> {
                           items: vm.resume,
                           notice: notice?.notice,
                           system: vm.systemNotice,
-                          onSystem: vm.busy
-                              ? null
-                              : () => unawaited(vm.showSystemNotice()),
+                          onSystem: vm.busy ? null : _toggleWorkbench,
                           onOpen: vm.busy ? null : vm.resumeOrder,
-                          onNotice: vm.busy
-                              ? null
-                              : () => unawaited(vm.deliverDelegated()),
+                          onNotice: vm.busy ? null : _toggleWorkbench,
                         ),
                       ),
+                      if (_workbench)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            rpx(30),
+                            rpx(10),
+                            rpx(30),
+                            0,
+                          ),
+                          child: WorkbenchPanel(
+                            delegated: vm.delegated,
+                            system: vm.systemNotice,
+                            resume: vm.resume,
+                            busy: vm.busy,
+                            onDelegated: () {
+                              setState(() => _workbench = false);
+                              unawaited(vm.deliverDelegated());
+                            },
+                            onSystem: () {
+                              setState(() => _workbench = false);
+                              unawaited(vm.showSystemNotice());
+                            },
+                            onResume: (item) {
+                              setState(() => _workbench = false);
+                              unawaited(vm.resumeOrder(item.orderId));
+                            },
+                            onMessages: widget.onOpenMessages == null
+                                ? null
+                                : () {
+                                    setState(() => _workbench = false);
+                                    widget.onOpenMessages!();
+                                  },
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -572,20 +618,7 @@ class _ConversationPageState extends State<ConversationPage> {
                           rpx(24),
                           bottom,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Visibility(
-                              visible: !_menu,
-                              maintainState: true,
-                              maintainAnimation: true,
-                              maintainSize: true,
-                              child: _shortcuts(),
-                            ),
-                            SizedBox(height: rpx(4)),
-                            _composer(),
-                          ],
-                        ),
+                        child: _composer(),
                       ),
                     ],
                   ),
@@ -746,105 +779,6 @@ class _ConversationPageState extends State<ConversationPage> {
     ),
   );
 
-  Widget _shortcuts() => ListenableBuilder(
-    listenable: Listenable.merge([widget.dots]),
-    builder: (context, _) => _shortcutRow(),
-  );
-
-  /// 亮着红点的入口读出来的话。
-  String? _unread(String tab) => switch (tab) {
-    'orders' when widget.dots?.lit(RedDot.orders) ?? false => '打开任务，有一单待开始',
-    'wallet' when widget.dots?.lit(RedDot.wallet) ?? false => '打开钱包，有新的到账',
-    _ => null,
-  };
-
-  Widget _shortcutRow() => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    padding: EdgeInsets.symmetric(horizontal: rpx(16)),
-    child: Row(
-      spacing: rpx(14),
-      children: [
-        for (final (label, icon, tab) in const [
-          ('日程', Icons.calendar_today_outlined, 'schedule'),
-          ('任务', Icons.assignment_outlined, 'orders'),
-          ('钱包', null, 'wallet'),
-          ('我的', Icons.person_outline, 'me'),
-        ])
-          Semantics(
-            container: true,
-            button: true,
-            label: _unread(tab) ?? label,
-            excludeSemantics: true,
-            onTap: () => widget.onOpenPanel?.call(tab),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => widget.onOpenPanel?.call(tab),
-              // 看得见的是 48rpx 高的胶囊，点按范围有 88rpx。
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    height: rpx(88),
-                    child: Center(
-                      child: SizedBox(
-                        height: rpx(48),
-                        child: Glass(
-                          color: const Color(0x94ffffff),
-                          gradient: const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x3dffffff), Color(0x00ffffff)],
-                          ),
-                          radius: rpx(32),
-                          blur: 20,
-                          shadows: [
-                            BoxShadow(
-                              color: const Color(0x1a000000),
-                              offset: Offset(0, rpx(2)),
-                              blurRadius: rpx(10),
-                            ),
-                          ],
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: rpx(20)),
-                            child: Row(
-                              spacing: rpx(8),
-                              children: [
-                                icon == null
-                                    ? YuanIcon(size: rpx(26), color: Pa.text)
-                                    : PaIcon(
-                                        icon,
-                                        size: rpx(26),
-                                        color: Pa.text,
-                                      ),
-                                Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: rpx(24),
-                                    color: Pa.text,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_unread(tab) != null)
-                    Positioned(
-                      top: rpx(44 - 24),
-                      right: rpx(12),
-                      child: const RedDotMark(),
-                    ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-
   Widget _round({
     required String tooltip,
     required IconData icon,
@@ -910,7 +844,7 @@ class _ConversationPageState extends State<ConversationPage> {
                 decoration: InputDecoration(
                   hintText: _listening
                       ? '正在聆听，请说话…'
-                      : vm.placeholder ?? '在这里输入你想跟 AI 经纪人说的话',
+                      : vm.placeholder ?? '在这里输入你想跟 有余 说的话',
                   hintStyle: TextStyle(
                     fontSize: rpx(28),
                     color: const Color(0xffbfbfbf),
@@ -1005,7 +939,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               Text(
-                'AI 经纪人',
+                '有余',
                 style: TextStyle(
                   color: Pa.text,
                   fontSize: rpx(26),
@@ -1587,6 +1521,7 @@ class _ResumeEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = this.item;
+    final notice = label != null && !system;
     final meta = item == null
         ? '$count 单'
         : '${item.schedule == null ? '' : '· ${item.schedule} '}· ${item.status}';
@@ -1639,18 +1574,18 @@ class _ResumeEntry extends StatelessWidget {
                   Container(
                     width: 32,
                     height: 32,
-                    decoration: const BoxDecoration(
-                      color: Pa.primary1,
+                    decoration: BoxDecoration(
+                      color: notice ? const Color(0xfffff3d6) : Pa.primary1,
                       shape: BoxShape.circle,
                     ),
                     child: PaIcon(
                       system
                           ? Icons.notifications_none
-                          : label == null
-                          ? Icons.assignment_outlined
-                          : Icons.work_outline,
+                          : notice
+                          ? Icons.lightbulb_outline
+                          : Icons.assignment_outlined,
                       size: 15,
-                      color: Pa.primary,
+                      color: notice ? const Color(0xffb57a00) : Pa.primary,
                     ),
                   ),
                   if (!compact) ...[

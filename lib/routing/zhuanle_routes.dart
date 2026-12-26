@@ -13,7 +13,7 @@ import '../ui/features/session/views/entry_pages.dart';
 import '../ui/features/session/views/login_agreement.dart';
 import 'panel_transitions.dart';
 
-/// 赚钱搭子 H5 的页面清单。路径沿用原型的 `#/pages/...` 形式，
+/// SoloPilot--有余 H5 的页面清单。路径沿用原型的 `#/pages/...` 形式，
 /// 业务页面登录后才有数据。
 class ZhuanlePage {
   const ZhuanlePage(this.path, this.title, {this.public = false});
@@ -36,9 +36,9 @@ const loginPath = '/pages/login/login';
 
 /// 顺序同 `src/pages.json`。
 const zhuanlePages = [
-  ZhuanlePage('pages/splash/splash', 'AI 经纪人', public: true),
-  ZhuanlePage('pages/index/index', '赚钱搭子'),
-  ZhuanlePage('pages/assistant-function/assistant-function', '赚钱搭子'),
+  ZhuanlePage('pages/splash/splash', 'SoloPilot--有余', public: true),
+  ZhuanlePage('pages/index/index', '有余'),
+  ZhuanlePage('pages/assistant-function/assistant-function', 'SoloPilot--有余'),
   ZhuanlePage('pages/login/login', '登录', public: true),
   ZhuanlePage('pages/fulfill/fulfill', '任务详情'),
   ZhuanlePage('pages/checkin/checkin', '签到拍照'),
@@ -46,7 +46,7 @@ const zhuanlePages = [
   ZhuanlePage('pages/entrust/entrust', '我的委托'),
   ZhuanlePage('pages/credit-records/credit-records', '计分明细'),
   ZhuanlePage('pages/preferences/preferences', '接单偏好'),
-  ZhuanlePage('pages/memory/memory', 'AI 经纪人记住了什么'),
+  ZhuanlePage('pages/memory/memory', '有余记住了什么'),
   ZhuanlePage('pages/notices/notices', '系统消息'),
   ZhuanlePage('pages/about', '关于这个作品', public: true),
   ZhuanlePage('pages/income/income', '收入明细'),

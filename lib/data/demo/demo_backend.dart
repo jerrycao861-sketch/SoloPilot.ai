@@ -830,7 +830,7 @@ class DemoBackend {
   static const _homePlaceholder = '直接问我，或点上面的场景开始体验';
 
   static const _welcome =
-      '你好，我是你的 AI 经纪人。这里是「赚钱搭子」的个人作品演示：人物、任务和金额都是虚构的。\n'
+      '你好，我是有余，你的 AI个人赚钱助手。这里是「SoloPilot--有余」的个人作品演示：人物、任务和金额都是虚构的。\n'
       '点下面的场景，我带你走一遍找活、接活、履约和到账；也可以直接问我。';
 
   static const _fallbackHint =

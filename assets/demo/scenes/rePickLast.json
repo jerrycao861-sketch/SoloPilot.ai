@@ -1,1 +1,822 @@
-{"recordedAt":"2026-12-03T13:48:17.404Z","threadId":"84e0a240-08d3-4009-b19b-3c5520709fac","turns":[{"forwardedProps":{"trigger":"enter"},"events":[{"type":"RUN_STARTED","threadId":"84e0a240-08d3-4009-b19b-3c5520709fac","runId":"rePickLast-1"},{"type":"CUSTOM","name":"pa.turn","value":{"turnId":"rt-d4b0f3c7"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":35}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":400,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m1","segment":"greeting"}},{"type":"TEXT_MESSAGE_START","messageId":"m1","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"又见"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"到你啦，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"真开"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"心！😊 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"我先"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"看看你上"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"一批"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"活做得怎"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"么样"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"～"},{"type":"TEXT_MESSAGE_END","messageId":"m1"},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1200,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m2","segment":"opening"}},{"type":"TEXT_MESSAGE_START","messageId":"m2","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"这批"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":" 6 单"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"已经"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"做完 5"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":" 单"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"啦，¥5"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"97"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":" 都到账"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"了，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"负责人给"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"了 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"5 分 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"👏\n"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"就剩最后"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":" 1"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":" 单了，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"我顺"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"手把下一"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"批挑"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"起来，你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"做完"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"就不断档"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"。"},{"type":"TEXT_MESSAGE_END","messageId":"m2"},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-c1c28b65","source":"mock"}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"repick","label":"执行操作中...","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":6000,"typing":false}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"repick","label":"执行操作中...","status":"done"}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1200,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m3","segment":"result"}},{"type":"TEXT_MESSAGE_START","messageId":"m3","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"找到"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"活了！下"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"一批"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"挑了 5"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":" 个"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"活，已经"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"给你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"安排上了"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"。最"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"早今天 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"19"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":":00 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"接得"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"上。加上"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"手上"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":" 1 单"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"，接"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"下来共 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"6 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"单、16"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":" 小"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"时，全部"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"做完"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"预计可赚"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":" ¥"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"731。"},{"type":"TEXT_MESSAGE_END","messageId":"m3"},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-cb3f0881","source":"mock"}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"TaskSchedule","version":1,"title":"下面是即将开始的任务","groups":[{"day":"今天","count":"2 单","rows":[{"time":"11:30～14:30","pay":"¥128","title":"会场签到接待","shop":"溪畔饭店 · 约 3.0km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qq-6"}}}},{"time":"19:00～21:00","pay":"¥88","title":"门店盘点协助","shop":"青禾生活超市 · 约 1.5km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N1"}}}}]},{"day":"明天","count":"3 单","rows":[{"time":"09:00～12:00","pay":"¥165","title":"快闪店导购","shop":"青集服饰（云栖店） · 约 4.2km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N2"}}}},{"time":"14:00～17:00","pay":"¥140","title":"酒店宴会传菜","shop":"云川国际酒店 · 约 2.8km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N3"}}}},{"time":"19:00～21:00","pay":"¥90","title":"商场活动支持","shop":"星屿生活馆（云杉店） · 约 2.1km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N4"}}}}]},{"day":"后天","count":"1 单","rows":[{"time":"09:00～12:00","pay":"¥120","title":"展台讲解协助","shop":"云栖文创（云栖店） · 约 3.4km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N5"}}}}]}],"more":{"event":{"name":"client.open","context":{"target":"orders","filter":"pending"}}}}],"dataModel":{}}}]},{"type":"CUSTOM","name":"pa.card","value":{"id":"s1","surfaceId":"s1"}},{"type":"STATE_SNAPSHOT","snapshot":{"threadId":"84e0a240-08d3-4009-b19b-3c5520709fac","stage":"idle","transcript":[{"id":"m1","role":"assistant","kind":"text","text":"又见到你啦，真开心！😊 我先看看你上一批活做得怎么样～","segment":"greeting"},{"id":"m2","role":"assistant","kind":"text","text":"这批 6 单已经做完 5 单啦，¥597 都到账了，负责人给了 5 分 👏\n就剩最后 1 单了，我顺手把下一批挑起来，你做完就不断档。","segment":"opening"},{"id":"m3","role":"assistant","kind":"text","text":"找到活了！下一批挑了 5 个活，已经给你安排上了。最早今天 19:00 接得上。加上手上 1 单，接下来共 6 单、16 小时，全部做完预计可赚 ¥731。","segment":"result"},{"id":"s1","role":"assistant","kind":"card","surfaceId":"s1"}],"a2uiMessages":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"TaskSchedule","version":1,"title":"下面是即将开始的任务","groups":[{"day":"今天","count":"2 单","rows":[{"time":"11:30～14:30","pay":"¥128","title":"会场签到接待","shop":"溪畔饭店 · 约 3.0km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qq-6"}}}},{"time":"19:00～21:00","pay":"¥88","title":"门店盘点协助","shop":"青禾生活超市 · 约 1.5km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N1"}}}}]},{"day":"明天","count":"3 单","rows":[{"time":"09:00～12:00","pay":"¥165","title":"快闪店导购","shop":"青集服饰（云栖店） · 约 4.2km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N2"}}}},{"time":"14:00～17:00","pay":"¥140","title":"酒店宴会传菜","shop":"云川国际酒店 · 约 2.8km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N3"}}}},{"time":"19:00～21:00","pay":"¥90","title":"商场活动支持","shop":"星屿生活馆（云杉店） · 约 2.1km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N4"}}}}]},{"day":"后天","count":"1 单","rows":[{"time":"09:00～12:00","pay":"¥120","title":"展台讲解协助","shop":"云栖文创（云栖店） · 约 3.4km","status":"待开始","detail":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-REPICK-mx7m16qx-N5"}}}}]}],"more":{"event":{"name":"client.open","context":{"target":"orders","filter":"pending"}}}}],"dataModel":{}}}],"composer":{},"dataMode":"demo","scene":{"key":"rePickLast","no":20,"name":"只剩 1 单"},"resume":[{"orderId":"FW-ASSISTANT-REPICK-mx7m16qq-6","title":"会场签到接待","schedule":"11:30–14:30","status":"待出发"}]}},{"type":"RUN_FINISHED","threadId":"84e0a240-08d3-4009-b19b-3c5520709fac","runId":"rePickLast-1"}]}]}
+{
+  "recordedAt": "2026-12-03T13:48:17.404Z",
+  "threadId": "84e0a240-08d3-4009-b19b-3c5520709fac",
+  "turns": [
+    {
+      "forwardedProps": {
+        "trigger": "enter"
+      },
+      "events": [
+        {
+          "type": "RUN_STARTED",
+          "threadId": "84e0a240-08d3-4009-b19b-3c5520709fac",
+          "runId": "rePickLast-1"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.turn",
+          "value": {
+            "turnId": "rt-d4b0f3c7"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 35
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 400,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m1",
+            "segment": "greeting"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m1",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "又见"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "到你啦，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "真开"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "心！😊 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "我先"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "看看你上"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "一批"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "活做得怎"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "么样"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "～"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m1"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1200,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m2",
+            "segment": "opening"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m2",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "这批"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": " 6 单"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "已经"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "做完 5"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": " 单"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "啦，¥5"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "97"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": " 都到账"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "了，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "负责人给"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "了 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "5 分 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "👏\n"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "就剩最后"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": " 1"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": " 单了，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "我顺"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "手把下一"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "批挑"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "起来，你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "做完"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "就不断档"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "。"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m2"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-c1c28b65",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "repick",
+            "label": "执行操作中...",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 6000,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "repick",
+            "label": "执行操作中...",
+            "status": "done"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1200,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m3",
+            "segment": "result"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m3",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "找到"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "活了！下"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "一批"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "挑了 5"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": " 个"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "活，已经"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "给你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "安排上了"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "。最"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "早今天 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "19"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": ":00 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "接得"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "上。加上"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "手上"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": " 1 单"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "，接"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "下来共 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "6 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "单、16"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": " 小"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "时，全部"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "做完"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "预计可赚"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": " ¥"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "731。"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m3"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-cb3f0881",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "s1",
+                "catalogId": "zhuanle/v1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "TaskSchedule",
+                    "version": 1,
+                    "title": "下面是即将开始的任务",
+                    "groups": [
+                      {
+                        "day": "今天",
+                        "count": "2 单",
+                        "rows": [
+                          {
+                            "time": "11:30～14:30",
+                            "pay": "¥128",
+                            "title": "会场签到接待",
+                            "shop": "溪畔饭店 · 约 3.0km",
+                            "status": "待开始",
+                            "detail": {
+                              "event": {
+                                "name": "client.open",
+                                "context": {
+                                  "target": "fulfill",
+                                  "id": "FW-ASSISTANT-REPICK-mx7m16qq-6"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "time": "19:00～21:00",
+                            "pay": "¥88",
+                            "title": "门店盘点协助",
+                            "shop": "青禾生活超市 · 约 1.5km",
+                            "status": "待开始",
+                            "detail": {
+                              "event": {
+                                "name": "client.open",
+                                "context": {
+                                  "target": "fulfill",
+                                  "id": "FW-ASSISTANT-REPICK-mx7m16qx-N1"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "day": "明天",
+                        "count": "3 单",
+                        "rows": [
+                          {
+                            "time": "09:00～12:00",
+                            "pay": "¥165",
+                            "title": "快闪店导购",
+                            "shop": "青集服饰（云栖店） · 约 4.2km",
+                            "status": "待开始",
+                            "detail": {
+                              "event": {
+                                "name": "client.open",
+                                "context": {
+                                  "target": "fulfill",
+                                  "id": "FW-ASSISTANT-REPICK-mx7m16qx-N2"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "time": "14:00～17:00",
+                            "pay": "¥140",
+                            "title": "酒店宴会传菜",
+                            "shop": "云川国际酒店 · 约 2.8km",
+                            "status": "待开始",
+                            "detail": {
+                              "event": {
+                                "name": "client.open",
+                                "context": {
+                                  "target": "fulfill",
+                                  "id": "FW-ASSISTANT-REPICK-mx7m16qx-N3"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "time": "19:00～21:00",
+                            "pay": "¥90",
+                            "title": "商场活动支持",
+                            "shop": "星屿生活馆（云杉店） · 约 2.1km",
+                            "status": "待开始",
+                            "detail": {
+                              "event": {
+                                "name": "client.open",
+                                "context": {
+                                  "target": "fulfill",
+                                  "id": "FW-ASSISTANT-REPICK-mx7m16qx-N4"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "day": "后天",
+                        "count": "1 单",
+                        "rows": [
+                          {
+                            "time": "09:00～12:00",
+                            "pay": "¥120",
+                            "title": "展台讲解协助",
+                            "shop": "云栖文创（云栖店） · 约 3.4km",
+                            "status": "待开始",
+                            "detail": {
+                              "event": {
+                                "name": "client.open",
+                                "context": {
+                                  "target": "fulfill",
+                                  "id": "FW-ASSISTANT-REPICK-mx7m16qx-N5"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "more": {
+                      "event": {
+                        "name": "client.open",
+                        "context": {
+                          "target": "orders",
+                          "filter": "pending"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "dataModel": {}
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.card",
+          "value": {
+            "id": "s1",
+            "surfaceId": "s1"
+          }
+        },
+        {
+          "type": "STATE_SNAPSHOT",
+          "snapshot": {
+            "threadId": "84e0a240-08d3-4009-b19b-3c5520709fac",
+            "stage": "idle",
+            "transcript": [
+              {
+                "id": "m1",
+                "role": "assistant",
+                "kind": "text",
+                "text": "又见到你啦，真开心！😊 我先看看你上一批活做得怎么样～",
+                "segment": "greeting"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "kind": "text",
+                "text": "这批 6 单已经做完 5 单啦，¥597 都到账了，负责人给了 5 分 👏\n就剩最后 1 单了，我顺手把下一批挑起来，你做完就不断档。",
+                "segment": "opening"
+              },
+              {
+                "id": "m3",
+                "role": "assistant",
+                "kind": "text",
+                "text": "找到活了！下一批挑了 5 个活，已经给你安排上了。最早今天 19:00 接得上。加上手上 1 单，接下来共 6 单、16 小时，全部做完预计可赚 ¥731。",
+                "segment": "result"
+              },
+              {
+                "id": "s1",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s1"
+              }
+            ],
+            "a2uiMessages": [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s1",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "TaskSchedule",
+                      "version": 1,
+                      "title": "下面是即将开始的任务",
+                      "groups": [
+                        {
+                          "day": "今天",
+                          "count": "2 单",
+                          "rows": [
+                            {
+                              "time": "11:30～14:30",
+                              "pay": "¥128",
+                              "title": "会场签到接待",
+                              "shop": "溪畔饭店 · 约 3.0km",
+                              "status": "待开始",
+                              "detail": {
+                                "event": {
+                                  "name": "client.open",
+                                  "context": {
+                                    "target": "fulfill",
+                                    "id": "FW-ASSISTANT-REPICK-mx7m16qq-6"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "time": "19:00～21:00",
+                              "pay": "¥88",
+                              "title": "门店盘点协助",
+                              "shop": "青禾生活超市 · 约 1.5km",
+                              "status": "待开始",
+                              "detail": {
+                                "event": {
+                                  "name": "client.open",
+                                  "context": {
+                                    "target": "fulfill",
+                                    "id": "FW-ASSISTANT-REPICK-mx7m16qx-N1"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "day": "明天",
+                          "count": "3 单",
+                          "rows": [
+                            {
+                              "time": "09:00～12:00",
+                              "pay": "¥165",
+                              "title": "快闪店导购",
+                              "shop": "青集服饰（云栖店） · 约 4.2km",
+                              "status": "待开始",
+                              "detail": {
+                                "event": {
+                                  "name": "client.open",
+                                  "context": {
+                                    "target": "fulfill",
+                                    "id": "FW-ASSISTANT-REPICK-mx7m16qx-N2"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "time": "14:00～17:00",
+                              "pay": "¥140",
+                              "title": "酒店宴会传菜",
+                              "shop": "云川国际酒店 · 约 2.8km",
+                              "status": "待开始",
+                              "detail": {
+                                "event": {
+                                  "name": "client.open",
+                                  "context": {
+                                    "target": "fulfill",
+                                    "id": "FW-ASSISTANT-REPICK-mx7m16qx-N3"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "time": "19:00～21:00",
+                              "pay": "¥90",
+                              "title": "商场活动支持",
+                              "shop": "星屿生活馆（云杉店） · 约 2.1km",
+                              "status": "待开始",
+                              "detail": {
+                                "event": {
+                                  "name": "client.open",
+                                  "context": {
+                                    "target": "fulfill",
+                                    "id": "FW-ASSISTANT-REPICK-mx7m16qx-N4"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "day": "后天",
+                          "count": "1 单",
+                          "rows": [
+                            {
+                              "time": "09:00～12:00",
+                              "pay": "¥120",
+                              "title": "展台讲解协助",
+                              "shop": "云栖文创（云栖店） · 约 3.4km",
+                              "status": "待开始",
+                              "detail": {
+                                "event": {
+                                  "name": "client.open",
+                                  "context": {
+                                    "target": "fulfill",
+                                    "id": "FW-ASSISTANT-REPICK-mx7m16qx-N5"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "more": {
+                        "event": {
+                          "name": "client.open",
+                          "context": {
+                            "target": "orders",
+                            "filter": "pending"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "dataModel": {}
+                }
+              }
+            ],
+            "composer": {},
+            "dataMode": "demo",
+            "scene": {
+              "key": "rePickLast",
+              "no": 20,
+              "name": "只剩 1 单"
+            },
+            "resume": [
+              {
+                "orderId": "FW-ASSISTANT-REPICK-mx7m16qq-6",
+                "title": "会场签到接待",
+                "schedule": "11:30–14:30",
+                "status": "待出发"
+              }
+            ]
+          }
+        },
+        {
+          "type": "RUN_FINISHED",
+          "threadId": "84e0a240-08d3-4009-b19b-3c5520709fac",
+          "runId": "rePickLast-1"
+        }
+      ]
+    }
+  ]
+}

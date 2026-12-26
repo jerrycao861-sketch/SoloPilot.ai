@@ -8,9 +8,12 @@ import 'data/repositories/biz_repository.dart';
 import 'routing/panel_transitions.dart';
 import 'routing/zhuanle_routes.dart';
 import 'data/services/photo_pick.dart';
+import 'ui/core/pa_bottom_nav.dart';
 import 'ui/core/red_dots.dart';
 import 'ui/core/page_kit.dart' show ask, toast;
 import 'ui/features/business/views/account_pages.dart' show demoIdentitySample;
+import 'ui/features/business/views/panels.dart';
+import 'ui/features/business/views/wallet_pages.dart';
 import 'ui/features/conversation/view_models/conversation_view_model.dart';
 import 'ui/features/conversation/views/cards/card_style.dart';
 import 'ui/features/conversation/views/cards/pa_catalog.dart';
@@ -95,7 +98,7 @@ class _PaAppState extends State<PaApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
-    title: '赚钱搭子 · AI 经纪人',
+    title: 'SoloPilot--有余 · AI个人赚钱助手',
     routerConfig: _router,
     debugShowCheckedModeBanner: false,
     locale: const Locale('zh', 'CN'),
@@ -166,6 +169,7 @@ class _PaAppState extends State<PaApp> {
                       key: ValueKey(vm.username),
                       model: vm,
                       services: _services,
+                      onLogout: _logout,
                     ),
                     (true, false) => LoginForm(vm),
                     _ => const SizedBox.shrink(),
@@ -192,9 +196,15 @@ class _PaAppState extends State<PaApp> {
 
 /// One conversation per signed-in user; it goes away with the session.
 class _Conversation extends StatefulWidget {
-  const _Conversation({super.key, required this.model, required this.services});
+  const _Conversation({
+    super.key,
+    required this.model,
+    required this.services,
+    required this.onLogout,
+  });
   final PaViewModel model;
   final AppServices services;
+  final Future<void> Function() onLogout;
 
   @override
   State<_Conversation> createState() => _ConversationState();
@@ -203,6 +213,66 @@ class _Conversation extends StatefulWidget {
 class _ConversationState extends State<_Conversation> {
   ConversationViewModel? _vm;
   BizRepository? get _biz => widget.services.biz;
+
+  /// 0 AI 助理、1 日程、2 任务、3 钱包、4 我的。
+  int _tab = 0;
+  String? _ordersFilter;
+
+  static int? _tabFor(String target) => switch (target) {
+    'schedule' => 1,
+    'orders' => 2,
+    'wallet' => 3,
+    'me' => 4,
+    _ => null,
+  };
+
+  void _selectTabFor(String target) {
+    final index = _tabFor(target);
+    if (index != null) _selectTab(index);
+  }
+
+  void _selectTab(int index, {String? filter}) {
+    if (!mounted) return;
+    setState(() {
+      _tab = index;
+      _ordersFilter = index == 2 && filter != null ? filter : null;
+    });
+    final dots = widget.services.dots;
+    if (dots == null) return;
+    if (index == 2) unawaited(dots.clear(RedDot.orders));
+    if (index == 3) unawaited(dots.clear(RedDot.wallet));
+  }
+
+  Widget _tabPage(BuildContext context, int index) {
+    final biz = _biz;
+    if (biz == null) return const Center(child: CircularProgressIndicator());
+    final dots = widget.services.dots;
+    final Widget page = switch (index) {
+      1 => SchedulePage(biz: biz, embedded: true),
+      2 => SeenOnOpen(
+        dots: dots,
+        dot: RedDot.orders,
+        child: OrdersPage(
+          biz: biz,
+          filter: _ordersFilter,
+          dots: dots,
+          embedded: true,
+        ),
+      ),
+      3 => SeenOnOpen(
+        dots: dots,
+        dot: RedDot.wallet,
+        child: WalletPage(biz: biz, embedded: true),
+      ),
+      4 => MinePage(biz: biz, onLogout: widget.onLogout, embedded: true),
+      _ => const SizedBox.shrink(),
+    };
+    return MediaQuery.removePadding(
+      context: context,
+      removeBottom: true,
+      child: page,
+    );
+  }
 
   @override
   void initState() {
@@ -265,6 +335,16 @@ class _ConversationState extends State<_Conversation> {
   /// Targets outside the whitelist are ignored, as 原设计稿 does.
   void _open(String target, Map<String, dynamic> params, {Object? from}) {
     if (_biz == null || !mounted) return;
+    final tab = _tabFor(target);
+    if (tab != null) {
+      _selectTab(
+        tab,
+        filter: target == 'orders' && params['filter'] is String
+            ? params['filter'] as String
+            : null,
+      );
+      return;
+    }
     final location = switch (target) {
       'fulfill' when params['id'] is String => Routes.fulfill(
         params['id'] as String,
@@ -380,15 +460,38 @@ class _ConversationState extends State<_Conversation> {
   }
 
   @override
-  Widget build(BuildContext context) => switch (_vm) {
-    final vm? => ConversationPage(
-      vm: vm,
-      dots: widget.services.dots,
-      onOpenPanel: (tab) => _open(tab, const {}, from: PanelFrom.menu),
-      realname: _biz == null ? null : _realname,
-    ),
-    null => const Center(child: CircularProgressIndicator()),
-  };
+  Widget build(BuildContext context) {
+    final vm = _vm;
+    if (vm == null) return const Center(child: CircularProgressIndicator());
+    return Scaffold(
+      backgroundColor: Pa.page,
+      // 外层 _screen 的 Scaffold 已经避让键盘，这里不再二次收缩。
+      resizeToAvoidBottomInset: false,
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: ConversationPage(
+              vm: vm,
+              dots: widget.services.dots,
+              onOpenPanel: _selectTabFor,
+              onOpenMessages: () => _open('messages', const {}),
+              realname: _biz == null ? null : _realname,
+            ),
+          ),
+          for (var i = 1; i < 5; i++)
+            _tab == i ? _tabPage(context, i) : const SizedBox.shrink(),
+        ],
+      ),
+      bottomNavigationBar: PaBottomNav(
+        index: _tab,
+        onTap: _selectTab,
+        dots: widget.services.dots,
+      ),
+    );
+  }
 
   @override
   void dispose() {

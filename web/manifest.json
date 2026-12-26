@@ -1,11 +1,11 @@
 {
-    "name": "赚钱搭子 · AI 经纪人",
-    "short_name": "赚钱搭子",
+    "name": "SoloPilot--有余 · AI个人赚钱助手",
+    "short_name": "SoloPilot--有余",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#6043D6",
-    "description": "接单、干活、结算，我来帮你",
+    "description": "SoloPilot--有余 · AI个人赚钱助手",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

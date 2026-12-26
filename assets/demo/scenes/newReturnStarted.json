@@ -1,1 +1,279 @@
-{"recordedAt":"2026-12-03T13:48:16.572Z","threadId":"e646edd2-5ccf-406e-b5dc-d58997f98ce0","turns":[{"forwardedProps":{"trigger":"enter"},"events":[{"type":"RUN_STARTED","threadId":"e646edd2-5ccf-406e-b5dc-d58997f98ce0","runId":"newReturnStarted-1"},{"type":"CUSTOM","name":"pa.turn","value":{"turnId":"rt-86d216be"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":35}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m1","segment":"welcome"}},{"type":"TEXT_MESSAGE_START","messageId":"m1","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"又见"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"到你啦，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"很高"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"兴你回来"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"！😊"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"\n这单等"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"着你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"出发，我"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"帮你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"接上接下"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"来的"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"安排。"},{"type":"TEXT_MESSAGE_END","messageId":"m1"},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1200,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m2","segment":"reply"}},{"type":"TEXT_MESSAGE_START","messageId":"m2","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"这单"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"任务要开"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"始做"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"出发准备"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"了😊"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"\n15:"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"30"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":" 前要记"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"得要"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"出门，出"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"发前"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"要准备的"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"事情"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"我列在下"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"面了"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"～"},{"type":"TEXT_MESSAGE_END","messageId":"m2"},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-d65dde03","source":"mock"}},{"type":"STATE_SNAPSHOT","snapshot":{"threadId":"e646edd2-5ccf-406e-b5dc-d58997f98ce0","stage":"idle","transcript":[{"id":"m1","role":"assistant","kind":"text","text":"又见到你啦，很高兴你回来！😊\n这单等着你出发，我帮你接上接下来的安排。","segment":"welcome"},{"id":"m2","role":"assistant","kind":"text","text":"这单任务要开始做出发准备了😊\n15:30 前要记得要出门，出发前要准备的事情我列在下面了～","segment":"reply"}],"a2uiMessages":[],"composer":{},"dataMode":"demo","scene":{"key":"newReturnStarted","no":14,"name":"已点击开始"},"resume":[{"orderId":"FW-ASSISTANT-DEMO-1796175000000-todayNext","title":"展台讲解协助","schedule":"16:00–18:00","status":"待出发"}]}},{"type":"RUN_FINISHED","threadId":"e646edd2-5ccf-406e-b5dc-d58997f98ce0","runId":"newReturnStarted-1"}]}]}
+{
+  "recordedAt": "2026-12-03T13:48:16.572Z",
+  "threadId": "e646edd2-5ccf-406e-b5dc-d58997f98ce0",
+  "turns": [
+    {
+      "forwardedProps": {
+        "trigger": "enter"
+      },
+      "events": [
+        {
+          "type": "RUN_STARTED",
+          "threadId": "e646edd2-5ccf-406e-b5dc-d58997f98ce0",
+          "runId": "newReturnStarted-1"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.turn",
+          "value": {
+            "turnId": "rt-86d216be"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 35
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m1",
+            "segment": "welcome"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m1",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "又见"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "到你啦，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "很高"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "兴你回来"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "！😊"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "\n这单等"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "着你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "出发，我"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "帮你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "接上接下"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "来的"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "安排。"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m1"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1200,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m2",
+            "segment": "reply"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m2",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "这单"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "任务要开"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "始做"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "出发准备"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "了😊"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "\n15:"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "30"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": " 前要记"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "得要"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "出门，出"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "发前"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "要准备的"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "事情"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "我列在下"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "面了"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "～"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m2"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-d65dde03",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "STATE_SNAPSHOT",
+          "snapshot": {
+            "threadId": "e646edd2-5ccf-406e-b5dc-d58997f98ce0",
+            "stage": "idle",
+            "transcript": [
+              {
+                "id": "m1",
+                "role": "assistant",
+                "kind": "text",
+                "text": "又见到你啦，很高兴你回来！😊\n这单等着你出发，我帮你接上接下来的安排。",
+                "segment": "welcome"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "kind": "text",
+                "text": "这单任务要开始做出发准备了😊\n15:30 前要记得要出门，出发前要准备的事情我列在下面了～",
+                "segment": "reply"
+              }
+            ],
+            "a2uiMessages": [],
+            "composer": {},
+            "dataMode": "demo",
+            "scene": {
+              "key": "newReturnStarted",
+              "no": 14,
+              "name": "已点击开始"
+            },
+            "resume": [
+              {
+                "orderId": "FW-ASSISTANT-DEMO-1796175000000-todayNext",
+                "title": "展台讲解协助",
+                "schedule": "16:00–18:00",
+                "status": "待出发"
+              }
+            ]
+          }
+        },
+        {
+          "type": "RUN_FINISHED",
+          "threadId": "e646edd2-5ccf-406e-b5dc-d58997f98ce0",
+          "runId": "newReturnStarted-1"
+        }
+      ]
+    }
+  ]
+}

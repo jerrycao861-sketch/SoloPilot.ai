@@ -849,7 +849,7 @@ class RegisterGuidePage extends StatelessWidget {
             children: [
               const PaTitle('这个手机号还没有注册'),
               PaNote(
-                '手机号 ${phone.isEmpty ? '（未填写）' : phone} 还没有赚钱搭子账号。完成注册并实名认证后，就能开始接任务。',
+                '手机号 ${phone.isEmpty ? '（未填写）' : phone} 还没有 SoloPilot--有余账号。完成注册并实名认证后，就能开始接任务。',
                 size: rpx(24),
                 color: Pa.secondary,
               ),

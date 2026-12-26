@@ -437,7 +437,7 @@ class _LoginSheetState extends State<_LoginSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      '登录赚钱搭子',
+                      '登录 SoloPilot--有余',
                       style: TextStyle(
                         fontSize: rpx(42),
                         height: 1.4,

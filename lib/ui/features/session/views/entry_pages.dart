@@ -52,7 +52,7 @@ class _SplashPageState extends State<SplashPage> {
             Image.asset(
               'assets/onboarding/brand-mark.png',
               height: rpx(150),
-              semanticLabel: '赚钱搭子',
+              semanticLabel: 'SoloPilot--有余',
             ),
             Container(
               width: rpx(60),
@@ -68,7 +68,7 @@ class _SplashPageState extends State<SplashPage> {
               spacing: rpx(14),
               children: [
                 Text(
-                  '赚钱搭子',
+                  'SoloPilot--有余',
                   style: TextStyle(
                     fontSize: rpx(38),
                     fontWeight: FontWeight.w700,
@@ -79,7 +79,11 @@ class _SplashPageState extends State<SplashPage> {
               ],
             ),
             SizedBox(height: rpx(18)),
-            PaNote('你的 AI 经纪人 · 接单、干活、结算', size: rpx(26), color: Pa.secondary),
+            PaNote(
+              '你的 AI个人赚钱助手 · 接单、干活、结算',
+              size: rpx(26),
+              color: Pa.secondary,
+            ),
             const Spacer(flex: 3),
             const PaNote('正在进入…'),
             SizedBox(height: rpx(60)),
@@ -187,14 +191,14 @@ class AboutPage extends StatelessWidget {
         spacing: rpx(2),
         children: [
           Text(
-            '赚钱搭子',
+            'SoloPilot--有余',
             style: TextStyle(
               fontSize: rpx(30),
               fontWeight: FontWeight.w700,
               color: Pa.text,
             ),
           ),
-          PaNote('AI 经纪人 · 独立作品演示'),
+          PaNote('AI个人赚钱助手 · 独立作品演示'),
         ],
       ),
     ],
@@ -210,7 +214,7 @@ class AboutPage extends StatelessWidget {
           children: [
             const TextSpan(text: '交给一个 '),
             TextSpan(
-              text: 'AI 经纪人',
+              text: 'AI个人赚钱助手',
               style: TextStyle(color: Pa.primary),
             ),
           ],
@@ -223,7 +227,7 @@ class AboutPage extends StatelessWidget {
         ),
       ),
       PaNote(
-        '这是一个 AI 经纪人产品演示：你说说会什么、哪天有空，它帮你匹配任务、讲清履约要求、提醒到场，并把结算带回来。',
+        '这是一个 AI个人赚钱助手产品演示：你说说会什么、哪天有空，它帮你匹配任务、讲清履约要求、提醒到场，并把结算带回来。',
         size: rpx(26),
         color: Pa.secondary,
       ),
@@ -348,7 +352,7 @@ class AboutPage extends StatelessWidget {
           ),
         ),
         _paragraph(
-          '这是一个由我独立设计和推进的 AI 经纪人产品演示：把零工任务的全流程放进一段对话里。从表达接单意愿、挑选任务、确认履约承诺，到出发、到场、交付、验收和结算，每一步都有对应的卡片和状态。',
+          '这是一个由我独立设计和推进的 AI个人赚钱助手产品演示：把零工任务的全流程放进一段对话里。从表达接单意愿、挑选任务、确认履约承诺，到出发、到场、交付、验收和结算，每一步都有对应的卡片和状态。',
         ),
         _paragraph(
           '我负责产品设计、交互与演示数据，并主导了这个 Flutter H5 版本的实现；前端和 LLM 代理部分借助 AI 编程工具完成。固定场景、卡片和任务数据由本地脚本回放；自由问答通过服务端代理调用 DeepSeek，API key 不进入 H5。演示数据是专门重构的虚构数据。',

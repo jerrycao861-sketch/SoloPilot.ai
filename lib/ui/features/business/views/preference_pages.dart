@@ -15,7 +15,7 @@ import '../../conversation/views/cards/time_lines.dart';
 import '../../conversation/views/cards/weekly_time_sheet.dart';
 import '../../../core/pa_icon.dart';
 
-/// 接单偏好、休工档期、我的委托、AI 经纪人记住了什么。
+/// 接单偏好、休工档期、我的委托、有余记住了什么。
 
 /* ---------------- 接单偏好 ---------------- */
 
@@ -638,7 +638,7 @@ class _EntrustPageState extends State<EntrustPage> {
   );
 }
 
-/* ---------------- AI 经纪人记住了什么 ---------------- */
+/* ---------------- 有余记住了什么 ---------------- */
 
 class MemoryPage extends StatelessWidget {
   const MemoryPage({super.key, required this.biz});
@@ -676,7 +676,7 @@ class MemoryPage extends StatelessWidget {
       context,
       title: '删掉这条记忆？',
       content:
-          '${row['kindLabel']}：${row['valueText']}。${row['canEdit'] == true ? '删掉后 AI 经纪人就不再按「${row['valueText']}」来推荐了，删除后无法恢复。' : '这条经历由履约记录汇总，删掉后不会自动恢复。'}',
+          '${row['kindLabel']}：${row['valueText']}。${row['canEdit'] == true ? '删掉后 有余就不再按「${row['valueText']}」来推荐了，删除后无法恢复。' : '这条经历由履约记录汇总，删掉后不会自动恢复。'}',
       confirm: '删除',
       danger: true,
     );
@@ -697,7 +697,7 @@ class MemoryPage extends StatelessWidget {
     final sure = await ask(
       context,
       title: '清空全部记忆？',
-      content: 'AI 经纪人会忘掉当前全部 $total 条信息（长期与临时都会清掉），清空后无法恢复。',
+      content: '有余会忘掉当前全部 $total 条信息（长期与临时都会清掉），清空后无法恢复。',
       confirm: '清空全部',
       danger: true,
     );
@@ -716,7 +716,7 @@ class MemoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PaPage(
-    title: 'AI 经纪人记住了什么',
+    title: '有余记住了什么',
     body: BizLoader<(List<Json>, num)>(
       biz: biz,
       load: _load,
@@ -725,13 +725,13 @@ class MemoryPage extends StatelessWidget {
         void chat() => context.go(homePath);
         return PaList(
           children: [
-            PaNote('这些是 AI 经纪人记住的关于你的信息，可以改也可以删', size: rpx(24)),
+            PaNote('这些是 有余记住的关于你的信息，可以改也可以删', size: rpx(24)),
             if (rows.isEmpty)
               PaEmpty(
                 icon: Icons.auto_awesome_outlined,
-                title: 'AI 经纪人还没记住什么',
-                desc: '在对话里说说你的班次、区域或门店偏好，AI 经纪人会记下来',
-                action: '去和 AI 经纪人说',
+                title: '有余还没记住什么',
+                desc: '在对话里说说你的班次、区域或门店偏好，有余会记下来',
+                action: '去和 有余说',
                 onAction: chat,
               ),
             for (final (title, temporary) in const [
@@ -751,21 +751,18 @@ class MemoryPage extends StatelessWidget {
                 height: rpx(82),
                 onPressed: () => _clear(context, rows.length, epoch),
               ),
-              PaNote('会清掉 AI 经纪人记住的全部 ${rows.length} 条信息，清空后无法恢复'),
+              PaNote('会清掉 有余记住的全部 ${rows.length} 条信息，清空后无法恢复'),
               PaBox(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: rpx(14),
                   children: [
                     PaNote(
-                      '要改哪条？直接跟 AI 经纪人说就行，比如「以后只上早班」或「换成徐汇区」。',
+                      '要改哪条？直接跟 有余说就行，比如「以后只上早班」或「换成徐汇区」。',
                       size: rpx(24),
                       color: Pa.secondary,
                     ),
-                    TextButton(
-                      onPressed: chat,
-                      child: const Text('去和 AI 经纪人说'),
-                    ),
+                    TextButton(onPressed: chat, child: const Text('去和 有余说')),
                   ],
                 ),
               ),

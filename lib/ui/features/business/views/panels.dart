@@ -45,7 +45,7 @@ class BrokerInsight extends StatelessWidget {
           children: [
             AssistantAvatar(size: rpx(38), live: true),
             Text(
-              'AI 经纪人',
+              '有余',
               style: TextStyle(
                 fontSize: rpx(25),
                 fontWeight: FontWeight.w600,
@@ -223,10 +223,17 @@ List<Json> _pick(List<Json> orders, Set<String> stages, {bool recent = false}) {
 }
 
 class OrdersPage extends StatefulWidget {
-  const OrdersPage({super.key, required this.biz, this.filter, this.dots});
+  const OrdersPage({
+    super.key,
+    required this.biz,
+    this.filter,
+    this.dots,
+    this.embedded = false,
+  });
   final BizRepository biz;
   final RedDots? dots;
   final String? filter;
+  final bool embedded;
   @override
   State<OrdersPage> createState() => _OrdersPageState();
 }
@@ -541,7 +548,7 @@ class _WeeklyTasks extends StatelessWidget {
               AssistantAvatar(size: rpx(38), live: true),
               const Expanded(
                 child: Text(
-                  'AI 经纪人',
+                  '有余',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -788,8 +795,9 @@ class OrderRow extends StatelessWidget {
 /* ---------------- 日程 ---------------- */
 
 class SchedulePage extends StatefulWidget {
-  const SchedulePage({super.key, required this.biz});
+  const SchedulePage({super.key, required this.biz, this.embedded = false});
   final BizRepository biz;
+  final bool embedded;
   @override
   State<SchedulePage> createState() => _SchedulePageState();
 }
@@ -841,6 +849,7 @@ class _SchedulePageState extends State<SchedulePage> {
   @override
   Widget build(BuildContext context) => PaPage(
     title: '我的日程',
+    showBack: !widget.embedded,
     body: BizLoader<Json>(
       biz: widget.biz,
       load: () => widget.biz.calendar(),
@@ -1371,9 +1380,15 @@ class _NoticesPageState extends State<NoticesPage> {
 /* ---------------- 我的 ---------------- */
 
 class MinePage extends StatelessWidget {
-  const MinePage({super.key, required this.biz, required this.onLogout});
+  const MinePage({
+    super.key,
+    required this.biz,
+    required this.onLogout,
+    this.embedded = false,
+  });
   final BizRepository biz;
   final Future<void> Function() onLogout;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) => BizLoader<(Json, Json)>(
@@ -1402,6 +1417,7 @@ class MinePage extends StatelessWidget {
       void openIdentity() => context.push('/pages/account/realname');
       return PaPage(
         title: '我的',
+        showBack: !embedded,
         actions: [
           // 右缘和下面的卡片对齐。
           Padding(

@@ -80,7 +80,7 @@ class _LoginPostersState extends State<LoginPosters> {
                     ),
                     SizedBox(width: rpx(10)),
                     Text(
-                      '赚钱搭子',
+                      'SoloPilot--有余',
                       style: TextStyle(
                         fontSize: rpx(30),
                         fontWeight: FontWeight.w700,
@@ -95,7 +95,7 @@ class _LoginPostersState extends State<LoginPosters> {
                     ),
                     SizedBox(width: rpx(10)),
                     Text(
-                      'AI 经纪人',
+                      'AI个人赚钱助手',
                       style: TextStyle(
                         fontSize: rpx(20),
                         color: const Color(0xff777a69),

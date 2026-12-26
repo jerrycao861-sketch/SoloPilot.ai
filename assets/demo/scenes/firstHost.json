@@ -1,1 +1,3763 @@
-{"recordedAt":"2026-12-04T03:52:51.861Z","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","turns":[{"forwardedProps":{"trigger":"enter"},"events":[{"type":"RUN_STARTED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-1"},{"type":"CUSTOM","name":"pa.turn","value":{"turnId":"rt-084cddf7"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":35}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1188,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m1","segment":"open-0"}},{"type":"TEXT_MESSAGE_START","messageId":"m1","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"嗨，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"很高兴见"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"到你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"！我是你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"的 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"AI 经"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"纪人"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":" 👋\n我"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"是来"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"帮你打理"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"找活"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"、接活这"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"些事"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m1","delta":"情的～"},{"type":"TEXT_MESSAGE_END","messageId":"m1"},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1314,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m2","segment":"open-1"}},{"type":"TEXT_MESSAGE_START","messageId":"m2","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"在帮"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"你打理之"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"前，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"得先确定"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"一下"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"你的情况"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"。我"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"根据你以"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"往完"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"成过的任"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"务整"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"理好了，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"接下"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"来咱们一"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"项一"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m2","delta":"项确认。"},{"type":"TEXT_MESSAGE_END","messageId":"m2"},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1152,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m3","segment":"ask-known"}},{"type":"TEXT_MESSAGE_START","messageId":"m3","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"先看"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"擅长干的"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"活。"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"你以往的"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"任务"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"里，酒店"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"迎宾"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"和后厨帮"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"工做"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"得最多，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"我先"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"帮你选上"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"了 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m3","delta":"👇"},{"type":"TEXT_MESSAGE_END","messageId":"m3"},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":300,"typing":false}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeJobs","version":1,"options":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"common":5,"selected":{"@path":"/jobs"},"confirmed":false,"submit":{"event":{"name":"vetConfirm","context":{"step":"known","jobs":{"@path":"/jobs"}}}},"write":{"event":{"name":"jobWrite","userMessage":"自己说一个"}},"title":"你擅长干的是这些吗？","confirmText":"是的"}],"dataModel":{"jobs":["酒店迎宾","后厨帮工"]},"sendDataModel":true}}]},{"type":"CUSTOM","name":"pa.card","value":{"id":"s1","surfaceId":"s1"}},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-3a2111fa","source":"mock"}},{"type":"STATE_SNAPSHOT","snapshot":{"threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","stage":"idle","transcript":[{"id":"m1","role":"assistant","kind":"text","text":"嗨，很高兴见到你！我是你的 AI 经纪人 👋\n我是来帮你打理找活、接活这些事情的～","segment":"open-0"},{"id":"m2","role":"assistant","kind":"text","text":"在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。","segment":"open-1"},{"id":"m3","role":"assistant","kind":"text","text":"先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇","segment":"ask-known"},{"id":"s1","role":"assistant","kind":"card","surfaceId":"s1"}],"a2uiMessages":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeJobs","version":1,"options":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"common":5,"selected":{"@path":"/jobs"},"confirmed":false,"submit":{"event":{"name":"vetConfirm","context":{"step":"known","jobs":{"@path":"/jobs"}}}},"write":{"event":{"name":"jobWrite","userMessage":"自己说一个"}},"title":"你擅长干的是这些吗？","confirmText":"是的"}],"dataModel":{"jobs":["酒店迎宾","后厨帮工"]},"sendDataModel":true}}],"composer":{},"dataMode":"demo","scene":{"key":"firstHost","no":21,"name":"老用户首次开启"}}},{"type":"RUN_FINISHED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-1"}]},{"forwardedProps":{"trigger":"action","action":{"name":"vetConfirm","surfaceId":"s1","catalogId":"zhuanle/v1","context":{"step":"known","jobs":["酒店迎宾","后厨帮工"]}}},"events":[{"type":"RUN_STARTED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-2"},{"type":"CUSTOM","name":"pa.turn","value":{"turnId":"rt-6ad8000f"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":35}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","updateComponents":{"surfaceId":"s1","components":[{"id":"root","component":"IntakeJobs","version":1,"options":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"common":5,"selected":{"@path":"/jobs"},"confirmed":true}]}},{"version":"1.0","updateDataModel":{"surfaceId":"s1","path":"/","value":{"jobs":["酒店迎宾","后厨帮工"]}}}]},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":828,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m4","segment":"ask-location"}},{"type":"TEXT_MESSAGE_START","messageId":"m4","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"好的"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"！常用出"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"发地"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"，我就先"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"用你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"之前保存"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"过的"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m4","delta":"👇"},{"type":"TEXT_MESSAGE_END","messageId":"m4"},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":300,"typing":false}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","createSurface":{"surfaceId":"s2","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakePlace","version":1,"title":"常用出发地是这里吗？","place":{"@path":"/place"},"confirmed":false,"landmark":"云栖广场","submit":{"event":{"name":"vetConfirm","context":{"step":"location","placeId":{"@path":"/place/id"}}}},"confirmText":"是的"}],"dataModel":{"place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}}}}]},{"type":"CUSTOM","name":"pa.card","value":{"id":"s2","surfaceId":"s2"}},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-8882a594","source":"mock"}},{"type":"STATE_SNAPSHOT","snapshot":{"threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","stage":"idle","transcript":[{"id":"m1","role":"assistant","kind":"text","text":"嗨，很高兴见到你！我是你的 AI 经纪人 👋\n我是来帮你打理找活、接活这些事情的～","segment":"open-0"},{"id":"m2","role":"assistant","kind":"text","text":"在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。","segment":"open-1"},{"id":"m3","role":"assistant","kind":"text","text":"先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇","segment":"ask-known"},{"id":"s1","role":"assistant","kind":"card","surfaceId":"s1"},{"id":"m4","role":"assistant","kind":"text","text":"好的！常用出发地，我就先用你之前保存过的👇","segment":"ask-location"},{"id":"s2","role":"assistant","kind":"card","surfaceId":"s2"}],"a2uiMessages":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeJobs","version":1,"options":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"common":5,"selected":{"@path":"/jobs"},"confirmed":true}],"dataModel":{"jobs":["酒店迎宾","后厨帮工"]},"sendDataModel":true}},{"version":"1.0","createSurface":{"surfaceId":"s2","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakePlace","version":1,"title":"常用出发地是这里吗？","place":{"@path":"/place"},"confirmed":false,"landmark":"云栖广场","submit":{"event":{"name":"vetConfirm","context":{"step":"location","placeId":{"@path":"/place/id"}}}},"confirmText":"是的"}],"dataModel":{"place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}}}}],"composer":{},"dataMode":"demo","scene":{"key":"firstHost","no":21,"name":"老用户首次开启"}}},{"type":"RUN_FINISHED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-2"}]},{"forwardedProps":{"trigger":"action","action":{"name":"vetConfirm","surfaceId":"s2","catalogId":"zhuanle/v1","context":{"step":"location","placeId":"p1"}}},"events":[{"type":"RUN_STARTED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-3"},{"type":"CUSTOM","name":"pa.turn","value":{"turnId":"rt-585b24aa"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":35}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","updateComponents":{"surfaceId":"s2","components":[{"id":"root","component":"IntakePlace","version":1,"title":"常用出发地","place":{"@path":"/place"},"confirmed":true,"landmark":"云栖广场"}]}},{"version":"1.0","updateDataModel":{"surfaceId":"s2","path":"/","value":{"place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}}}}]},{"type":"CUSTOM","name":"pa.tool","value":{"phase":"call","name":"broker_insight"}},{"type":"CUSTOM","name":"pa.tool","value":{"phase":"result","name":"broker_insight","status":"ok","summary":"intake.schedule · 1 条依据"}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1224,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m5","segment":"ask-time"}},{"type":"TEXT_MESSAGE_START","messageId":"m5","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"收到"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"！你之前"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"多在"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"工作日上"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"午和"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"午市干活"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"，我"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"先按这个"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"习惯"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"，再结合"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"最近"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"情况，推"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"荐了"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"下面时段"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m5","delta":"👇"},{"type":"TEXT_MESSAGE_END","messageId":"m5"},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":300,"typing":false}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","createSurface":{"surfaceId":"s3","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeTime","version":1,"title":"这些时间可以接活吗？","summary":"每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"@path":"/availability"},"confirmed":false,"submit":{"event":{"name":"vetConfirm","context":{"step":"time","availability":{"@path":"/availability"}}}},"draft":{"event":{"name":"vetTimeDraft","context":{"availability":{"@path":"/availability"}}}},"confirmText":"是的"}],"dataModel":{"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]}},"sendDataModel":true}}]},{"type":"CUSTOM","name":"pa.card","value":{"id":"s3","surfaceId":"s3"}},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-1b7ee657","source":"mock"}},{"type":"STATE_SNAPSHOT","snapshot":{"threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","stage":"idle","transcript":[{"id":"m1","role":"assistant","kind":"text","text":"嗨，很高兴见到你！我是你的 AI 经纪人 👋\n我是来帮你打理找活、接活这些事情的～","segment":"open-0"},{"id":"m2","role":"assistant","kind":"text","text":"在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。","segment":"open-1"},{"id":"m3","role":"assistant","kind":"text","text":"先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇","segment":"ask-known"},{"id":"s1","role":"assistant","kind":"card","surfaceId":"s1"},{"id":"m4","role":"assistant","kind":"text","text":"好的！常用出发地，我就先用你之前保存过的👇","segment":"ask-location"},{"id":"s2","role":"assistant","kind":"card","surfaceId":"s2"},{"id":"m5","role":"assistant","kind":"text","text":"收到！你之前多在工作日上午和午市干活，我先按这个习惯，再结合最近情况，推荐了下面时段👇","segment":"ask-time"},{"id":"s3","role":"assistant","kind":"card","surfaceId":"s3"}],"a2uiMessages":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeJobs","version":1,"options":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"common":5,"selected":{"@path":"/jobs"},"confirmed":true}],"dataModel":{"jobs":["酒店迎宾","后厨帮工"]},"sendDataModel":true}},{"version":"1.0","createSurface":{"surfaceId":"s2","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakePlace","version":1,"title":"常用出发地","place":{"@path":"/place"},"confirmed":true,"landmark":"云栖广场"}],"dataModel":{"place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}}}},{"version":"1.0","createSurface":{"surfaceId":"s3","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeTime","version":1,"title":"这些时间可以接活吗？","summary":"每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"@path":"/availability"},"confirmed":false,"submit":{"event":{"name":"vetConfirm","context":{"step":"time","availability":{"@path":"/availability"}}}},"draft":{"event":{"name":"vetTimeDraft","context":{"availability":{"@path":"/availability"}}}},"confirmText":"是的"}],"dataModel":{"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]}},"sendDataModel":true}}],"composer":{},"dataMode":"demo","scene":{"key":"firstHost","no":21,"name":"老用户首次开启"}}},{"type":"RUN_FINISHED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-3"}]},{"forwardedProps":{"trigger":"action","action":{"name":"vetConfirm","surfaceId":"s3","catalogId":"zhuanle/v1","context":{"step":"time","availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]}}}},"events":[{"type":"RUN_STARTED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-4"},{"type":"CUSTOM","name":"pa.turn","value":{"turnId":"rt-39cfa29c"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":35}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","updateComponents":{"surfaceId":"s3","components":[{"id":"root","component":"IntakeTime","version":1,"title":"可接活的时间","summary":"每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"@path":"/availability"},"confirmed":true}]}},{"version":"1.0","updateDataModel":{"surfaceId":"s3","path":"/","value":{"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]}}}}]},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":810,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m6","segment":"ask-handover"}},{"type":"TEXT_MESSAGE_START","messageId":"m6","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m6","delta":"帮你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m6","delta":"找活的条"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m6","delta":"件都"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m6","delta":"对齐了，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m6","delta":"你最"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m6","delta":"后核对一"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m6","delta":"下👇"},{"type":"TEXT_MESSAGE_END","messageId":"m6"},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":300,"typing":false}},{"type":"CUSTOM","name":"pa.tool","value":{"phase":"call","name":"broker_insight"}},{"type":"CUSTOM","name":"pa.tool","value":{"phase":"result","name":"broker_insight","status":"ok","summary":"intake.market_review · 2 条依据"}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","createSurface":{"surfaceId":"s4","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeReview","version":1,"title":"就按这些条件帮你找活？","skills":["酒店迎宾","后厨帮工"],"items":[{"label":"擅长干的活","value":"酒店迎宾、后厨帮工"},{"label":"常用出发地","value":"云栖广场"}],"hours":"每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]},"state":"open","analysis":{"level":"poor","lines":["酒店迎宾单的活主要集中在周四、周五 10:00–14:00，若你这段时间有空，建议加到可接活时间里"],"highlights":["周四、周五 10:00–14:00"]},"confirmLabel":"好的","confirm":{"event":{"name":"handedOff"}},"edits":[{"field":"jobs","label":"修改擅长干的","apply":{"event":{"name":"conditionEdit","context":{"field":"skills","value":{"@path":"/editValue"}}}}},{"field":"place","label":"修改常用出发地","apply":{"event":{"name":"conditionEdit","context":{"field":"location","value":{"@path":"/editValue"}}}}},{"field":"time","label":"修改可接活时间","apply":{"event":{"name":"conditionEdit","context":{"field":"time","value":{"@path":"/editValue"}}}}}],"editor":{"jobs":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"max":25,"suggestedJobs":[],"today":"2026-12-02","place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}},"editValue":{"@path":"/editValue"}}],"dataModel":{"editValue":null}}}]},{"type":"CUSTOM","name":"pa.card","value":{"id":"s4","surfaceId":"s4"}},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-23de855a","source":"mock"}},{"type":"STATE_SNAPSHOT","snapshot":{"threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","stage":"idle","transcript":[{"id":"m1","role":"assistant","kind":"text","text":"嗨，很高兴见到你！我是你的 AI 经纪人 👋\n我是来帮你打理找活、接活这些事情的～","segment":"open-0"},{"id":"m2","role":"assistant","kind":"text","text":"在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。","segment":"open-1"},{"id":"m3","role":"assistant","kind":"text","text":"先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇","segment":"ask-known"},{"id":"s1","role":"assistant","kind":"card","surfaceId":"s1"},{"id":"m4","role":"assistant","kind":"text","text":"好的！常用出发地，我就先用你之前保存过的👇","segment":"ask-location"},{"id":"s2","role":"assistant","kind":"card","surfaceId":"s2"},{"id":"m5","role":"assistant","kind":"text","text":"收到！你之前多在工作日上午和午市干活，我先按这个习惯，再结合最近情况，推荐了下面时段👇","segment":"ask-time"},{"id":"s3","role":"assistant","kind":"card","surfaceId":"s3"},{"id":"m6","role":"assistant","kind":"text","text":"帮你找活的条件都对齐了，你最后核对一下👇","segment":"ask-handover"},{"id":"s4","role":"assistant","kind":"card","surfaceId":"s4"}],"a2uiMessages":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeJobs","version":1,"options":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"common":5,"selected":{"@path":"/jobs"},"confirmed":true}],"dataModel":{"jobs":["酒店迎宾","后厨帮工"]},"sendDataModel":true}},{"version":"1.0","createSurface":{"surfaceId":"s2","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakePlace","version":1,"title":"常用出发地","place":{"@path":"/place"},"confirmed":true,"landmark":"云栖广场"}],"dataModel":{"place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}}}},{"version":"1.0","createSurface":{"surfaceId":"s3","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeTime","version":1,"title":"可接活的时间","summary":"每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"@path":"/availability"},"confirmed":true}],"dataModel":{"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]}},"sendDataModel":true}},{"version":"1.0","createSurface":{"surfaceId":"s4","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeReview","version":1,"title":"就按这些条件帮你找活？","skills":["酒店迎宾","后厨帮工"],"items":[{"label":"擅长干的活","value":"酒店迎宾、后厨帮工"},{"label":"常用出发地","value":"云栖广场"}],"hours":"每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]},"state":"open","analysis":{"level":"poor","lines":["酒店迎宾单的活主要集中在周四、周五 10:00–14:00，若你这段时间有空，建议加到可接活时间里"],"highlights":["周四、周五 10:00–14:00"]},"confirmLabel":"好的","confirm":{"event":{"name":"handedOff"}},"edits":[{"field":"jobs","label":"修改擅长干的","apply":{"event":{"name":"conditionEdit","context":{"field":"skills","value":{"@path":"/editValue"}}}}},{"field":"place","label":"修改常用出发地","apply":{"event":{"name":"conditionEdit","context":{"field":"location","value":{"@path":"/editValue"}}}}},{"field":"time","label":"修改可接活时间","apply":{"event":{"name":"conditionEdit","context":{"field":"time","value":{"@path":"/editValue"}}}}}],"editor":{"jobs":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"max":25,"suggestedJobs":[],"today":"2026-12-02","place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}},"editValue":{"@path":"/editValue"}}],"dataModel":{"editValue":null}}}],"composer":{},"dataMode":"demo","scene":{"key":"firstHost","no":21,"name":"老用户首次开启"}}},{"type":"RUN_FINISHED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-4"}]},{"forwardedProps":{"trigger":"action","action":{"name":"handedOff","surfaceId":"s4","catalogId":"zhuanle/v1"}},"events":[{"type":"RUN_STARTED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-5"},{"type":"CUSTOM","name":"pa.turn","value":{"turnId":"rt-9a20885e"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":35}},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","updateComponents":{"surfaceId":"s4","components":[{"id":"root","component":"IntakeReview","version":1,"title":"找活条件已确认","skills":["酒店迎宾","后厨帮工"],"items":[{"label":"擅长干的活","value":"酒店迎宾、后厨帮工"},{"label":"常用出发地","value":"云栖广场"}],"hours":"每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]},"state":"handed","doneText":"找活这事已委托","edits":[{"field":"jobs","label":"修改擅长干的","apply":{"event":{"name":"conditionEdit","context":{"field":"skills","value":{"@path":"/editValue"}}}}},{"field":"place","label":"修改常用出发地","apply":{"event":{"name":"conditionEdit","context":{"field":"location","value":{"@path":"/editValue"}}}}},{"field":"time","label":"修改可接活时间","apply":{"event":{"name":"conditionEdit","context":{"field":"time","value":{"@path":"/editValue"}}}}}],"editor":{"jobs":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"max":25,"suggestedJobs":[],"today":"2026-12-02","place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}},"editValue":{"@path":"/editValue"}}]}},{"version":"1.0","updateDataModel":{"surfaceId":"s4","path":"/","value":{"editValue":null}}}]},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":0,"typing":false,"tokenMs":0}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m7","segment":"ack"}},{"type":"TEXT_MESSAGE_START","messageId":"m7","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m7","delta":"条件都记住了，我这就去找活～"},{"type":"TEXT_MESSAGE_END","messageId":"m7"},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-3b321c12","source":"mock"}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"arrange","label":"执行操作中...","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":6200,"typing":false}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"arrange","label":"执行操作中...","status":"done"}},{"type":"CUSTOM","name":"pa.stage","value":{"id":"wait","label":"处理中","status":"running"}},{"type":"CUSTOM","name":"pa.pace","value":{"waitMs":1400,"typing":false}},{"type":"CUSTOM","name":"pa.text","value":{"messageId":"m8","segment":"result"}},{"type":"TEXT_MESSAGE_START","messageId":"m8","role":"assistant"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"帮你"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"找到了 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"1 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"个活👇，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"12"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"月7日上"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"午，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"3 小时"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"，预"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"计可赚 "},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"¥1"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"28。\n"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"我会"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"接着找，"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"有合"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"适的会继"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"续给"},{"type":"TEXT_MESSAGE_CONTENT","messageId":"m8","delta":"你安排～"},{"type":"TEXT_MESSAGE_END","messageId":"m8"},{"type":"CUSTOM","name":"a2ui","value":[{"version":"1.0","createSurface":{"surfaceId":"s5","catalogId":"zhuanle/v1","components":[{"id":"root","component":"SingleTask","version":1,"title":"即将开始的任务","name":"会场签到接待","store":"溪畔饭店","pay":"¥128","route":"约 3.0km · 公交约 22 分钟","time":"12月7日 周一 10:00～13:00 · 3 小时","cover":"retail-promo","open":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-DEMO-1796175000000-day5"}}},"hint":"任务开始前 2 个小时我会提醒你进行出发准备"}],"dataModel":{}}}]},{"type":"CUSTOM","name":"pa.card","value":{"id":"s5","surfaceId":"s5"}},{"type":"CUSTOM","name":"pa.meta","value":{"model":"mock-agent","latencyMs":0,"traceId":"mk-b32bf1f2","source":"mock"}},{"type":"STATE_SNAPSHOT","snapshot":{"threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","stage":"idle","transcript":[{"id":"m1","role":"assistant","kind":"text","text":"嗨，很高兴见到你！我是你的 AI 经纪人 👋\n我是来帮你打理找活、接活这些事情的～","segment":"open-0"},{"id":"m2","role":"assistant","kind":"text","text":"在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。","segment":"open-1"},{"id":"m3","role":"assistant","kind":"text","text":"先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇","segment":"ask-known"},{"id":"s1","role":"assistant","kind":"card","surfaceId":"s1"},{"id":"m4","role":"assistant","kind":"text","text":"好的！常用出发地，我就先用你之前保存过的👇","segment":"ask-location"},{"id":"s2","role":"assistant","kind":"card","surfaceId":"s2"},{"id":"m5","role":"assistant","kind":"text","text":"收到！你之前多在工作日上午和午市干活，我先按这个习惯，再结合最近情况，推荐了下面时段👇","segment":"ask-time"},{"id":"s3","role":"assistant","kind":"card","surfaceId":"s3"},{"id":"m6","role":"assistant","kind":"text","text":"帮你找活的条件都对齐了，你最后核对一下👇","segment":"ask-handover"},{"id":"s4","role":"assistant","kind":"card","surfaceId":"s4"},{"id":"m7","role":"assistant","kind":"text","text":"条件都记住了，我这就去找活～","segment":"ack"},{"id":"m8","role":"assistant","kind":"text","text":"帮你找到了 1 个活👇，12月7日上午，3 小时，预计可赚 ¥128。\n我会接着找，有合适的会继续给你安排～","segment":"result"},{"id":"s5","role":"assistant","kind":"card","surfaceId":"s5"}],"a2uiMessages":[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeJobs","version":1,"options":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"common":5,"selected":{"@path":"/jobs"},"confirmed":true}],"dataModel":{"jobs":["酒店迎宾","后厨帮工"]},"sendDataModel":true}},{"version":"1.0","createSurface":{"surfaceId":"s2","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakePlace","version":1,"title":"常用出发地","place":{"@path":"/place"},"confirmed":true,"landmark":"云栖广场"}],"dataModel":{"place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}}}},{"version":"1.0","createSurface":{"surfaceId":"s3","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeTime","version":1,"title":"可接活的时间","summary":"每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"@path":"/availability"},"confirmed":true}],"dataModel":{"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]}},"sendDataModel":true}},{"version":"1.0","createSurface":{"surfaceId":"s4","catalogId":"zhuanle/v1","components":[{"id":"root","component":"IntakeReview","version":1,"title":"找活条件已确认","skills":["酒店迎宾","后厨帮工"],"items":[{"label":"擅长干的活","value":"酒店迎宾、后厨帮工"},{"label":"常用出发地","value":"云栖广场"}],"hours":"每周约 45 小时","groups":[{"days":"每周一至周三","times":["09:00–14:00","17:00–21:00"]},{"days":"每周四、周五","times":["17:00–21:00"]},{"days":"每周六、每周日","times":["11:00–14:00","16:00–18:00"]}],"availability":{"weekly":[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":1,"start":"17:00","end":"21:00"},{"weekday":2,"start":"09:00","end":"14:00"},{"weekday":2,"start":"17:00","end":"21:00"},{"weekday":3,"start":"09:00","end":"14:00"},{"weekday":3,"start":"17:00","end":"21:00"},{"weekday":4,"start":"17:00","end":"21:00"},{"weekday":5,"start":"17:00","end":"21:00"},{"weekday":6,"start":"11:00","end":"14:00"},{"weekday":6,"start":"16:00","end":"18:00"},{"weekday":7,"start":"11:00","end":"14:00"},{"weekday":7,"start":"16:00","end":"18:00"}],"dates":[]},"state":"handed","doneText":"找活这事已委托","edits":[{"field":"jobs","label":"修改擅长干的","apply":{"event":{"name":"conditionEdit","context":{"field":"skills","value":{"@path":"/editValue"}}}}},{"field":"place","label":"修改常用出发地","apply":{"event":{"name":"conditionEdit","context":{"field":"location","value":{"@path":"/editValue"}}}}},{"field":"time","label":"修改可接活时间","apply":{"event":{"name":"conditionEdit","context":{"field":"time","value":{"@path":"/editValue"}}}}}],"editor":{"jobs":["3C 服务顾问","餐厅服务员","餐饮勤杂工","后厨帮工","数据标注师","酒店迎宾","数码店导购","活动布置","线上客服","收银员","酒店前台","客房保洁","家政保洁","仓库分拣","搬运装卸","洗碗工","家电维修","老人陪护","美发助理","宠物照护","洗车","电脑维修","婚礼布置","平面设计","摄影摄像"],"max":25,"suggestedJobs":[],"today":"2026-12-02","place":{"id":"p1","name":"云栖广场","district":"云川区","street":"云杉路 88 号"}},"editValue":{"@path":"/editValue"}}],"dataModel":{"editValue":null}}},{"version":"1.0","createSurface":{"surfaceId":"s5","catalogId":"zhuanle/v1","components":[{"id":"root","component":"SingleTask","version":1,"title":"即将开始的任务","name":"会场签到接待","store":"溪畔饭店","pay":"¥128","route":"约 3.0km · 公交约 22 分钟","time":"12月7日 周一 10:00～13:00 · 3 小时","cover":"retail-promo","open":{"event":{"name":"client.open","context":{"target":"fulfill","id":"FW-ASSISTANT-DEMO-1796175000000-day5"}}},"hint":"任务开始前 2 个小时我会提醒你进行出发准备"}],"dataModel":{}}}],"composer":{},"dataMode":"demo","scene":{"key":"firstHost","no":21,"name":"老用户首次开启"},"delegated":{"id":1,"notice":"好消息！又帮你接下 1 单 🎉","auto":false}}},{"type":"RUN_FINISHED","threadId":"4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8","runId":"firstHost-5"}]}]}
+{
+  "recordedAt": "2026-12-04T03:52:51.861Z",
+  "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+  "turns": [
+    {
+      "forwardedProps": {
+        "trigger": "enter"
+      },
+      "events": [
+        {
+          "type": "RUN_STARTED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-1"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.turn",
+          "value": {
+            "turnId": "rt-084cddf7"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 35
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1188,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m1",
+            "segment": "open-0"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m1",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "嗨，很"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "高兴见到"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "你！我"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "是有余"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "，你的"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": " AI个"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "人赚钱"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "助手 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "👋\n我是"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "来帮你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "打理找"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "活、接"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "活这些事"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m1",
+          "delta": "情的～"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m1"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1314,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m2",
+            "segment": "open-1"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m2",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "在帮"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "你打理之"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "前，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "得先确定"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "一下"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "你的情况"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "。我"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "根据你以"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "往完"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "成过的任"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "务整"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "理好了，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "接下"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "来咱们一"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "项一"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m2",
+          "delta": "项确认。"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m2"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1152,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m3",
+            "segment": "ask-known"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m3",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "先看"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "擅长干的"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "活。"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "你以往的"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "任务"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "里，酒店"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "迎宾"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "和后厨帮"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "工做"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "得最多，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "我先"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "帮你选上"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "了 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m3",
+          "delta": "👇"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m3"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 300,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "s1",
+                "catalogId": "zhuanle/v1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakeJobs",
+                    "version": 1,
+                    "options": [
+                      "3C 服务顾问",
+                      "餐厅服务员",
+                      "餐饮勤杂工",
+                      "后厨帮工",
+                      "数据标注师",
+                      "酒店迎宾",
+                      "数码店导购",
+                      "活动布置",
+                      "线上客服",
+                      "收银员",
+                      "酒店前台",
+                      "客房保洁",
+                      "家政保洁",
+                      "仓库分拣",
+                      "搬运装卸",
+                      "洗碗工",
+                      "家电维修",
+                      "老人陪护",
+                      "美发助理",
+                      "宠物照护",
+                      "洗车",
+                      "电脑维修",
+                      "婚礼布置",
+                      "平面设计",
+                      "摄影摄像"
+                    ],
+                    "common": 5,
+                    "selected": {
+                      "@path": "/jobs"
+                    },
+                    "confirmed": false,
+                    "submit": {
+                      "event": {
+                        "name": "vetConfirm",
+                        "context": {
+                          "step": "known",
+                          "jobs": {
+                            "@path": "/jobs"
+                          }
+                        }
+                      }
+                    },
+                    "write": {
+                      "event": {
+                        "name": "jobWrite",
+                        "userMessage": "自己说一个"
+                      }
+                    },
+                    "title": "你擅长干的是这些吗？",
+                    "confirmText": "是的"
+                  }
+                ],
+                "dataModel": {
+                  "jobs": [
+                    "酒店迎宾",
+                    "后厨帮工"
+                  ]
+                },
+                "sendDataModel": true
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.card",
+          "value": {
+            "id": "s1",
+            "surfaceId": "s1"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-3a2111fa",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "STATE_SNAPSHOT",
+          "snapshot": {
+            "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+            "stage": "idle",
+            "transcript": [
+              {
+                "id": "m1",
+                "role": "assistant",
+                "kind": "text",
+                "text": "嗨，很高兴见到你！我是有余，你的 AI个人赚钱助手 👋\n我是来帮你打理找活、接活这些事情的～",
+                "segment": "open-0"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "kind": "text",
+                "text": "在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。",
+                "segment": "open-1"
+              },
+              {
+                "id": "m3",
+                "role": "assistant",
+                "kind": "text",
+                "text": "先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇",
+                "segment": "ask-known"
+              },
+              {
+                "id": "s1",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s1"
+              }
+            ],
+            "a2uiMessages": [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s1",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeJobs",
+                      "version": 1,
+                      "options": [
+                        "3C 服务顾问",
+                        "餐厅服务员",
+                        "餐饮勤杂工",
+                        "后厨帮工",
+                        "数据标注师",
+                        "酒店迎宾",
+                        "数码店导购",
+                        "活动布置",
+                        "线上客服",
+                        "收银员",
+                        "酒店前台",
+                        "客房保洁",
+                        "家政保洁",
+                        "仓库分拣",
+                        "搬运装卸",
+                        "洗碗工",
+                        "家电维修",
+                        "老人陪护",
+                        "美发助理",
+                        "宠物照护",
+                        "洗车",
+                        "电脑维修",
+                        "婚礼布置",
+                        "平面设计",
+                        "摄影摄像"
+                      ],
+                      "common": 5,
+                      "selected": {
+                        "@path": "/jobs"
+                      },
+                      "confirmed": false,
+                      "submit": {
+                        "event": {
+                          "name": "vetConfirm",
+                          "context": {
+                            "step": "known",
+                            "jobs": {
+                              "@path": "/jobs"
+                            }
+                          }
+                        }
+                      },
+                      "write": {
+                        "event": {
+                          "name": "jobWrite",
+                          "userMessage": "自己说一个"
+                        }
+                      },
+                      "title": "你擅长干的是这些吗？",
+                      "confirmText": "是的"
+                    }
+                  ],
+                  "dataModel": {
+                    "jobs": [
+                      "酒店迎宾",
+                      "后厨帮工"
+                    ]
+                  },
+                  "sendDataModel": true
+                }
+              }
+            ],
+            "composer": {},
+            "dataMode": "demo",
+            "scene": {
+              "key": "firstHost",
+              "no": 21,
+              "name": "老用户首次开启"
+            }
+          }
+        },
+        {
+          "type": "RUN_FINISHED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-1"
+        }
+      ]
+    },
+    {
+      "forwardedProps": {
+        "trigger": "action",
+        "action": {
+          "name": "vetConfirm",
+          "surfaceId": "s1",
+          "catalogId": "zhuanle/v1",
+          "context": {
+            "step": "known",
+            "jobs": [
+              "酒店迎宾",
+              "后厨帮工"
+            ]
+          }
+        }
+      },
+      "events": [
+        {
+          "type": "RUN_STARTED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-2"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.turn",
+          "value": {
+            "turnId": "rt-6ad8000f"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 35
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "updateComponents": {
+                "surfaceId": "s1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakeJobs",
+                    "version": 1,
+                    "options": [
+                      "3C 服务顾问",
+                      "餐厅服务员",
+                      "餐饮勤杂工",
+                      "后厨帮工",
+                      "数据标注师",
+                      "酒店迎宾",
+                      "数码店导购",
+                      "活动布置",
+                      "线上客服",
+                      "收银员",
+                      "酒店前台",
+                      "客房保洁",
+                      "家政保洁",
+                      "仓库分拣",
+                      "搬运装卸",
+                      "洗碗工",
+                      "家电维修",
+                      "老人陪护",
+                      "美发助理",
+                      "宠物照护",
+                      "洗车",
+                      "电脑维修",
+                      "婚礼布置",
+                      "平面设计",
+                      "摄影摄像"
+                    ],
+                    "common": 5,
+                    "selected": {
+                      "@path": "/jobs"
+                    },
+                    "confirmed": true
+                  }
+                ]
+              }
+            },
+            {
+              "version": "1.0",
+              "updateDataModel": {
+                "surfaceId": "s1",
+                "path": "/",
+                "value": {
+                  "jobs": [
+                    "酒店迎宾",
+                    "后厨帮工"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 828,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m4",
+            "segment": "ask-location"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m4",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "好的"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "！常用出"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "发地"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "，我就先"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "用你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "之前保存"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "过的"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m4",
+          "delta": "👇"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m4"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 300,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "s2",
+                "catalogId": "zhuanle/v1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakePlace",
+                    "version": 1,
+                    "title": "常用出发地是这里吗？",
+                    "place": {
+                      "@path": "/place"
+                    },
+                    "confirmed": false,
+                    "landmark": "云栖广场",
+                    "submit": {
+                      "event": {
+                        "name": "vetConfirm",
+                        "context": {
+                          "step": "location",
+                          "placeId": {
+                            "@path": "/place/id"
+                          }
+                        }
+                      }
+                    },
+                    "confirmText": "是的"
+                  }
+                ],
+                "dataModel": {
+                  "place": {
+                    "id": "p1",
+                    "name": "云栖广场",
+                    "district": "云川区",
+                    "street": "云杉路 88 号"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.card",
+          "value": {
+            "id": "s2",
+            "surfaceId": "s2"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-8882a594",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "STATE_SNAPSHOT",
+          "snapshot": {
+            "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+            "stage": "idle",
+            "transcript": [
+              {
+                "id": "m1",
+                "role": "assistant",
+                "kind": "text",
+                "text": "嗨，很高兴见到你！我是有余，你的 AI个人赚钱助手 👋\n我是来帮你打理找活、接活这些事情的～",
+                "segment": "open-0"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "kind": "text",
+                "text": "在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。",
+                "segment": "open-1"
+              },
+              {
+                "id": "m3",
+                "role": "assistant",
+                "kind": "text",
+                "text": "先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇",
+                "segment": "ask-known"
+              },
+              {
+                "id": "s1",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s1"
+              },
+              {
+                "id": "m4",
+                "role": "assistant",
+                "kind": "text",
+                "text": "好的！常用出发地，我就先用你之前保存过的👇",
+                "segment": "ask-location"
+              },
+              {
+                "id": "s2",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s2"
+              }
+            ],
+            "a2uiMessages": [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s1",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeJobs",
+                      "version": 1,
+                      "options": [
+                        "3C 服务顾问",
+                        "餐厅服务员",
+                        "餐饮勤杂工",
+                        "后厨帮工",
+                        "数据标注师",
+                        "酒店迎宾",
+                        "数码店导购",
+                        "活动布置",
+                        "线上客服",
+                        "收银员",
+                        "酒店前台",
+                        "客房保洁",
+                        "家政保洁",
+                        "仓库分拣",
+                        "搬运装卸",
+                        "洗碗工",
+                        "家电维修",
+                        "老人陪护",
+                        "美发助理",
+                        "宠物照护",
+                        "洗车",
+                        "电脑维修",
+                        "婚礼布置",
+                        "平面设计",
+                        "摄影摄像"
+                      ],
+                      "common": 5,
+                      "selected": {
+                        "@path": "/jobs"
+                      },
+                      "confirmed": true
+                    }
+                  ],
+                  "dataModel": {
+                    "jobs": [
+                      "酒店迎宾",
+                      "后厨帮工"
+                    ]
+                  },
+                  "sendDataModel": true
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s2",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakePlace",
+                      "version": 1,
+                      "title": "常用出发地是这里吗？",
+                      "place": {
+                        "@path": "/place"
+                      },
+                      "confirmed": false,
+                      "landmark": "云栖广场",
+                      "submit": {
+                        "event": {
+                          "name": "vetConfirm",
+                          "context": {
+                            "step": "location",
+                            "placeId": {
+                              "@path": "/place/id"
+                            }
+                          }
+                        }
+                      },
+                      "confirmText": "是的"
+                    }
+                  ],
+                  "dataModel": {
+                    "place": {
+                      "id": "p1",
+                      "name": "云栖广场",
+                      "district": "云川区",
+                      "street": "云杉路 88 号"
+                    }
+                  }
+                }
+              }
+            ],
+            "composer": {},
+            "dataMode": "demo",
+            "scene": {
+              "key": "firstHost",
+              "no": 21,
+              "name": "老用户首次开启"
+            }
+          }
+        },
+        {
+          "type": "RUN_FINISHED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-2"
+        }
+      ]
+    },
+    {
+      "forwardedProps": {
+        "trigger": "action",
+        "action": {
+          "name": "vetConfirm",
+          "surfaceId": "s2",
+          "catalogId": "zhuanle/v1",
+          "context": {
+            "step": "location",
+            "placeId": "p1"
+          }
+        }
+      },
+      "events": [
+        {
+          "type": "RUN_STARTED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-3"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.turn",
+          "value": {
+            "turnId": "rt-585b24aa"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 35
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "updateComponents": {
+                "surfaceId": "s2",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakePlace",
+                    "version": 1,
+                    "title": "常用出发地",
+                    "place": {
+                      "@path": "/place"
+                    },
+                    "confirmed": true,
+                    "landmark": "云栖广场"
+                  }
+                ]
+              }
+            },
+            {
+              "version": "1.0",
+              "updateDataModel": {
+                "surfaceId": "s2",
+                "path": "/",
+                "value": {
+                  "place": {
+                    "id": "p1",
+                    "name": "云栖广场",
+                    "district": "云川区",
+                    "street": "云杉路 88 号"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.tool",
+          "value": {
+            "phase": "call",
+            "name": "broker_insight"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.tool",
+          "value": {
+            "phase": "result",
+            "name": "broker_insight",
+            "status": "ok",
+            "summary": "intake.schedule · 1 条依据"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1224,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m5",
+            "segment": "ask-time"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m5",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "收到"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "！你之前"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "多在"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "工作日上"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "午和"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "午市干活"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "，我"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "先按这个"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "习惯"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "，再结合"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "最近"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "情况，推"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "荐了"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "下面时段"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m5",
+          "delta": "👇"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m5"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 300,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "s3",
+                "catalogId": "zhuanle/v1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakeTime",
+                    "version": 1,
+                    "title": "这些时间可以接活吗？",
+                    "summary": "每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时",
+                    "groups": [
+                      {
+                        "days": "每周一至周三",
+                        "times": [
+                          "09:00–14:00",
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周四、周五",
+                        "times": [
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周六、每周日",
+                        "times": [
+                          "11:00–14:00",
+                          "16:00–18:00"
+                        ]
+                      }
+                    ],
+                    "availability": {
+                      "@path": "/availability"
+                    },
+                    "confirmed": false,
+                    "submit": {
+                      "event": {
+                        "name": "vetConfirm",
+                        "context": {
+                          "step": "time",
+                          "availability": {
+                            "@path": "/availability"
+                          }
+                        }
+                      }
+                    },
+                    "draft": {
+                      "event": {
+                        "name": "vetTimeDraft",
+                        "context": {
+                          "availability": {
+                            "@path": "/availability"
+                          }
+                        }
+                      }
+                    },
+                    "confirmText": "是的"
+                  }
+                ],
+                "dataModel": {
+                  "availability": {
+                    "weekly": [
+                      {
+                        "weekday": 1,
+                        "start": "09:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 1,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 2,
+                        "start": "09:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 2,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 3,
+                        "start": "09:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 3,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 4,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 5,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 6,
+                        "start": "11:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 6,
+                        "start": "16:00",
+                        "end": "18:00"
+                      },
+                      {
+                        "weekday": 7,
+                        "start": "11:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 7,
+                        "start": "16:00",
+                        "end": "18:00"
+                      }
+                    ],
+                    "dates": []
+                  }
+                },
+                "sendDataModel": true
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.card",
+          "value": {
+            "id": "s3",
+            "surfaceId": "s3"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-1b7ee657",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "STATE_SNAPSHOT",
+          "snapshot": {
+            "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+            "stage": "idle",
+            "transcript": [
+              {
+                "id": "m1",
+                "role": "assistant",
+                "kind": "text",
+                "text": "嗨，很高兴见到你！我是有余，你的 AI个人赚钱助手 👋\n我是来帮你打理找活、接活这些事情的～",
+                "segment": "open-0"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "kind": "text",
+                "text": "在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。",
+                "segment": "open-1"
+              },
+              {
+                "id": "m3",
+                "role": "assistant",
+                "kind": "text",
+                "text": "先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇",
+                "segment": "ask-known"
+              },
+              {
+                "id": "s1",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s1"
+              },
+              {
+                "id": "m4",
+                "role": "assistant",
+                "kind": "text",
+                "text": "好的！常用出发地，我就先用你之前保存过的👇",
+                "segment": "ask-location"
+              },
+              {
+                "id": "s2",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s2"
+              },
+              {
+                "id": "m5",
+                "role": "assistant",
+                "kind": "text",
+                "text": "收到！你之前多在工作日上午和午市干活，我先按这个习惯，再结合最近情况，推荐了下面时段👇",
+                "segment": "ask-time"
+              },
+              {
+                "id": "s3",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s3"
+              }
+            ],
+            "a2uiMessages": [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s1",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeJobs",
+                      "version": 1,
+                      "options": [
+                        "3C 服务顾问",
+                        "餐厅服务员",
+                        "餐饮勤杂工",
+                        "后厨帮工",
+                        "数据标注师",
+                        "酒店迎宾",
+                        "数码店导购",
+                        "活动布置",
+                        "线上客服",
+                        "收银员",
+                        "酒店前台",
+                        "客房保洁",
+                        "家政保洁",
+                        "仓库分拣",
+                        "搬运装卸",
+                        "洗碗工",
+                        "家电维修",
+                        "老人陪护",
+                        "美发助理",
+                        "宠物照护",
+                        "洗车",
+                        "电脑维修",
+                        "婚礼布置",
+                        "平面设计",
+                        "摄影摄像"
+                      ],
+                      "common": 5,
+                      "selected": {
+                        "@path": "/jobs"
+                      },
+                      "confirmed": true
+                    }
+                  ],
+                  "dataModel": {
+                    "jobs": [
+                      "酒店迎宾",
+                      "后厨帮工"
+                    ]
+                  },
+                  "sendDataModel": true
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s2",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakePlace",
+                      "version": 1,
+                      "title": "常用出发地",
+                      "place": {
+                        "@path": "/place"
+                      },
+                      "confirmed": true,
+                      "landmark": "云栖广场"
+                    }
+                  ],
+                  "dataModel": {
+                    "place": {
+                      "id": "p1",
+                      "name": "云栖广场",
+                      "district": "云川区",
+                      "street": "云杉路 88 号"
+                    }
+                  }
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s3",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeTime",
+                      "version": 1,
+                      "title": "这些时间可以接活吗？",
+                      "summary": "每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时",
+                      "groups": [
+                        {
+                          "days": "每周一至周三",
+                          "times": [
+                            "09:00–14:00",
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周四、周五",
+                          "times": [
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周六、每周日",
+                          "times": [
+                            "11:00–14:00",
+                            "16:00–18:00"
+                          ]
+                        }
+                      ],
+                      "availability": {
+                        "@path": "/availability"
+                      },
+                      "confirmed": false,
+                      "submit": {
+                        "event": {
+                          "name": "vetConfirm",
+                          "context": {
+                            "step": "time",
+                            "availability": {
+                              "@path": "/availability"
+                            }
+                          }
+                        }
+                      },
+                      "draft": {
+                        "event": {
+                          "name": "vetTimeDraft",
+                          "context": {
+                            "availability": {
+                              "@path": "/availability"
+                            }
+                          }
+                        }
+                      },
+                      "confirmText": "是的"
+                    }
+                  ],
+                  "dataModel": {
+                    "availability": {
+                      "weekly": [
+                        {
+                          "weekday": 1,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 1,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 4,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 5,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "16:00",
+                          "end": "18:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "16:00",
+                          "end": "18:00"
+                        }
+                      ],
+                      "dates": []
+                    }
+                  },
+                  "sendDataModel": true
+                }
+              }
+            ],
+            "composer": {},
+            "dataMode": "demo",
+            "scene": {
+              "key": "firstHost",
+              "no": 21,
+              "name": "老用户首次开启"
+            }
+          }
+        },
+        {
+          "type": "RUN_FINISHED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-3"
+        }
+      ]
+    },
+    {
+      "forwardedProps": {
+        "trigger": "action",
+        "action": {
+          "name": "vetConfirm",
+          "surfaceId": "s3",
+          "catalogId": "zhuanle/v1",
+          "context": {
+            "step": "time",
+            "availability": {
+              "weekly": [
+                {
+                  "weekday": 1,
+                  "start": "09:00",
+                  "end": "14:00"
+                },
+                {
+                  "weekday": 1,
+                  "start": "17:00",
+                  "end": "21:00"
+                },
+                {
+                  "weekday": 2,
+                  "start": "09:00",
+                  "end": "14:00"
+                },
+                {
+                  "weekday": 2,
+                  "start": "17:00",
+                  "end": "21:00"
+                },
+                {
+                  "weekday": 3,
+                  "start": "09:00",
+                  "end": "14:00"
+                },
+                {
+                  "weekday": 3,
+                  "start": "17:00",
+                  "end": "21:00"
+                },
+                {
+                  "weekday": 4,
+                  "start": "17:00",
+                  "end": "21:00"
+                },
+                {
+                  "weekday": 5,
+                  "start": "17:00",
+                  "end": "21:00"
+                },
+                {
+                  "weekday": 6,
+                  "start": "11:00",
+                  "end": "14:00"
+                },
+                {
+                  "weekday": 6,
+                  "start": "16:00",
+                  "end": "18:00"
+                },
+                {
+                  "weekday": 7,
+                  "start": "11:00",
+                  "end": "14:00"
+                },
+                {
+                  "weekday": 7,
+                  "start": "16:00",
+                  "end": "18:00"
+                }
+              ],
+              "dates": []
+            }
+          }
+        }
+      },
+      "events": [
+        {
+          "type": "RUN_STARTED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-4"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.turn",
+          "value": {
+            "turnId": "rt-39cfa29c"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 35
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "updateComponents": {
+                "surfaceId": "s3",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakeTime",
+                    "version": 1,
+                    "title": "可接活的时间",
+                    "summary": "每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时",
+                    "groups": [
+                      {
+                        "days": "每周一至周三",
+                        "times": [
+                          "09:00–14:00",
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周四、周五",
+                        "times": [
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周六、每周日",
+                        "times": [
+                          "11:00–14:00",
+                          "16:00–18:00"
+                        ]
+                      }
+                    ],
+                    "availability": {
+                      "@path": "/availability"
+                    },
+                    "confirmed": true
+                  }
+                ]
+              }
+            },
+            {
+              "version": "1.0",
+              "updateDataModel": {
+                "surfaceId": "s3",
+                "path": "/",
+                "value": {
+                  "availability": {
+                    "weekly": [
+                      {
+                        "weekday": 1,
+                        "start": "09:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 1,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 2,
+                        "start": "09:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 2,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 3,
+                        "start": "09:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 3,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 4,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 5,
+                        "start": "17:00",
+                        "end": "21:00"
+                      },
+                      {
+                        "weekday": 6,
+                        "start": "11:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 6,
+                        "start": "16:00",
+                        "end": "18:00"
+                      },
+                      {
+                        "weekday": 7,
+                        "start": "11:00",
+                        "end": "14:00"
+                      },
+                      {
+                        "weekday": 7,
+                        "start": "16:00",
+                        "end": "18:00"
+                      }
+                    ],
+                    "dates": []
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 810,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m6",
+            "segment": "ask-handover"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m6",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m6",
+          "delta": "帮你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m6",
+          "delta": "找活的条"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m6",
+          "delta": "件都"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m6",
+          "delta": "对齐了，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m6",
+          "delta": "你最"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m6",
+          "delta": "后核对一"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m6",
+          "delta": "下👇"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m6"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 300,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.tool",
+          "value": {
+            "phase": "call",
+            "name": "broker_insight"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.tool",
+          "value": {
+            "phase": "result",
+            "name": "broker_insight",
+            "status": "ok",
+            "summary": "intake.market_review · 2 条依据"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "s4",
+                "catalogId": "zhuanle/v1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakeReview",
+                    "version": 1,
+                    "title": "就按这些条件帮你找活？",
+                    "skills": [
+                      "酒店迎宾",
+                      "后厨帮工"
+                    ],
+                    "items": [
+                      {
+                        "label": "擅长干的活",
+                        "value": "酒店迎宾、后厨帮工"
+                      },
+                      {
+                        "label": "常用出发地",
+                        "value": "云栖广场"
+                      }
+                    ],
+                    "hours": "每周约 45 小时",
+                    "groups": [
+                      {
+                        "days": "每周一至周三",
+                        "times": [
+                          "09:00–14:00",
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周四、周五",
+                        "times": [
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周六、每周日",
+                        "times": [
+                          "11:00–14:00",
+                          "16:00–18:00"
+                        ]
+                      }
+                    ],
+                    "availability": {
+                      "weekly": [
+                        {
+                          "weekday": 1,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 1,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 4,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 5,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "16:00",
+                          "end": "18:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "16:00",
+                          "end": "18:00"
+                        }
+                      ],
+                      "dates": []
+                    },
+                    "state": "open",
+                    "analysis": {
+                      "level": "poor",
+                      "lines": [
+                        "酒店迎宾单的活主要集中在周四、周五 10:00–14:00，若你这段时间有空，建议加到可接活时间里"
+                      ],
+                      "highlights": [
+                        "周四、周五 10:00–14:00"
+                      ]
+                    },
+                    "confirmLabel": "好的",
+                    "confirm": {
+                      "event": {
+                        "name": "handedOff"
+                      }
+                    },
+                    "edits": [
+                      {
+                        "field": "jobs",
+                        "label": "修改擅长干的",
+                        "apply": {
+                          "event": {
+                            "name": "conditionEdit",
+                            "context": {
+                              "field": "skills",
+                              "value": {
+                                "@path": "/editValue"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "field": "place",
+                        "label": "修改常用出发地",
+                        "apply": {
+                          "event": {
+                            "name": "conditionEdit",
+                            "context": {
+                              "field": "location",
+                              "value": {
+                                "@path": "/editValue"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "field": "time",
+                        "label": "修改可接活时间",
+                        "apply": {
+                          "event": {
+                            "name": "conditionEdit",
+                            "context": {
+                              "field": "time",
+                              "value": {
+                                "@path": "/editValue"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "editor": {
+                      "jobs": [
+                        "3C 服务顾问",
+                        "餐厅服务员",
+                        "餐饮勤杂工",
+                        "后厨帮工",
+                        "数据标注师",
+                        "酒店迎宾",
+                        "数码店导购",
+                        "活动布置",
+                        "线上客服",
+                        "收银员",
+                        "酒店前台",
+                        "客房保洁",
+                        "家政保洁",
+                        "仓库分拣",
+                        "搬运装卸",
+                        "洗碗工",
+                        "家电维修",
+                        "老人陪护",
+                        "美发助理",
+                        "宠物照护",
+                        "洗车",
+                        "电脑维修",
+                        "婚礼布置",
+                        "平面设计",
+                        "摄影摄像"
+                      ],
+                      "max": 25,
+                      "suggestedJobs": [],
+                      "today": "2026-12-02",
+                      "place": {
+                        "id": "p1",
+                        "name": "云栖广场",
+                        "district": "云川区",
+                        "street": "云杉路 88 号"
+                      }
+                    },
+                    "editValue": {
+                      "@path": "/editValue"
+                    }
+                  }
+                ],
+                "dataModel": {
+                  "editValue": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.card",
+          "value": {
+            "id": "s4",
+            "surfaceId": "s4"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-23de855a",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "STATE_SNAPSHOT",
+          "snapshot": {
+            "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+            "stage": "idle",
+            "transcript": [
+              {
+                "id": "m1",
+                "role": "assistant",
+                "kind": "text",
+                "text": "嗨，很高兴见到你！我是有余，你的 AI个人赚钱助手 👋\n我是来帮你打理找活、接活这些事情的～",
+                "segment": "open-0"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "kind": "text",
+                "text": "在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。",
+                "segment": "open-1"
+              },
+              {
+                "id": "m3",
+                "role": "assistant",
+                "kind": "text",
+                "text": "先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇",
+                "segment": "ask-known"
+              },
+              {
+                "id": "s1",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s1"
+              },
+              {
+                "id": "m4",
+                "role": "assistant",
+                "kind": "text",
+                "text": "好的！常用出发地，我就先用你之前保存过的👇",
+                "segment": "ask-location"
+              },
+              {
+                "id": "s2",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s2"
+              },
+              {
+                "id": "m5",
+                "role": "assistant",
+                "kind": "text",
+                "text": "收到！你之前多在工作日上午和午市干活，我先按这个习惯，再结合最近情况，推荐了下面时段👇",
+                "segment": "ask-time"
+              },
+              {
+                "id": "s3",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s3"
+              },
+              {
+                "id": "m6",
+                "role": "assistant",
+                "kind": "text",
+                "text": "帮你找活的条件都对齐了，你最后核对一下👇",
+                "segment": "ask-handover"
+              },
+              {
+                "id": "s4",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s4"
+              }
+            ],
+            "a2uiMessages": [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s1",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeJobs",
+                      "version": 1,
+                      "options": [
+                        "3C 服务顾问",
+                        "餐厅服务员",
+                        "餐饮勤杂工",
+                        "后厨帮工",
+                        "数据标注师",
+                        "酒店迎宾",
+                        "数码店导购",
+                        "活动布置",
+                        "线上客服",
+                        "收银员",
+                        "酒店前台",
+                        "客房保洁",
+                        "家政保洁",
+                        "仓库分拣",
+                        "搬运装卸",
+                        "洗碗工",
+                        "家电维修",
+                        "老人陪护",
+                        "美发助理",
+                        "宠物照护",
+                        "洗车",
+                        "电脑维修",
+                        "婚礼布置",
+                        "平面设计",
+                        "摄影摄像"
+                      ],
+                      "common": 5,
+                      "selected": {
+                        "@path": "/jobs"
+                      },
+                      "confirmed": true
+                    }
+                  ],
+                  "dataModel": {
+                    "jobs": [
+                      "酒店迎宾",
+                      "后厨帮工"
+                    ]
+                  },
+                  "sendDataModel": true
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s2",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakePlace",
+                      "version": 1,
+                      "title": "常用出发地",
+                      "place": {
+                        "@path": "/place"
+                      },
+                      "confirmed": true,
+                      "landmark": "云栖广场"
+                    }
+                  ],
+                  "dataModel": {
+                    "place": {
+                      "id": "p1",
+                      "name": "云栖广场",
+                      "district": "云川区",
+                      "street": "云杉路 88 号"
+                    }
+                  }
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s3",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeTime",
+                      "version": 1,
+                      "title": "可接活的时间",
+                      "summary": "每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时",
+                      "groups": [
+                        {
+                          "days": "每周一至周三",
+                          "times": [
+                            "09:00–14:00",
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周四、周五",
+                          "times": [
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周六、每周日",
+                          "times": [
+                            "11:00–14:00",
+                            "16:00–18:00"
+                          ]
+                        }
+                      ],
+                      "availability": {
+                        "@path": "/availability"
+                      },
+                      "confirmed": true
+                    }
+                  ],
+                  "dataModel": {
+                    "availability": {
+                      "weekly": [
+                        {
+                          "weekday": 1,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 1,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 4,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 5,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "16:00",
+                          "end": "18:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "16:00",
+                          "end": "18:00"
+                        }
+                      ],
+                      "dates": []
+                    }
+                  },
+                  "sendDataModel": true
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s4",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeReview",
+                      "version": 1,
+                      "title": "就按这些条件帮你找活？",
+                      "skills": [
+                        "酒店迎宾",
+                        "后厨帮工"
+                      ],
+                      "items": [
+                        {
+                          "label": "擅长干的活",
+                          "value": "酒店迎宾、后厨帮工"
+                        },
+                        {
+                          "label": "常用出发地",
+                          "value": "云栖广场"
+                        }
+                      ],
+                      "hours": "每周约 45 小时",
+                      "groups": [
+                        {
+                          "days": "每周一至周三",
+                          "times": [
+                            "09:00–14:00",
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周四、周五",
+                          "times": [
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周六、每周日",
+                          "times": [
+                            "11:00–14:00",
+                            "16:00–18:00"
+                          ]
+                        }
+                      ],
+                      "availability": {
+                        "weekly": [
+                          {
+                            "weekday": 1,
+                            "start": "09:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 1,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 2,
+                            "start": "09:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 2,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 3,
+                            "start": "09:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 3,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 4,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 5,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 6,
+                            "start": "11:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 6,
+                            "start": "16:00",
+                            "end": "18:00"
+                          },
+                          {
+                            "weekday": 7,
+                            "start": "11:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 7,
+                            "start": "16:00",
+                            "end": "18:00"
+                          }
+                        ],
+                        "dates": []
+                      },
+                      "state": "open",
+                      "analysis": {
+                        "level": "poor",
+                        "lines": [
+                          "酒店迎宾单的活主要集中在周四、周五 10:00–14:00，若你这段时间有空，建议加到可接活时间里"
+                        ],
+                        "highlights": [
+                          "周四、周五 10:00–14:00"
+                        ]
+                      },
+                      "confirmLabel": "好的",
+                      "confirm": {
+                        "event": {
+                          "name": "handedOff"
+                        }
+                      },
+                      "edits": [
+                        {
+                          "field": "jobs",
+                          "label": "修改擅长干的",
+                          "apply": {
+                            "event": {
+                              "name": "conditionEdit",
+                              "context": {
+                                "field": "skills",
+                                "value": {
+                                  "@path": "/editValue"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "field": "place",
+                          "label": "修改常用出发地",
+                          "apply": {
+                            "event": {
+                              "name": "conditionEdit",
+                              "context": {
+                                "field": "location",
+                                "value": {
+                                  "@path": "/editValue"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "field": "time",
+                          "label": "修改可接活时间",
+                          "apply": {
+                            "event": {
+                              "name": "conditionEdit",
+                              "context": {
+                                "field": "time",
+                                "value": {
+                                  "@path": "/editValue"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "editor": {
+                        "jobs": [
+                          "3C 服务顾问",
+                          "餐厅服务员",
+                          "餐饮勤杂工",
+                          "后厨帮工",
+                          "数据标注师",
+                          "酒店迎宾",
+                          "数码店导购",
+                          "活动布置",
+                          "线上客服",
+                          "收银员",
+                          "酒店前台",
+                          "客房保洁",
+                          "家政保洁",
+                          "仓库分拣",
+                          "搬运装卸",
+                          "洗碗工",
+                          "家电维修",
+                          "老人陪护",
+                          "美发助理",
+                          "宠物照护",
+                          "洗车",
+                          "电脑维修",
+                          "婚礼布置",
+                          "平面设计",
+                          "摄影摄像"
+                        ],
+                        "max": 25,
+                        "suggestedJobs": [],
+                        "today": "2026-12-02",
+                        "place": {
+                          "id": "p1",
+                          "name": "云栖广场",
+                          "district": "云川区",
+                          "street": "云杉路 88 号"
+                        }
+                      },
+                      "editValue": {
+                        "@path": "/editValue"
+                      }
+                    }
+                  ],
+                  "dataModel": {
+                    "editValue": null
+                  }
+                }
+              }
+            ],
+            "composer": {},
+            "dataMode": "demo",
+            "scene": {
+              "key": "firstHost",
+              "no": 21,
+              "name": "老用户首次开启"
+            }
+          }
+        },
+        {
+          "type": "RUN_FINISHED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-4"
+        }
+      ]
+    },
+    {
+      "forwardedProps": {
+        "trigger": "action",
+        "action": {
+          "name": "handedOff",
+          "surfaceId": "s4",
+          "catalogId": "zhuanle/v1"
+        }
+      },
+      "events": [
+        {
+          "type": "RUN_STARTED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-5"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.turn",
+          "value": {
+            "turnId": "rt-9a20885e"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 35
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "updateComponents": {
+                "surfaceId": "s4",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "IntakeReview",
+                    "version": 1,
+                    "title": "找活条件已确认",
+                    "skills": [
+                      "酒店迎宾",
+                      "后厨帮工"
+                    ],
+                    "items": [
+                      {
+                        "label": "擅长干的活",
+                        "value": "酒店迎宾、后厨帮工"
+                      },
+                      {
+                        "label": "常用出发地",
+                        "value": "云栖广场"
+                      }
+                    ],
+                    "hours": "每周约 45 小时",
+                    "groups": [
+                      {
+                        "days": "每周一至周三",
+                        "times": [
+                          "09:00–14:00",
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周四、周五",
+                        "times": [
+                          "17:00–21:00"
+                        ]
+                      },
+                      {
+                        "days": "每周六、每周日",
+                        "times": [
+                          "11:00–14:00",
+                          "16:00–18:00"
+                        ]
+                      }
+                    ],
+                    "availability": {
+                      "weekly": [
+                        {
+                          "weekday": 1,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 1,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 4,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 5,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "16:00",
+                          "end": "18:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "16:00",
+                          "end": "18:00"
+                        }
+                      ],
+                      "dates": []
+                    },
+                    "state": "handed",
+                    "doneText": "找活这事已委托",
+                    "edits": [
+                      {
+                        "field": "jobs",
+                        "label": "修改擅长干的",
+                        "apply": {
+                          "event": {
+                            "name": "conditionEdit",
+                            "context": {
+                              "field": "skills",
+                              "value": {
+                                "@path": "/editValue"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "field": "place",
+                        "label": "修改常用出发地",
+                        "apply": {
+                          "event": {
+                            "name": "conditionEdit",
+                            "context": {
+                              "field": "location",
+                              "value": {
+                                "@path": "/editValue"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "field": "time",
+                        "label": "修改可接活时间",
+                        "apply": {
+                          "event": {
+                            "name": "conditionEdit",
+                            "context": {
+                              "field": "time",
+                              "value": {
+                                "@path": "/editValue"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "editor": {
+                      "jobs": [
+                        "3C 服务顾问",
+                        "餐厅服务员",
+                        "餐饮勤杂工",
+                        "后厨帮工",
+                        "数据标注师",
+                        "酒店迎宾",
+                        "数码店导购",
+                        "活动布置",
+                        "线上客服",
+                        "收银员",
+                        "酒店前台",
+                        "客房保洁",
+                        "家政保洁",
+                        "仓库分拣",
+                        "搬运装卸",
+                        "洗碗工",
+                        "家电维修",
+                        "老人陪护",
+                        "美发助理",
+                        "宠物照护",
+                        "洗车",
+                        "电脑维修",
+                        "婚礼布置",
+                        "平面设计",
+                        "摄影摄像"
+                      ],
+                      "max": 25,
+                      "suggestedJobs": [],
+                      "today": "2026-12-02",
+                      "place": {
+                        "id": "p1",
+                        "name": "云栖广场",
+                        "district": "云川区",
+                        "street": "云杉路 88 号"
+                      }
+                    },
+                    "editValue": {
+                      "@path": "/editValue"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "version": "1.0",
+              "updateDataModel": {
+                "surfaceId": "s4",
+                "path": "/",
+                "value": {
+                  "editValue": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 0,
+            "typing": false,
+            "tokenMs": 0
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m7",
+            "segment": "ack"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m7",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m7",
+          "delta": "条件都记住了，我这就去找活～"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m7"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-3b321c12",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "arrange",
+            "label": "执行操作中...",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 6200,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "arrange",
+            "label": "执行操作中...",
+            "status": "done"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.stage",
+          "value": {
+            "id": "wait",
+            "label": "处理中",
+            "status": "running"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.pace",
+          "value": {
+            "waitMs": 1400,
+            "typing": false
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.text",
+          "value": {
+            "messageId": "m8",
+            "segment": "result"
+          }
+        },
+        {
+          "type": "TEXT_MESSAGE_START",
+          "messageId": "m8",
+          "role": "assistant"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "帮你"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "找到了 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "1 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "个活👇，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "12"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "月7日上"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "午，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "3 小时"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "，预"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "计可赚 "
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "¥1"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "28。\n"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "我会"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "接着找，"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "有合"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "适的会继"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "续给"
+        },
+        {
+          "type": "TEXT_MESSAGE_CONTENT",
+          "messageId": "m8",
+          "delta": "你安排～"
+        },
+        {
+          "type": "TEXT_MESSAGE_END",
+          "messageId": "m8"
+        },
+        {
+          "type": "CUSTOM",
+          "name": "a2ui",
+          "value": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "s5",
+                "catalogId": "zhuanle/v1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "SingleTask",
+                    "version": 1,
+                    "title": "即将开始的任务",
+                    "name": "会场签到接待",
+                    "store": "溪畔饭店",
+                    "pay": "¥128",
+                    "route": "约 3.0km · 公交约 22 分钟",
+                    "time": "12月7日 周一 10:00～13:00 · 3 小时",
+                    "cover": "retail-promo",
+                    "open": {
+                      "event": {
+                        "name": "client.open",
+                        "context": {
+                          "target": "fulfill",
+                          "id": "FW-ASSISTANT-DEMO-1796175000000-day5"
+                        }
+                      }
+                    },
+                    "hint": "任务开始前 2 个小时我会提醒你进行出发准备"
+                  }
+                ],
+                "dataModel": {}
+              }
+            }
+          ]
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.card",
+          "value": {
+            "id": "s5",
+            "surfaceId": "s5"
+          }
+        },
+        {
+          "type": "CUSTOM",
+          "name": "pa.meta",
+          "value": {
+            "model": "mock-agent",
+            "latencyMs": 0,
+            "traceId": "mk-b32bf1f2",
+            "source": "mock"
+          }
+        },
+        {
+          "type": "STATE_SNAPSHOT",
+          "snapshot": {
+            "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+            "stage": "idle",
+            "transcript": [
+              {
+                "id": "m1",
+                "role": "assistant",
+                "kind": "text",
+                "text": "嗨，很高兴见到你！我是有余，你的 AI个人赚钱助手 👋\n我是来帮你打理找活、接活这些事情的～",
+                "segment": "open-0"
+              },
+              {
+                "id": "m2",
+                "role": "assistant",
+                "kind": "text",
+                "text": "在帮你打理之前，得先确定一下你的情况。我根据你以往完成过的任务整理好了，接下来咱们一项一项确认。",
+                "segment": "open-1"
+              },
+              {
+                "id": "m3",
+                "role": "assistant",
+                "kind": "text",
+                "text": "先看擅长干的活。你以往的任务里，酒店迎宾和后厨帮工做得最多，我先帮你选上了 👇",
+                "segment": "ask-known"
+              },
+              {
+                "id": "s1",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s1"
+              },
+              {
+                "id": "m4",
+                "role": "assistant",
+                "kind": "text",
+                "text": "好的！常用出发地，我就先用你之前保存过的👇",
+                "segment": "ask-location"
+              },
+              {
+                "id": "s2",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s2"
+              },
+              {
+                "id": "m5",
+                "role": "assistant",
+                "kind": "text",
+                "text": "收到！你之前多在工作日上午和午市干活，我先按这个习惯，再结合最近情况，推荐了下面时段👇",
+                "segment": "ask-time"
+              },
+              {
+                "id": "s3",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s3"
+              },
+              {
+                "id": "m6",
+                "role": "assistant",
+                "kind": "text",
+                "text": "帮你找活的条件都对齐了，你最后核对一下👇",
+                "segment": "ask-handover"
+              },
+              {
+                "id": "s4",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s4"
+              },
+              {
+                "id": "m7",
+                "role": "assistant",
+                "kind": "text",
+                "text": "条件都记住了，我这就去找活～",
+                "segment": "ack"
+              },
+              {
+                "id": "m8",
+                "role": "assistant",
+                "kind": "text",
+                "text": "帮你找到了 1 个活👇，12月7日上午，3 小时，预计可赚 ¥128。\n我会接着找，有合适的会继续给你安排～",
+                "segment": "result"
+              },
+              {
+                "id": "s5",
+                "role": "assistant",
+                "kind": "card",
+                "surfaceId": "s5"
+              }
+            ],
+            "a2uiMessages": [
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s1",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeJobs",
+                      "version": 1,
+                      "options": [
+                        "3C 服务顾问",
+                        "餐厅服务员",
+                        "餐饮勤杂工",
+                        "后厨帮工",
+                        "数据标注师",
+                        "酒店迎宾",
+                        "数码店导购",
+                        "活动布置",
+                        "线上客服",
+                        "收银员",
+                        "酒店前台",
+                        "客房保洁",
+                        "家政保洁",
+                        "仓库分拣",
+                        "搬运装卸",
+                        "洗碗工",
+                        "家电维修",
+                        "老人陪护",
+                        "美发助理",
+                        "宠物照护",
+                        "洗车",
+                        "电脑维修",
+                        "婚礼布置",
+                        "平面设计",
+                        "摄影摄像"
+                      ],
+                      "common": 5,
+                      "selected": {
+                        "@path": "/jobs"
+                      },
+                      "confirmed": true
+                    }
+                  ],
+                  "dataModel": {
+                    "jobs": [
+                      "酒店迎宾",
+                      "后厨帮工"
+                    ]
+                  },
+                  "sendDataModel": true
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s2",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakePlace",
+                      "version": 1,
+                      "title": "常用出发地",
+                      "place": {
+                        "@path": "/place"
+                      },
+                      "confirmed": true,
+                      "landmark": "云栖广场"
+                    }
+                  ],
+                  "dataModel": {
+                    "place": {
+                      "id": "p1",
+                      "name": "云栖广场",
+                      "district": "云川区",
+                      "street": "云杉路 88 号"
+                    }
+                  }
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s3",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeTime",
+                      "version": 1,
+                      "title": "可接活的时间",
+                      "summary": "每周一至周三各 2 个时段、每周四、每周五各 1 个时段、周末 2 个时段 · 每周约 45 小时",
+                      "groups": [
+                        {
+                          "days": "每周一至周三",
+                          "times": [
+                            "09:00–14:00",
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周四、周五",
+                          "times": [
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周六、每周日",
+                          "times": [
+                            "11:00–14:00",
+                            "16:00–18:00"
+                          ]
+                        }
+                      ],
+                      "availability": {
+                        "@path": "/availability"
+                      },
+                      "confirmed": true
+                    }
+                  ],
+                  "dataModel": {
+                    "availability": {
+                      "weekly": [
+                        {
+                          "weekday": 1,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 1,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 2,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "09:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 3,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 4,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 5,
+                          "start": "17:00",
+                          "end": "21:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 6,
+                          "start": "16:00",
+                          "end": "18:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "11:00",
+                          "end": "14:00"
+                        },
+                        {
+                          "weekday": 7,
+                          "start": "16:00",
+                          "end": "18:00"
+                        }
+                      ],
+                      "dates": []
+                    }
+                  },
+                  "sendDataModel": true
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s4",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "IntakeReview",
+                      "version": 1,
+                      "title": "找活条件已确认",
+                      "skills": [
+                        "酒店迎宾",
+                        "后厨帮工"
+                      ],
+                      "items": [
+                        {
+                          "label": "擅长干的活",
+                          "value": "酒店迎宾、后厨帮工"
+                        },
+                        {
+                          "label": "常用出发地",
+                          "value": "云栖广场"
+                        }
+                      ],
+                      "hours": "每周约 45 小时",
+                      "groups": [
+                        {
+                          "days": "每周一至周三",
+                          "times": [
+                            "09:00–14:00",
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周四、周五",
+                          "times": [
+                            "17:00–21:00"
+                          ]
+                        },
+                        {
+                          "days": "每周六、每周日",
+                          "times": [
+                            "11:00–14:00",
+                            "16:00–18:00"
+                          ]
+                        }
+                      ],
+                      "availability": {
+                        "weekly": [
+                          {
+                            "weekday": 1,
+                            "start": "09:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 1,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 2,
+                            "start": "09:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 2,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 3,
+                            "start": "09:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 3,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 4,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 5,
+                            "start": "17:00",
+                            "end": "21:00"
+                          },
+                          {
+                            "weekday": 6,
+                            "start": "11:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 6,
+                            "start": "16:00",
+                            "end": "18:00"
+                          },
+                          {
+                            "weekday": 7,
+                            "start": "11:00",
+                            "end": "14:00"
+                          },
+                          {
+                            "weekday": 7,
+                            "start": "16:00",
+                            "end": "18:00"
+                          }
+                        ],
+                        "dates": []
+                      },
+                      "state": "handed",
+                      "doneText": "找活这事已委托",
+                      "edits": [
+                        {
+                          "field": "jobs",
+                          "label": "修改擅长干的",
+                          "apply": {
+                            "event": {
+                              "name": "conditionEdit",
+                              "context": {
+                                "field": "skills",
+                                "value": {
+                                  "@path": "/editValue"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "field": "place",
+                          "label": "修改常用出发地",
+                          "apply": {
+                            "event": {
+                              "name": "conditionEdit",
+                              "context": {
+                                "field": "location",
+                                "value": {
+                                  "@path": "/editValue"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "field": "time",
+                          "label": "修改可接活时间",
+                          "apply": {
+                            "event": {
+                              "name": "conditionEdit",
+                              "context": {
+                                "field": "time",
+                                "value": {
+                                  "@path": "/editValue"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "editor": {
+                        "jobs": [
+                          "3C 服务顾问",
+                          "餐厅服务员",
+                          "餐饮勤杂工",
+                          "后厨帮工",
+                          "数据标注师",
+                          "酒店迎宾",
+                          "数码店导购",
+                          "活动布置",
+                          "线上客服",
+                          "收银员",
+                          "酒店前台",
+                          "客房保洁",
+                          "家政保洁",
+                          "仓库分拣",
+                          "搬运装卸",
+                          "洗碗工",
+                          "家电维修",
+                          "老人陪护",
+                          "美发助理",
+                          "宠物照护",
+                          "洗车",
+                          "电脑维修",
+                          "婚礼布置",
+                          "平面设计",
+                          "摄影摄像"
+                        ],
+                        "max": 25,
+                        "suggestedJobs": [],
+                        "today": "2026-12-02",
+                        "place": {
+                          "id": "p1",
+                          "name": "云栖广场",
+                          "district": "云川区",
+                          "street": "云杉路 88 号"
+                        }
+                      },
+                      "editValue": {
+                        "@path": "/editValue"
+                      }
+                    }
+                  ],
+                  "dataModel": {
+                    "editValue": null
+                  }
+                }
+              },
+              {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "s5",
+                  "catalogId": "zhuanle/v1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "SingleTask",
+                      "version": 1,
+                      "title": "即将开始的任务",
+                      "name": "会场签到接待",
+                      "store": "溪畔饭店",
+                      "pay": "¥128",
+                      "route": "约 3.0km · 公交约 22 分钟",
+                      "time": "12月7日 周一 10:00～13:00 · 3 小时",
+                      "cover": "retail-promo",
+                      "open": {
+                        "event": {
+                          "name": "client.open",
+                          "context": {
+                            "target": "fulfill",
+                            "id": "FW-ASSISTANT-DEMO-1796175000000-day5"
+                          }
+                        }
+                      },
+                      "hint": "任务开始前 2 个小时我会提醒你进行出发准备"
+                    }
+                  ],
+                  "dataModel": {}
+                }
+              }
+            ],
+            "composer": {},
+            "dataMode": "demo",
+            "scene": {
+              "key": "firstHost",
+              "no": 21,
+              "name": "老用户首次开启"
+            },
+            "delegated": {
+              "id": 1,
+              "notice": "好消息！又帮你接下 1 单 🎉",
+              "auto": false
+            }
+          }
+        },
+        {
+          "type": "RUN_FINISHED",
+          "threadId": "4ff1f3a1-1caa-4ea3-ba0e-44b6d7b7d3c8",
+          "runId": "firstHost-5"
+        }
+      ]
+    }
+  ]
+}

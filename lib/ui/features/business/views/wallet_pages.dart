@@ -17,8 +17,9 @@ import '../../../core/pa_icon.dart';
 String _amount(num value) => value.toStringAsFixed(2);
 
 class WalletPage extends StatelessWidget {
-  const WalletPage({super.key, required this.biz});
+  const WalletPage({super.key, required this.biz, this.embedded = false});
   final BizRepository biz;
+  final bool embedded;
 
   Future<void> _account(BuildContext context) => showPaSheet<void>(
     context,
@@ -35,6 +36,7 @@ class WalletPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PaPage(
     title: '钱包',
+    showBack: !embedded,
     body: BizLoader<Json>(
       biz: biz,
       load: () => biz.map('wallet'),

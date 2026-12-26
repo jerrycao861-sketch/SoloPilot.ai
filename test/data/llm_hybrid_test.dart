@@ -19,7 +19,7 @@ void main() {
         final messages = body['messages'] as List<dynamic>;
         expect((messages.last as Map<String, dynamic>)['content'], '你能帮我做什么？');
         return http.Response(
-          jsonEncode({'reply': '我是赚钱搭子的 AI 经纪人，可以帮你解释演示流程。'}),
+          jsonEncode({'reply': '我是 SoloPilot--有余 的 AI个人赚钱助手，可以帮你解释演示流程。'}),
           200,
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
@@ -46,12 +46,12 @@ void main() {
 
       final free = await run('你能帮我做什么？', 'free-text');
       expect(free.statusCode, 200);
-      expect(free.body, contains('我是赚钱搭子的 AI 经纪人'));
+      expect(free.body, contains('我是 SoloPilot--有余 的 AI个人赚钱助手'));
       expect(llmCalls, 1);
 
       final fixed = await run('我明天有什么单', 'fixed-qa');
       expect(fixed.statusCode, 200);
-      expect(fixed.body, isNot(contains('我是赚钱搭子的 AI 经纪人')));
+      expect(fixed.body, isNot(contains('我是 SoloPilot--有余 的 AI个人赚钱助手')));
       expect(llmCalls, 1, reason: 'fixed questions must not call the LLM');
     },
   );

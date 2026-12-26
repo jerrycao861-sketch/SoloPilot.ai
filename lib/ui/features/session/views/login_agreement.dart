@@ -31,7 +31,7 @@ class AgreementPage extends StatelessWidget {
             children: [
               CardSection(
                 child: Text(
-                  '赚钱搭子$title',
+                  'SoloPilot--有余$title',
                   style: TextStyle(
                     fontSize: rpx(32),
                     fontWeight: FontWeight.w600,

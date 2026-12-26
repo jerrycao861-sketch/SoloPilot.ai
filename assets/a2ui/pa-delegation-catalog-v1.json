@@ -996,14 +996,32 @@
       "type": "object",
       "description": "系统消息。正文有 action 时可点，查看更多打开消息列表。",
       "properties": {
-        "component": { "const": "SystemNotice" },
-        "title": { "type": "string" },
-        "body": { "type": "string" },
-        "time": { "type": "string" },
-        "action": { "$ref": "common_types.json#/$defs/Action" },
-        "more": { "$ref": "common_types.json#/$defs/Action" }
+        "component": {
+          "const": "SystemNotice"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "more": {
+          "$ref": "common_types.json#/$defs/Action"
+        }
       },
-      "required": ["component", "title", "body", "time", "more"]
+      "required": [
+        "component",
+        "title",
+        "body",
+        "time",
+        "more"
+      ]
     }
   }
 }

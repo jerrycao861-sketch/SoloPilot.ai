@@ -15,7 +15,7 @@ void main() {
         expect(request.url.toString(), 'http://example.test/api/llm/chat');
         sent = jsonDecode(request.body) as Map<String, dynamic>;
         return http.Response(
-          jsonEncode({'reply': '你好，我是赚钱搭子的 AI 经纪人。'}),
+          jsonEncode({'reply': '你好，我是 SoloPilot--有余 的 AI个人赚钱助手。'}),
           200,
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
@@ -27,7 +27,7 @@ void main() {
       final reply = await llm.reply([
         {'role': 'user', 'content': '你好'},
       ]);
-      expect(reply, '你好，我是赚钱搭子的 AI 经纪人。');
+      expect(reply, '你好，我是 SoloPilot--有余 的 AI个人赚钱助手。');
       expect(sent['messages'], [
         {'role': 'user', 'content': '你好'},
       ]);
