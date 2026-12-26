@@ -14,12 +14,16 @@
 >
 > 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
 
+首次打开会进入新的品牌开屏：点击 **开启我的有余经营 →** 后进入登录页。
+
 ---
 
 ## 截图
 
-| 登录页 | 演示目录 |
+| 开屏 · 欢迎 | 开屏 · 自动闪屏 |
 | --- | --- |
+| <img src="docs/screenshots/splash-welcome.png" width="300" alt="欢迎开屏"> | <img src="docs/screenshots/splash-launch.png" width="300" alt="自动闪屏"> |
+| 登录页 | 演示目录 |
 | <img src="docs/screenshots/login.png" width="300" alt="登录页"> | <img src="docs/screenshots/home.png" width="300" alt="演示目录"> |
 | **消息提醒工作台** | **调整建议** |
 | <img src="docs/screenshots/workbench.png" width="300" alt="消息提醒工作台"> | <img src="docs/screenshots/delegated-reply.png" width="300" alt="调整建议"> |
@@ -121,7 +125,7 @@ SoloPilotMascot(
 )
 ```
 
-浏览器与 PWA 图标、启动页、登录页、关于页、会话头像和空状态均已切换为新形象。
+浏览器与 PWA 图标、启动页、登录页、关于页、会话头像和空状态均已切换为新形象。开屏由 `lib/ui/features/session/views/splash_screen.dart` 的 `SplashScreen` 实现：`SplashMode.welcome` 用于首次进入，`SplashMode.launch` 配合 `durationMs` 自动结束。
 
 ## 目录
 

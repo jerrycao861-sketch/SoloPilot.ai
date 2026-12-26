@@ -38,7 +38,7 @@ class _PaAppState extends State<PaApp> {
   var _ready = false;
   late final GoRouter _router = GoRouter(
     navigatorKey: photoNavigator,
-    initialLocation: homePath,
+    initialLocation: splashPath,
     refreshListenable: widget.model,
     routes: zhuanleRoutes(
       services: _services,

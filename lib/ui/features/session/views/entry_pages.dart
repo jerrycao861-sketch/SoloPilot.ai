@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,80 +7,30 @@ import '../../../core/page_kit.dart';
 import '../../../core/solo_pilot_mascot.dart';
 import '../../../../routing/zhuanle_routes.dart' show homePath;
 import '../../conversation/views/cards/card_style.dart';
+import 'splash_screen.dart';
 
 /// 启动页和关于页：不登录也能看。
 
-class SplashPage extends StatefulWidget {
-  const SplashPage({super.key, required this.onDone});
+class SplashPage extends StatelessWidget {
+  const SplashPage({
+    super.key,
+    required this.onDone,
+    this.mode = SplashMode.welcome,
+    this.theme = MascotTheme.light,
+    this.durationMs = 2200,
+  });
+
   final VoidCallback onDone;
-  @override
-  State<SplashPage> createState() => _SplashPageState();
-}
-
-class _SplashPageState extends State<SplashPage> {
-  late final _timer = Timer(const Duration(milliseconds: 2500), widget.onDone);
+  final SplashMode mode;
+  final MascotTheme theme;
+  final int durationMs;
 
   @override
-  void initState() {
-    super.initState();
-    _timer;
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: [0, .62, 1],
-          colors: [Color(0xfffff4e6), Color(0xfffffbf6), Colors.white],
-        ),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: [
-            const Spacer(flex: 2),
-            SoloPilotMascot(
-              variant: MascotVariant.lockup,
-              size: rpx(100),
-              interactive: false,
-            ),
-            Container(
-              width: rpx(60),
-              height: rpx(6),
-              margin: EdgeInsets.symmetric(vertical: rpx(22)),
-              decoration: BoxDecoration(
-                color: const Color(0xffe68773),
-                borderRadius: BorderRadius.circular(rpx(4)),
-              ),
-            ),
-            SoloPilotMascot(
-              variant: MascotVariant.mascot,
-              mood: MascotMood.listening,
-              size: rpx(252),
-              interactive: true,
-            ),
-            SizedBox(height: rpx(4)),
-            PaNote(
-              '你的 AI个人赚钱助手 · 接单、干活、结算',
-              size: rpx(26),
-              color: Pa.secondary,
-            ),
-            const Spacer(flex: 3),
-            const PaNote('正在进入…'),
-            SizedBox(height: rpx(60)),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => SplashScreen(
+    mode: mode,
+    theme: theme,
+    durationMs: durationMs,
+    onComplete: onDone,
   );
 }
 

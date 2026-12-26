@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/repositories/biz_repository.dart';
 import '../ui/core/red_dots.dart';
+import '../ui/core/solo_pilot_mascot.dart';
 import '../ui/features/business/views/account_pages.dart';
 import '../ui/features/business/views/fulfill_pages.dart';
 import '../ui/features/business/views/panels.dart';
@@ -10,6 +11,7 @@ import '../ui/features/business/views/preference_pages.dart';
 import '../ui/features/business/views/wallet_pages.dart';
 import '../ui/features/conversation/views/cards/card_style.dart';
 import '../ui/features/session/views/entry_pages.dart';
+import '../ui/features/session/views/splash_screen.dart';
 import '../ui/features/session/views/login_agreement.dart';
 import 'panel_transitions.dart';
 
@@ -33,6 +35,7 @@ class ZhuanlePage {
 
 const homePath = '/pages/index/index';
 const loginPath = '/pages/login/login';
+const splashPath = '/pages/splash/splash';
 
 /// 顺序同 `src/pages.json`。
 const zhuanlePages = [
@@ -125,6 +128,13 @@ List<RouteBase> zhuanleRoutes({
             // 未登录时首页会转去登录页。
             'pages/splash/splash' => SplashPage(
               onDone: () => context.go(homePath),
+              mode: query['mode'] == 'launch'
+                  ? SplashMode.launch
+                  : SplashMode.welcome,
+              theme: query['theme'] == 'dark'
+                  ? MascotTheme.dark
+                  : MascotTheme.light,
+              durationMs: int.tryParse(query['durationMs'] ?? '') ?? 2200,
             ),
             'pages/about' => const AboutPage(),
             'pages/account/agreement' => AgreementPage(
