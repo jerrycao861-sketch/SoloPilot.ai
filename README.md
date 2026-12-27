@@ -18,26 +18,6 @@
 
 ---
 
-## 截图
-
-| 开屏 · 欢迎 | 开屏 · 自动闪屏 |
-| --- | --- |
-| <img src="docs/screenshots/splash-welcome.png" width="300" alt="欢迎开屏"> | <img src="docs/screenshots/splash-launch.png" width="300" alt="自动闪屏"> |
-| 登录页 | 演示目录 |
-| <img src="docs/screenshots/login.png" width="300" alt="登录页"> | <img src="docs/screenshots/home.png" width="300" alt="演示目录"> |
-| **消息提醒工作台** | **调整建议** |
-| <img src="docs/screenshots/workbench.png" width="300" alt="消息提醒工作台"> | <img src="docs/screenshots/delegated-reply.png" width="300" alt="调整建议"> |
-| **履约承诺** | **任务详情** |
-| <img src="docs/screenshots/promise.png" width="300" alt="履约承诺"> | <img src="docs/screenshots/task-detail.png" width="300" alt="任务详情"> |
-| **固定问答（脚本）** | **自由问答（DeepSeek）** |
-| <img src="docs/screenshots/fixed-qa.png" width="300" alt="固定问答"> | <img src="docs/screenshots/llm.png" width="300" alt="自由问答"> |
-| **进入时思考** | **欢迎语逐字出现** |
-| <img src="docs/screenshots/entry-thinking.png" width="300" alt="思考中"> | <img src="docs/screenshots/entry-typing.png" width="300" alt="欢迎语逐字出现"> |
-
-<p align="center">
-  <img src="docs/screenshots/about.png" width="720" alt="关于这个作品">
-</p>
-
 ## 为什么做这个
 
 找兼职赚钱/利用空闲时间增收，难的不是“找一个活”，而是从表达意愿到拿到钱之间的一长串不确定：说自己会什么、在哪里、什么时候有空；看懂这单到底要做什么；确认“现在能去”；到场、交付、等验收；最后确认钱有没有到。
