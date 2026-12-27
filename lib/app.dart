@@ -149,8 +149,7 @@ class _PaAppState extends State<PaApp> {
             child: Column(
               children: [
                 // 登录失效的提示放在自动拉起的登录窗口里，这里不重复。
-                if (vm.error case final error?
-                    when !(login && vm.sessionExpired))
+                if (vm.error case final error? when !login)
                   Semantics(
                     liveRegion: true,
                     child: Container(

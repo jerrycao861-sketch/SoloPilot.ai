@@ -127,7 +127,10 @@ List<RouteBase> zhuanleRoutes({
             'pages/login/login' => login(context),
             // 未登录时首页会转去登录页。
             'pages/splash/splash' => SplashPage(
-              onDone: () => context.go(homePath),
+              // 欢迎开屏的唯一按钮「开始赚钱」进入登录页；自动闪屏仍回首页，
+              // 未登录时首页路由的 redirect 会再落到登录页。
+              onDone: () =>
+                  context.go(query['mode'] == 'launch' ? homePath : loginPath),
               mode: query['mode'] == 'launch'
                   ? SplashMode.launch
                   : SplashMode.welcome,

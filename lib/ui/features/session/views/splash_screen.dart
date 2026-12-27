@@ -768,7 +768,7 @@ class _EnterButton extends StatelessWidget {
           height: welcomeScale == null ? 50 : 53 * welcomeScale!,
           child: Center(
             child: Text(
-              '开启我的有余经营 →',
+              '开始赚钱',
               style: TextStyle(
                 color: const Color(0xffffffff),
                 fontSize: welcomeScale == null ? 15.5 : 17.5 * welcomeScale!,

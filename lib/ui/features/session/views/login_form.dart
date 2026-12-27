@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
@@ -8,16 +7,15 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/rpx.dart';
-import '../../../../data/demo/demo_account.dart';
 import '../../../../routing/panel_transitions.dart' show slidePageFromLeft;
-import '../../../../routing/zhuanle_routes.dart' show homePath;
-import '../../conversation/views/cards/card_style.dart';
+import '../../../../routing/zhuanle_routes.dart' show homePath, splashPath;
 import '../view_models/pa_view_model.dart';
 import 'login_agreement.dart';
-import 'login_posters.dart';
-import '../../../core/pa_icon.dart';
 
+/// 登录页：直接进入手机号登录，不再经过三屏介绍。
+///
+/// 手机号 —「发送验证码」— 验证码 —「登录」。底部保留「演示账号一键登录」，
+/// 不需要手机号/验证码，直接进入旧演示账号。
 class LoginForm extends StatefulWidget {
   const LoginForm(this.vm, {super.key});
   final PaViewModel vm;
@@ -27,217 +25,144 @@ class LoginForm extends StatefulWidget {
 }
 
 class _LoginFormState extends State<LoginForm> {
-  bool _sheetOpen = false;
+  final _phone = TextEditingController();
+  final _code = TextEditingController();
+  final _phoneFocus = FocusNode();
+  final _codeFocus = FocusNode();
 
-  @override
-  void initState() {
-    super.initState();
-    // 用着用着登录失效被送回来的：直接拉起登录窗口，不用再点「登录」。
-    if (widget.vm.sessionExpired) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _open();
-      });
-    }
-  }
+  var _agreed = false;
+  var _codeStep = false;
+  var _seconds = 0;
+  Timer? _timer;
+  String? _validation;
+  String? _sentPhone;
+  var _phoneRevision = 0;
 
-  Future<bool?> _showSheet({required bool oneTap}) {
-    final navigator = Navigator.of(context);
-    final localizations = MaterialLocalizations.of(context);
-    final route = ModalBottomSheetRoute<bool>(
-      builder: (_) => _LoginSheet(widget.vm, oneTap: oneTap),
-      capturedThemes: InheritedTheme.capture(
-        from: context,
-        to: navigator.context,
-      ),
-      isScrollControlled: true,
-      useSafeArea: true,
-      barrierLabel: localizations.modalBarrierDismissLabel,
-      modalBarrierColor: const Color(0x39262432),
-      backgroundColor: const Color(0xfffffefd),
-      constraints: const BoxConstraints(maxWidth: 402),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(rpx(54))),
-      ),
-    );
-    navigator.push(route);
-    return route.completed;
-  }
-
-  Future<void> _open() async {
-    if (_sheetOpen) return;
-    final vm = widget.vm;
-    setState(() => _sheetOpen = true);
-    try {
-      final useSms = await _showSheet(oneTap: true);
-      if (mounted && useSms == true) await _showSheet(oneTap: false);
-    } finally {
-      if (mounted) {
-        vm.dismissExpiry();
-        setState(() => _sheetOpen = false);
-      }
-    }
-  }
-
-  /// 作品集演示入口：不需要短信验证码，直接以虚构账号进入。
-  Future<void> _enterDemo() async {
-    if (widget.vm.busy) return;
-    await widget.vm.loginByPhone(
-      demoPhone,
-      demoSmsCode,
-      kIsWeb
-          ? 'h5'
-          : defaultTargetPlatform == TargetPlatform.iOS
-          ? 'ios'
-          : 'android',
-      agreed: true,
-    );
-    if (mounted && widget.vm.username != null) context.go(homePath);
-  }
-
-  @override
-  Widget build(BuildContext context) => ImageFiltered(
-    enabled: _sheetOpen,
-    imageFilter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
-    child: LoginPosters(onLogin: _open, onDemo: () => unawaited(_enterDemo())),
-  );
-}
-
-class _LoginSheet extends StatefulWidget {
-  const _LoginSheet(this.vm, {required this.oneTap});
-  final PaViewModel vm;
-  final bool oneTap;
-
-  @override
-  State<_LoginSheet> createState() => _LoginSheetState();
-}
-
-class _LoginSheetState extends State<_LoginSheet> {
-  final phone = TextEditingController();
-  final smsCode = TextEditingController();
-  String? sentPhone;
-  int phoneRevision = 0;
-  String? validation;
-  bool agreed = false;
-  int seconds = 0;
-  Timer? cooldown;
-  late final _mockNumber = widget.vm.repository.mockDeviceNumber();
-
-  String get platform => kIsWeb
+  String get _platform => kIsWeb
       ? 'h5'
       : defaultTargetPlatform == TargetPlatform.iOS
       ? 'ios'
       : 'android';
-  bool get validPhone =>
-      RegExp(r'^1[3-9][0-9]{9}$').hasMatch(phone.text.trim());
+
+  bool get _validPhone =>
+      RegExp(r'^1[3-9][0-9]{9}$').hasMatch(_phone.text.trim());
+
+  bool get _canSend =>
+      _validPhone && _agreed && !widget.vm.busy && _seconds <= 0;
+
+  bool get _canLogin =>
+      _code.text.trim().length == 6 && _agreed && !widget.vm.busy;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _phone.dispose();
+    _code.dispose();
+    _phoneFocus.dispose();
+    _codeFocus.dispose();
+    super.dispose();
+  }
+
+  void _startCooldown() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() => _seconds = math.max(0, _seconds - 1));
+      if (_seconds <= 0) timer.cancel();
+    });
+  }
+
+  void _phoneChanged(String _) {
+    setState(() {
+      _validation = null;
+      _phoneRevision++;
+      if (_seconds > 0) {
+        _timer?.cancel();
+        _seconds = 0;
+      }
+    });
+  }
 
   Future<void> _sendCode() async {
-    if (widget.vm.busy || seconds > 0) return;
-    if (!validPhone) {
-      setState(() => validation = '请填写正确的 11 位手机号。');
+    if (widget.vm.busy || _seconds > 0) return;
+    final phone = _phone.text.trim();
+    if (!RegExp(r'^1[3-9][0-9]{9}$').hasMatch(phone)) {
+      setState(() => _validation = '请填写正确的 11 位手机号。');
       return;
     }
-    final requestedPhone = phone.text.trim();
-    final revision = phoneRevision;
-    setState(() => validation = null);
-    await widget.vm.sendSms(requestedPhone, platform);
-    if (!mounted || revision != phoneRevision || widget.vm.error != null) {
+    if (!_agreed) {
+      setState(() => _validation = '请先阅读并同意服务协议和隐私政策。');
+      return;
+    }
+    final revision = _phoneRevision;
+    setState(() => _validation = null);
+    await widget.vm.sendSms(phone, _platform);
+    if (!mounted || revision != _phoneRevision || widget.vm.error != null) {
       return;
     }
     setState(() {
-      sentPhone = requestedPhone;
-      seconds = 60;
+      _sentPhone = phone;
+      _seconds = 60;
+      _codeStep = true;
     });
-    cooldown?.cancel();
-    cooldown = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() => seconds--);
-      if (seconds <= 0) timer.cancel();
+    _startCooldown();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _codeFocus.requestFocus();
     });
   }
 
-  Future<void> _submit() async {
+  Future<void> _verify() async {
     if (widget.vm.busy) return;
-    final submittedPhone = phone.text.trim();
-    final error = !validPhone
-        ? '请填写正确的 11 位手机号。'
-        : sentPhone != submittedPhone
+    final phone = _phone.text.trim();
+    final error = phone != _sentPhone
         ? '请先获取验证码。'
-        : smsCode.text.length != 6
+        : _code.text.trim().length != 6
         ? '请输入 6 位验证码。'
-        : !agreed
-        ? '请先阅读并同意用户协议和隐私政策。'
+        : !_agreed
+        ? '请先阅读并同意服务协议和隐私政策。'
         : null;
-    setState(() => validation = error);
+    setState(() => _validation = error);
     if (error != null) return;
     await widget.vm.loginByPhone(
-      submittedPhone,
-      smsCode.text,
-      platform,
-      agreed: agreed,
+      phone,
+      _code.text.trim(),
+      _platform,
+      agreed: _agreed,
     );
-    if (mounted && widget.vm.username != null) context.go(homePath);
+    _finishLogin();
   }
 
-  Future<void> _submitMockDevice() async {
-    if (!agreed) {
-      setState(() => validation = '请先阅读并同意用户协议和隐私政策。');
+  /// 保留原来「演示账号一键登录」：不需要手机号或验证码，直接进入演示账号。
+  Future<void> _demoLogin() async {
+    if (widget.vm.busy) return;
+    setState(() => _validation = null);
+    await widget.vm.loginByMockDevice(agreed: true);
+    _finishLogin();
+  }
+
+  void _finishLogin() {
+    if (!mounted || widget.vm.username == null) return;
+    widget.vm.dismissExpiry();
+    context.go(homePath);
+  }
+
+  void _back() {
+    FocusScope.of(context).unfocus();
+    if (_codeStep) {
+      _timer?.cancel();
+      setState(() {
+        _codeStep = false;
+        _seconds = 0;
+        _code.clear();
+        _validation = null;
+      });
       return;
     }
-    setState(() => validation = null);
-    await widget.vm.loginByMockDevice(agreed: agreed);
-    if (mounted && widget.vm.username != null) context.go(homePath);
+    context.go(splashPath);
   }
-
-  Widget _quickLogin(Widget? errorNotice) => FutureBuilder<String?>(
-    future: _mockNumber,
-    builder: (context, snapshot) {
-      final number = snapshot.data;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (number != null) ...[
-            Text(
-              number,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: rpx(58), fontWeight: FontWeight.w700),
-            ),
-            const Text(
-              '演示环境提供登录服务',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Pa.secondary),
-            ),
-          ] else
-            Text(
-              snapshot.connectionState == ConnectionState.waiting
-                  ? '正在读取演示账号…'
-                  : '演示账号暂时无法登录',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Pa.secondary),
-            ),
-          if (validation == null) ?errorNotice,
-          SizedBox(height: rpx(30)),
-          LoginSheetButton(
-            label: '一键登录',
-            onPressed: number == null || widget.vm.busy
-                ? null
-                : _submitMockDevice,
-          ),
-          SizedBox(height: rpx(12)),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: Pa.secondary),
-            onPressed: widget.vm.busy
-                ? null
-                : () => Navigator.of(context).pop(true),
-            child: const Text('其他登录方式'),
-          ),
-          if (number != null) ...[
-            SizedBox(height: rpx(40)),
-            if (validation != null) ...[?errorNotice, SizedBox(height: rpx(8))],
-            _consent(),
-          ],
-        ],
-      );
-    },
-  );
 
   void _showAgreement(AgreementPage agreement) {
     FocusScope.of(context).unfocus();
@@ -253,268 +178,489 @@ class _LoginSheetState extends State<_LoginSheet> {
   }
 
   @override
-  void dispose() {
-    cooldown?.cancel();
-    phone.dispose();
-    smsCode.dispose();
-    super.dispose();
-  }
-
-  Widget _field({
-    required String keyName,
-    required String hint,
-    required TextEditingController controller,
-    required bool number,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            key: ValueKey(keyName),
-            controller: controller,
-            keyboardType: TextInputType.number,
-            autocorrect: false,
-            autofillHints: [
-              number
-                  ? AutofillHints.telephoneNumber
-                  : AutofillHints.oneTimeCode,
-            ],
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(number ? 11 : 6),
-            ],
-            textInputAction: number
-                ? TextInputAction.next
-                : TextInputAction.done,
-            onChanged: (_) => setState(() {
-              validation = null;
-              if (number) {
-                phoneRevision++;
-                sentPhone = null;
-                cooldown?.cancel();
-                seconds = 0;
-                smsCode.clear();
-              }
-            }),
-            style: TextStyle(fontSize: rpx(28), color: const Color(0xff24252b)),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(fontSize: rpx(28), color: Color(0xffb7afab)),
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: rpx(26),
-                vertical: rpx(30),
-              ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.vm,
+    builder: (context, _) {
+      final media = MediaQuery.of(context);
+      final topInset = media.padding.top;
+      final h = math.max(media.size.height, 760.0);
+      final error = _validation ?? widget.vm.error;
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark.copyWith(
+          statusBarColor: Colors.transparent,
+        ),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0, .36, .76, 1],
+              colors: [
+                Color(0xffa9d1f5),
+                Color(0xffc1ddf8),
+                Color(0xffe8eef9),
+                Color(0xfffcfdff),
+              ],
             ),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final pageW = math.min(width, 430.0);
+              final pageLeft = (width - pageW) / 2;
+              final s = pageW / 430.0;
+              final fieldH = h * .075;
+              final fieldTop = h * .376;
+              final buttonTop = h * .59;
+              final buttonH = 38 * s;
+              final agreementTop = h * .482;
+              final errorTop = h * .545;
+              final demoTop = h * .655;
+              final rowW = pageW * .76;
+
+              Widget centered(double top, Widget child) => Positioned(
+                left: pageLeft,
+                width: pageW,
+                top: top,
+                child: Center(child: child),
+              );
+
+              Widget field(double top, Widget child) => Positioned(
+                left: pageLeft + pageW * .12,
+                width: rowW,
+                top: top,
+                height: fieldH,
+                child: child,
+              );
+
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: SizedBox(
+                  width: width,
+                  height: h,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: topInset + h * .03,
+                        left: pageLeft + pageW * .03,
+                        child: IconButton(
+                          tooltip: '返回',
+                          onPressed: _back,
+                          padding: EdgeInsets.zero,
+                          constraints: BoxConstraints(
+                            minWidth: 44 * s,
+                            minHeight: 44 * s,
+                          ),
+                          icon: Icon(
+                            Icons.arrow_back_ios_new,
+                            size: 22 * s,
+                            color: const Color(0xff536676),
+                          ),
+                        ),
+                      ),
+                      centered(
+                        h * .21,
+                        ExcludeSemantics(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _dot(s),
+                              SizedBox(width: 12 * s),
+                              _dot(s),
+                            ],
+                          ),
+                        ),
+                      ),
+                      centered(
+                        h * .29,
+                        Text(
+                          _codeStep ? '输入验证码' : '你的手机号码是？',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 26.5 * s,
+                            height: 1.25,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -.3,
+                            color: const Color(0xff182d3d),
+                          ),
+                        ),
+                      ),
+                      centered(
+                        h * .33,
+                        Text(
+                          _codeStep
+                              ? '验证码已发送至 +86 ${_sentPhone ?? _phone.text.trim()}'
+                              : '仅支持中国大陆手机号',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14 * s,
+                            height: 1.3,
+                            color: const Color(0xff526575),
+                          ),
+                        ),
+                      ),
+                      if (!_codeStep)
+                        field(
+                          fieldTop,
+                          _whiteField(
+                            s,
+                            Row(
+                              children: [
+                                Text(
+                                  '+86',
+                                  style: TextStyle(
+                                    fontSize: 19 * s,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xff182d3d),
+                                  ),
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: 28 * s,
+                                  margin: EdgeInsets.symmetric(
+                                    horizontal: 14 * s,
+                                  ),
+                                  color: const Color(0xffcbd4de),
+                                ),
+                                Expanded(
+                                  child: TextField(
+                                    key: const ValueKey('login-phone'),
+                                    controller: _phone,
+                                    focusNode: _phoneFocus,
+                                    keyboardType: TextInputType.phone,
+                                    autocorrect: false,
+                                    autofillHints: const [
+                                      AutofillHints.telephoneNumber,
+                                    ],
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                      LengthLimitingTextInputFormatter(11),
+                                    ],
+                                    textInputAction: TextInputAction.done,
+                                    onChanged: _phoneChanged,
+                                    style: TextStyle(
+                                      fontSize: 19 * s,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xff182d3d),
+                                    ),
+                                    decoration: InputDecoration(
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      hintText: '请输入手机号码',
+                                      hintStyle: TextStyle(
+                                        fontSize: 19 * s,
+                                        fontWeight: FontWeight.w400,
+                                        color: const Color(0xff8b99a7),
+                                      ),
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        field(
+                          fieldTop,
+                          _whiteField(
+                            s,
+                            TextField(
+                              key: const ValueKey('login-code'),
+                              controller: _code,
+                              focusNode: _codeFocus,
+                              keyboardType: TextInputType.number,
+                              autocorrect: false,
+                              autofillHints: const [AutofillHints.oneTimeCode],
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(6),
+                              ],
+                              textInputAction: TextInputAction.done,
+                              onChanged: (_) =>
+                                  setState(() => _validation = null),
+                              style: TextStyle(
+                                fontSize: 22 * s,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 7 * s,
+                                color: const Color(0xff182d3d),
+                              ),
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                isDense: true,
+                                hintText: '请输入验证码',
+                                hintStyle: TextStyle(
+                                  fontSize: 18 * s,
+                                  letterSpacing: .5 * s,
+                                  fontWeight: FontWeight.w400,
+                                  color: const Color(0xff8b99a7),
+                                ),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (_codeStep)
+                        centered(
+                          h * .468,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '演示环境可填任意 6 位数字',
+                                style: TextStyle(
+                                  fontSize: 11.5 * s,
+                                  color: const Color(0xff6e8294),
+                                ),
+                              ),
+                              SizedBox(width: 10 * s),
+                              TextButton(
+                                onPressed: _seconds > 0 || widget.vm.busy
+                                    ? null
+                                    : _sendCode,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xff2e60a1),
+                                  disabledForegroundColor: const Color(
+                                    0xff9baebe,
+                                  ),
+                                  minimumSize: Size(44 * s, 32 * s),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 4 * s,
+                                  ),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  textStyle: TextStyle(fontSize: 12 * s),
+                                ),
+                                child: Text(
+                                  _seconds > 0 ? '$_seconds 秒后重发' : '重新发送',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      centered(
+                        _codeStep ? h * .51 : agreementTop,
+                        _agreementRow(s),
+                      ),
+                      if (error != null)
+                        Positioned(
+                          left: pageLeft + pageW * .08,
+                          width: pageW * .84,
+                          top: _codeStep ? h * .558 : errorTop,
+                          child: Text(
+                            error,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12 * s,
+                              height: 1.4,
+                              color: const Color(0xffc9443d),
+                            ),
+                          ),
+                        ),
+                      centered(
+                        _codeStep ? h * .608 : buttonTop,
+                        _primaryButton(
+                          width: pageW * .29,
+                          height: buttonH,
+                          label: _codeStep ? '登录' : '发送验证码',
+                          onPressed: _codeStep
+                              ? (_canLogin ? _verify : null)
+                              : (_canSend ? _sendCode : null),
+                          s: s,
+                        ),
+                      ),
+                      centered(
+                        _codeStep ? h * .67 : demoTop,
+                        _demoButton(width: pageW * .44, height: buttonH, s: s),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
-        if (!number)
-          TextButton(
-            onPressed: seconds > 0 || widget.vm.busy ? null : _sendCode,
-            style: TextButton.styleFrom(
-              foregroundColor: Pa.primary,
-              disabledForegroundColor: const Color(0xffaaa29c),
-              minimumSize: const Size(95, 44),
-              textStyle: TextStyle(fontSize: rpx(22)),
-            ),
-            child: Text(seconds > 0 ? '$seconds秒后重试' : '获取验证码'),
-          ),
-      ],
-    );
-  }
+      );
+    },
+  );
 
-  Widget _fieldBox(Widget child) => Container(
-    height: rpx(102),
-    decoration: BoxDecoration(
-      color: const Color(0xfff5f3f1),
-      borderRadius: BorderRadius.circular(rpx(26)),
+  Widget _dot(double s) => Container(
+    width: 14 * s,
+    height: 14 * s,
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+      boxShadow: [BoxShadow(color: Color(0x40FFFFFF), blurRadius: 8)],
     ),
+  );
+
+  Widget _whiteField(double s, Widget child) => Container(
+    padding: EdgeInsets.symmetric(horizontal: 24 * s),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(999),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0x1a6b95bd),
+          blurRadius: 22 * s,
+          offset: Offset(0, 8 * s),
+        ),
+      ],
+    ),
+    alignment: Alignment.center,
     child: child,
   );
 
-  Widget _consent() => Row(
+  Widget _agreementRow(double s) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
       Semantics(
-        checked: agreed,
-        label: '已阅读并同意用户协议和隐私政策',
+        checked: _agreed,
+        label: '已阅读并同意服务协议和隐私政策',
         child: InkWell(
           key: const ValueKey('login-consent'),
           onTap: widget.vm.busy
               ? null
               : () => setState(() {
-                  agreed = !agreed;
-                  validation = null;
+                  _agreed = !_agreed;
+                  _validation = null;
                 }),
-          borderRadius: BorderRadius.circular(rpx(34)),
+          borderRadius: BorderRadius.circular(99),
           child: SizedBox(
-            width: rpx(42),
-            height: rpx(60),
+            width: 34 * s,
+            height: 44 * s,
             child: Align(
               alignment: Alignment.centerLeft,
               child: Container(
-                width: rpx(30),
-                height: rpx(30),
+                width: 17 * s,
+                height: 17 * s,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: agreed ? Pa.primary : null,
+                  color: _agreed ? const Color(0xff2e6be6) : null,
                   border: Border.all(
-                    color: agreed ? Pa.primary : const Color(0xffbbb2ac),
+                    color: _agreed
+                        ? const Color(0xff2e6be6)
+                        : const Color(0xff8394a4),
+                    width: 1.2,
                   ),
                 ),
-                child: agreed
-                    ? PaIcon(Icons.check, color: Colors.white, size: rpx(22))
+                child: _agreed
+                    ? Icon(Icons.check, color: Colors.white, size: 12 * s)
                     : null,
               ),
             ),
           ),
         ),
       ),
-      Expanded(
-        child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              '已阅读并同意',
-              style: TextStyle(color: Pa.secondary, fontSize: rpx(22)),
-            ),
-            _AgreementLink(
-              '《用户协议》',
-              onTap: () => _showAgreement(const AgreementPage(privacy: false)),
-            ),
-            Text(
-              '和',
-              style: TextStyle(color: Pa.secondary, fontSize: rpx(22)),
-            ),
-            _AgreementLink(
-              '《隐私政策》',
-              onTap: () => _showAgreement(const AgreementPage(privacy: true)),
-            ),
-          ],
-        ),
+      Text(
+        '已阅读并同意 ',
+        style: TextStyle(fontSize: 12.5 * s, color: const Color(0xff566b7d)),
+      ),
+      _AgreementLink(
+        '服务协议',
+        s: s,
+        onTap: () => _showAgreement(const AgreementPage(privacy: false)),
+      ),
+      Text(
+        ' 和 ',
+        style: TextStyle(fontSize: 12.5 * s, color: const Color(0xff566b7d)),
+      ),
+      _AgreementLink(
+        '隐私政策',
+        s: s,
+        onTap: () => _showAgreement(const AgreementPage(privacy: true)),
       ),
     ],
   );
 
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.vm,
-    builder: (context, _) {
-      final error = validation ?? widget.vm.error;
-      final errorNotice = error == null
-          ? null
-          : Padding(
-              padding: EdgeInsets.only(top: rpx(22)),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  error,
-                  style: TextStyle(
-                    fontSize: rpx(22),
-                    height: 1.6,
-                    color: const Color(0xffdc5a50),
-                  ),
-                ),
-              ),
-            );
-      final inset = MediaQuery.viewInsetsOf(context).bottom;
-      final safe = MediaQuery.viewPaddingOf(context).bottom;
-      return SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          26,
-          12,
-          26,
-          inset + math.max(24, safe + 16),
-        ),
-        child: AutofillGroup(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const LoginSheetHandle(),
-              SizedBox(height: rpx(38)),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '登录 SoloPilot--有余',
-                      style: TextStyle(
-                        fontSize: rpx(42),
-                        height: 1.4,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .3,
-                        color: Color(0xff24252b),
-                      ),
-                    ),
-                  ),
-                  const LoginSheetClose(),
-                ],
-              ),
-              SizedBox(height: rpx(44)),
-              if (widget.oneTap)
-                _quickLogin(errorNotice)
-              else ...[
-                _fieldBox(
-                  _field(
-                    keyName: 'phone',
-                    hint: '请输入手机号',
-                    controller: phone,
-                    number: true,
-                  ),
-                ),
-                SizedBox(height: rpx(22)),
-                _fieldBox(
-                  _field(
-                    keyName: 'sms-code',
-                    hint: '请输入 6 位验证码',
-                    controller: smsCode,
-                    number: false,
-                  ),
-                ),
-                ?errorNotice,
-                SizedBox(height: rpx(14)),
-                Text(
-                  '演示环境：验证码可填任意 6 位数字，不会发送真实短信。',
-                  style: TextStyle(fontSize: rpx(22), color: Pa.secondary),
-                ),
-                SizedBox(height: rpx(14)),
-                _consent(),
-                SizedBox(height: rpx(18)),
-                LoginSheetButton(
-                  key: const ValueKey('login'),
-                  label: widget.vm.busy ? '正在进入' : '登录 / 注册',
-                  onPressed: widget.vm.busy ? null : _submit,
-                ),
-              ],
-            ],
+  Widget _primaryButton({
+    required double width,
+    required double height,
+    required String label,
+    required VoidCallback? onPressed,
+    required double s,
+  }) => SizedBox(
+    width: width,
+    height: height,
+    child: Material(
+      color: onPressed == null
+          ? const Color(0xffc4cbd7)
+          : const Color(0xff2e6be6),
+      borderRadius: BorderRadius.circular(999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 15 * s,
+              fontWeight: FontWeight.w600,
+              letterSpacing: .1,
+              color: const Color(0xfff8fbff),
+            ),
           ),
         ),
-      );
-    },
+      ),
+    ),
+  );
+
+  Widget _demoButton({
+    required double width,
+    required double height,
+    required double s,
+  }) => SizedBox(
+    width: width,
+    height: height,
+    child: Material(
+      color: widget.vm.busy ? const Color(0x66ffffff) : const Color(0x99ffffff),
+      borderRadius: BorderRadius.circular(999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: widget.vm.busy ? null : _demoLogin,
+        child: Center(
+          child: Text(
+            '演示账号一键登录',
+            style: TextStyle(
+              fontSize: 13 * s,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xff2c557d),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
 class _AgreementLink extends StatelessWidget {
-  const _AgreementLink(this.label, {required this.onTap});
+  const _AgreementLink(this.label, {required this.onTap, required this.s});
+
   final String label;
   final VoidCallback onTap;
+  final double s;
 
   @override
   Widget build(BuildContext context) => Semantics(
     link: true,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(rpx(8)),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: rpx(10)),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Text(
           label,
           style: TextStyle(
-            color: Pa.primary,
-            fontSize: rpx(22),
+            color: const Color(0xff2a4e72),
+            fontSize: 12.5 * s,
             fontWeight: FontWeight.w600,
             decoration: TextDecoration.underline,
-            decorationColor: Pa.primary,
+            decorationColor: const Color(0xff2a4e72),
           ),
         ),
       ),
