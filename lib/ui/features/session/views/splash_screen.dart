@@ -355,7 +355,7 @@ class _SplashScreenState extends State<SplashScreen>
             startMs: 740,
             endMs: 1290,
             child: Text(
-              '独立第三方 · 只站在你的收益一边',
+              '让你的自由时间，更值钱',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: palette.footer,
@@ -509,7 +509,7 @@ class _SplashScreenState extends State<SplashScreen>
             _LaunchProgress(palette: palette, started: _barStarted),
           const SizedBox(height: 12),
           Text(
-            '独立第三方 · 只站在你的收益一边',
+            '让你的自由时间，更值钱',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: palette.footer,
@@ -661,7 +661,7 @@ class _GreetingCard extends StatelessWidget {
           height: 1.6,
         ),
         children: [
-          const TextSpan(text: '嗨，我是你的领航经营副驾 '),
+          const TextSpan(text: '嗨，我是你的个人经营助手 '),
           TextSpan(
             text: '有余',
             style: TextStyle(

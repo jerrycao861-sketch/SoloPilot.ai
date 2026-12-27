@@ -16,7 +16,7 @@ void main() {
     expect(find.text('时间归自己，收入更有余'), findsOneWidget);
     expect(find.text('PERSONAL EARNINGS AGENT'), findsNothing);
     expect(find.text('跨渠道机会'), findsOneWidget);
-    expect(find.textContaining('领航经营副驾'), findsOneWidget);
+    expect(find.textContaining('个人经营助手'), findsOneWidget);
     expect(find.text('开始赚钱'), findsOneWidget);
     expect(completed, 0);
 
@@ -85,9 +85,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
     expect(tester.takeException(), isNull);
     final title = tester.getRect(find.text('SoloPilot'));
-    final card = tester.getRect(find.textContaining('领航经营副驾'));
+    final card = tester.getRect(find.textContaining('个人经营助手'));
     final cta = tester.getRect(find.text('开始赚钱'));
-    final footer = tester.getRect(find.text('独立第三方 · 只站在你的收益一边'));
+    final footer = tester.getRect(find.text('让你的自由时间，更值钱'));
     expect(title.bottom, lessThan(card.top));
     expect(card.bottom, lessThan(cta.top));
     expect(cta.bottom, lessThan(footer.top));
