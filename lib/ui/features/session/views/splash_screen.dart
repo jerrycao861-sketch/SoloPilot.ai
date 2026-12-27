@@ -171,7 +171,10 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
-                SafeArea(child: _content(palette)),
+                if (widget.mode == SplashMode.welcome)
+                  _content(palette)
+                else
+                  SafeArea(child: _content(palette)),
               ],
             ),
           ),
@@ -182,6 +185,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   Widget _content(_SplashPalette palette) => LayoutBuilder(
     builder: (context, constraints) {
+      if (widget.mode == SplashMode.welcome && constraints.maxHeight >= 760) {
+        return _welcomeLayout(palette, constraints);
+      }
       final children = [
         _Reveal(
           animation: _intro,
@@ -218,6 +224,165 @@ class _SplashScreenState extends State<SplashScreen>
       );
     },
   );
+
+  /// 欢迎页按品牌参考图的比例落位（而不是 spaceBetween 顶底撑开）：
+  /// 390 宽基准：顶标 8.7%、mascot 顶部 20.7%、标题 44.4%、主张 49.9%、
+  /// 卖点 54.2%、气泡 59.6%、主按钮 82.4%、脚注距底 7%。所有尺寸随宽度缩放。
+  Widget _welcomeLayout(_SplashPalette palette, BoxConstraints box) {
+    final w = math.min(box.maxWidth, 430.0);
+    final h = box.maxHeight;
+    final scale = w / 390.0;
+    final side = (box.maxWidth - w) / 2;
+    Widget at({
+      required double top,
+      required Widget child,
+      double left = 0,
+      double right = 0,
+    }) => Positioned(
+      top: top,
+      left: side + left,
+      right: side + right,
+      child: child,
+    );
+    Widget centered({required double top, required Widget child}) => Positioned(
+      top: top,
+      left: side,
+      right: side,
+      child: Center(child: child),
+    );
+
+    return Stack(
+      children: [
+        centered(
+          top: h * .087,
+          child: _Reveal(
+            animation: _intro,
+            startMs: 250,
+            endMs: 800,
+            child: _BrandBadge(palette: palette, welcomeScale: scale),
+          ),
+        ),
+        centered(
+          top: h * .219,
+          child: _MascotIntro(
+            animation: _intro,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SoloPilotMascot(
+                mood: MascotMood.proposing,
+                size: w * .49,
+                variant: MascotVariant.mascot,
+                interactive: true,
+                semanticLabel: 'SoloPilot 有余',
+              ),
+            ),
+          ),
+        ),
+        centered(
+          top: h * .444,
+          child: _Reveal(
+            animation: _intro,
+            startMs: 250,
+            endMs: 800,
+            child: _title(palette, scale: scale),
+          ),
+        ),
+        centered(
+          top: h * .499,
+          child: _Reveal(
+            animation: _intro,
+            startMs: 420,
+            endMs: 970,
+            child: Text(
+              '把自由时间，经营成有余收入',
+              style: TextStyle(
+                color: palette.subText,
+                fontSize: w * .043,
+                fontWeight: FontWeight.w600,
+                letterSpacing: .2,
+              ),
+            ),
+          ),
+        ),
+        centered(
+          top: h * .542,
+          child: _Reveal(
+            animation: _intro,
+            startMs: 420,
+            endMs: 970,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 7 * scale,
+              runSpacing: 7 * scale,
+              children: [
+                for (final tag in const ['跨渠道机会', '有效时薪最优', '确认才改动日程'])
+                  _GlassPill(
+                    palette: palette,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 11 * scale,
+                      vertical: 5 * scale,
+                    ),
+                    child: Text(
+                      tag,
+                      style: TextStyle(
+                        color: palette.pillText,
+                        fontSize: 12.3 * scale,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        at(
+          top: h * .596,
+          left: w * .078,
+          right: w * .078,
+          child: _Reveal(
+            animation: _intro,
+            startMs: 580,
+            endMs: 1130,
+            child: _GreetingCard(palette: palette, welcomeScale: scale),
+          ),
+        ),
+        at(
+          top: h * .824,
+          left: w * .075,
+          right: w * .075,
+          child: _Reveal(
+            animation: _intro,
+            startMs: 740,
+            endMs: 1290,
+            child: _EnterButton(
+              palette: palette,
+              onPressed: _handleEnter,
+              welcomeScale: scale,
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: h * .07,
+          left: side,
+          right: side,
+          child: _Reveal(
+            animation: _intro,
+            startMs: 740,
+            endMs: 1290,
+            child: Text(
+              '独立第三方 · 只站在你的收益一边',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: palette.footer,
+                fontSize: w * .0333,
+                letterSpacing: .23,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _stage(_SplashPalette palette) => Center(
     child: ConstrainedBox(
@@ -305,7 +470,7 @@ class _SplashScreenState extends State<SplashScreen>
     ),
   );
 
-  Widget _title(_SplashPalette palette) => FittedBox(
+  Widget _title(_SplashPalette palette, {double scale = 1}) => FittedBox(
     fit: BoxFit.scaleDown,
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -316,30 +481,30 @@ class _SplashScreenState extends State<SplashScreen>
           'SoloPilot',
           style: TextStyle(
             color: palette.title,
-            fontSize: 30,
+            fontSize: 30 * scale,
             fontWeight: FontWeight.w800,
-            letterSpacing: -.9,
+            letterSpacing: -.9 * scale,
             height: 1.15,
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 8 * scale),
         Text(
           '·',
           style: TextStyle(
             color: palette.dot,
-            fontSize: 24,
+            fontSize: 24 * scale,
             fontWeight: FontWeight.w600,
             height: 1.15,
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 8 * scale),
         Text(
           '有余',
           style: TextStyle(
             color: palette.accent,
-            fontSize: 28,
+            fontSize: 28 * scale,
             fontWeight: FontWeight.w800,
-            letterSpacing: 1.12,
+            letterSpacing: 1.12 * scale,
             height: 1.15,
           ),
         ),
@@ -448,8 +613,9 @@ class _MascotIntro extends StatelessWidget {
 }
 
 class _BrandBadge extends StatelessWidget {
-  const _BrandBadge({required this.palette});
+  const _BrandBadge({required this.palette, this.welcomeScale});
   final _SplashPalette palette;
+  final double? welcomeScale;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -463,14 +629,19 @@ class _BrandBadge extends StatelessWidget {
           border: Border.all(color: palette.pillBorder),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          padding: welcomeScale == null
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 5)
+              : EdgeInsets.symmetric(
+                  horizontal: 15 * welcomeScale!,
+                  vertical: 7 * welcomeScale!,
+                ),
           child: Text(
             'PERSONAL EARNINGS AGENT',
             style: TextStyle(
               color: palette.topBadgeText,
-              fontSize: 11,
+              fontSize: welcomeScale == null ? 11 : 13 * welcomeScale!,
               fontWeight: FontWeight.w600,
-              letterSpacing: .88,
+              letterSpacing: welcomeScale == null ? .88 : 1.1 * welcomeScale!,
               height: 1.2,
             ),
           ),
@@ -481,9 +652,10 @@ class _BrandBadge extends StatelessWidget {
 }
 
 class _GlassPill extends StatelessWidget {
-  const _GlassPill({required this.palette, required this.child});
+  const _GlassPill({required this.palette, required this.child, this.padding});
   final _SplashPalette palette;
   final Widget child;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -497,7 +669,9 @@ class _GlassPill extends StatelessWidget {
           border: Border.all(color: palette.pillBorder),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding:
+              padding ??
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: child,
         ),
       ),
@@ -506,16 +680,24 @@ class _GlassPill extends StatelessWidget {
 }
 
 class _GreetingCard extends StatelessWidget {
-  const _GreetingCard({required this.palette});
+  const _GreetingCard({required this.palette, this.welcomeScale});
   final _SplashPalette palette;
+  final double? welcomeScale;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+    padding: welcomeScale == null
+        ? const EdgeInsets.symmetric(horizontal: 16, vertical: 13)
+        : EdgeInsets.symmetric(
+            horizontal: 17 * welcomeScale!,
+            vertical: 15 * welcomeScale!,
+          ),
     decoration: BoxDecoration(
       color: palette.cardBg,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(
+        welcomeScale == null ? 18 : 20 * welcomeScale!,
+      ),
       border: Border.all(color: palette.cardBorder),
       boxShadow: [
         BoxShadow(
@@ -527,7 +709,11 @@ class _GreetingCard extends StatelessWidget {
     ),
     child: Text.rich(
       TextSpan(
-        style: TextStyle(color: palette.cardText, fontSize: 13, height: 1.6),
+        style: TextStyle(
+          color: palette.cardText,
+          fontSize: welcomeScale == null ? 13 : 14.6 * welcomeScale!,
+          height: 1.6,
+        ),
         children: [
           const TextSpan(text: '嗨，我是你的领航经营副驾 '),
           TextSpan(
@@ -545,15 +731,22 @@ class _GreetingCard extends StatelessWidget {
 }
 
 class _EnterButton extends StatelessWidget {
-  const _EnterButton({required this.palette, required this.onPressed});
+  const _EnterButton({
+    required this.palette,
+    required this.onPressed,
+    this.welcomeScale,
+  });
   final _SplashPalette palette;
   final VoidCallback onPressed;
+  final double? welcomeScale;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: palette.buttonGradient,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(
+        welcomeScale == null ? 16 : 26 * welcomeScale!,
+      ),
       boxShadow: [
         BoxShadow(
           color: palette.buttonShadow,
@@ -564,19 +757,21 @@ class _EnterButton extends StatelessWidget {
     ),
     child: Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(
+        welcomeScale == null ? 16 : 26 * welcomeScale!,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
         child: SizedBox(
           width: double.infinity,
-          height: 50,
+          height: welcomeScale == null ? 50 : 53 * welcomeScale!,
           child: Center(
             child: Text(
               '开启我的有余经营 →',
               style: TextStyle(
                 color: const Color(0xffffffff),
-                fontSize: 15.5,
+                fontSize: welcomeScale == null ? 15.5 : 17.5 * welcomeScale!,
                 fontWeight: FontWeight.w700,
                 letterSpacing: .31,
               ),

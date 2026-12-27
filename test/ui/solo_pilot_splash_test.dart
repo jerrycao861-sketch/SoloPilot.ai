@@ -75,4 +75,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('welcome splash proportions fit 390x844', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SplashScreen(onComplete: () {})));
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(tester.takeException(), isNull);
+    final title = tester.getRect(find.text('SoloPilot'));
+    final card = tester.getRect(find.textContaining('领航经营副驾'));
+    final cta = tester.getRect(find.text('开启我的有余经营 →'));
+    final footer = tester.getRect(find.text('独立第三方 · 只站在你的收益一边'));
+    expect(title.bottom, lessThan(card.top));
+    expect(card.bottom, lessThan(cta.top));
+    expect(cta.bottom, lessThan(footer.top));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
