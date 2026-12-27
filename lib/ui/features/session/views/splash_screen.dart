@@ -189,12 +189,6 @@ class _SplashScreenState extends State<SplashScreen>
         return _welcomeLayout(palette, constraints);
       }
       final children = [
-        _Reveal(
-          animation: _intro,
-          startMs: 250,
-          endMs: 800,
-          child: _BrandBadge(palette: palette),
-        ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 20),
           child: _stage(palette),
@@ -226,7 +220,7 @@ class _SplashScreenState extends State<SplashScreen>
   );
 
   /// 欢迎页按品牌参考图的比例落位（而不是 spaceBetween 顶底撑开）：
-  /// 390 宽基准：顶标 8.7%、mascot 顶部 20.7%、标题 44.4%、主张 49.9%、
+  /// 390 宽基准：mascot 顶部 20.7%、标题 44.4%、主张 49.9%、
   /// 卖点 54.2%、气泡 59.6%、主按钮 82.4%、脚注距底 7%。所有尺寸随宽度缩放。
   Widget _welcomeLayout(_SplashPalette palette, BoxConstraints box) {
     final w = math.min(box.maxWidth, 430.0);
@@ -253,15 +247,6 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Stack(
       children: [
-        centered(
-          top: h * .087,
-          child: _Reveal(
-            animation: _intro,
-            startMs: 250,
-            endMs: 800,
-            child: _BrandBadge(palette: palette, welcomeScale: scale),
-          ),
-        ),
         centered(
           top: h * .219,
           child: _MascotIntro(
@@ -294,7 +279,7 @@ class _SplashScreenState extends State<SplashScreen>
             startMs: 420,
             endMs: 970,
             child: Text(
-              '把自由时间，经营成有余收入',
+              '时间归自己，收入更有余',
               style: TextStyle(
                 color: palette.subText,
                 fontSize: w * .043,
@@ -420,7 +405,7 @@ class _SplashScreenState extends State<SplashScreen>
                 bottom: widget.mode == SplashMode.welcome ? 18 : 0,
               ),
               child: Text(
-                '把自由时间，经营成有余收入',
+                '时间归自己，收入更有余',
                 style: TextStyle(
                   color: palette.subText,
                   fontSize: 15,
@@ -609,45 +594,6 @@ class _MascotIntro extends StatelessWidget {
         ),
       );
     },
-  );
-}
-
-class _BrandBadge extends StatelessWidget {
-  const _BrandBadge({required this.palette, this.welcomeScale});
-  final _SplashPalette palette;
-  final double? welcomeScale;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(999),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: palette.pillBg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: palette.pillBorder),
-        ),
-        child: Padding(
-          padding: welcomeScale == null
-              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 5)
-              : EdgeInsets.symmetric(
-                  horizontal: 15 * welcomeScale!,
-                  vertical: 7 * welcomeScale!,
-                ),
-          child: Text(
-            'PERSONAL EARNINGS AGENT',
-            style: TextStyle(
-              color: palette.topBadgeText,
-              fontSize: welcomeScale == null ? 11 : 13 * welcomeScale!,
-              fontWeight: FontWeight.w600,
-              letterSpacing: welcomeScale == null ? .88 : 1.1 * welcomeScale!,
-              height: 1.2,
-            ),
-          ),
-        ),
-      ),
-    ),
   );
 }
 
@@ -850,8 +796,6 @@ class _SplashPalette {
   Color get subText => dark ? const Color(0xffa6a39d) : const Color(0xff6a655e);
   Color get accent => dark ? const Color(0xfff07865) : const Color(0xffd45743);
   Color get dot => dark ? const Color(0xff52555e) : const Color(0xffd4c6b5);
-  Color get topBadgeText =>
-      dark ? const Color(0xff9e8d7b) : const Color(0xff9e7858);
   Color get footer => dark ? const Color(0xff767984) : const Color(0xff9a8f82);
   Color get pillBg => dark ? const Color(0x0fffffff) : const Color(0xb8ffffff);
   Color get pillBorder =>

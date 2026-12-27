@@ -13,7 +13,8 @@ void main() {
     );
     expect(find.text('SoloPilot'), findsOneWidget);
     expect(find.text('有余'), findsOneWidget);
-    expect(find.text('把自由时间，经营成有余收入'), findsOneWidget);
+    expect(find.text('时间归自己，收入更有余'), findsOneWidget);
+    expect(find.text('PERSONAL EARNINGS AGENT'), findsNothing);
     expect(find.text('跨渠道机会'), findsOneWidget);
     expect(find.textContaining('领航经营副驾'), findsOneWidget);
     expect(find.text('开始赚钱'), findsOneWidget);
@@ -69,7 +70,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('SoloPilot'), findsOneWidget);
-    expect(find.text('PERSONAL EARNINGS AGENT'), findsOneWidget);
+    expect(find.text('PERSONAL EARNINGS AGENT'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(milliseconds: 1100));
     await tester.pumpAndSettle();
