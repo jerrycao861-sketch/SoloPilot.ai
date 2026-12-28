@@ -15,7 +15,7 @@ void main() {
     expect(find.text('有余'), findsOneWidget);
     expect(find.text('时间归自己，收入更有余'), findsOneWidget);
     expect(find.byType(SoloPilotMascot), findsOneWidget);
-    expect(find.text('开始赚钱'), findsOneWidget);
+    expect(find.text('开启有余'), findsOneWidget);
 
     // 方案 A：砍掉顶部英文标、三个卖点胶囊、气泡白框和底部说明文字。
     expect(find.text('PERSONAL EARNINGS AGENT'), findsNothing);
@@ -27,7 +27,7 @@ void main() {
     expect(completed, 0);
 
     await tester.pumpAndSettle();
-    await tester.tap(find.text('开始赚钱'));
+    await tester.tap(find.text('开启有余'));
     await tester.pump(const Duration(milliseconds: 260));
     expect(completed, 1);
     await tester.pumpAndSettle();
@@ -49,7 +49,7 @@ void main() {
     );
     expect(find.text('SoloPilot'), findsOneWidget);
     expect(find.text('时间归自己，收入更有余'), findsOneWidget);
-    expect(find.text('开始赚钱'), findsNothing);
+    expect(find.text('开启有余'), findsNothing);
     expect(find.text('跨渠道机会'), findsNothing);
     expect(completed, 0);
 
@@ -98,7 +98,7 @@ void main() {
     final mascot = tester.getRect(find.byType(SoloPilotMascot));
     final brand = tester.getRect(find.text('SoloPilot'));
     final slogan = tester.getRect(find.text('时间归自己，收入更有余'));
-    final cta = tester.getRect(find.text('开始赚钱'));
+    final cta = tester.getRect(find.text('开启有余'));
     expect(mascot.bottom, lessThanOrEqualTo(brand.top));
     expect(brand.bottom, lessThan(slogan.top));
     expect(slogan.bottom, lessThan(cta.top));

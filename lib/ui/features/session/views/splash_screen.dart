@@ -424,7 +424,7 @@ class _EnterButton extends StatelessWidget {
             width: double.infinity,
             child: Center(
               child: Text(
-                '开始赚钱',
+                '开启有余',
                 style: TextStyle(
                   color: palette.dark ? const Color(0xff141519) : Colors.white,
                   fontSize: 16 * k,
