@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +8,7 @@ import '../../../core/solo_pilot_mascot.dart';
 
 /// 开屏的两种使用方式。
 enum SplashMode {
-  /// 首次进入 / Demo 首屏：带打招呼和进入按钮。
+  /// 首次进入 / Demo 首屏：品牌开屏 + 进入按钮。
   welcome,
 
   /// 日常冷启动自动闪屏：播放进度并自动结束。
@@ -18,13 +17,14 @@ enum SplashMode {
 
 /// SoloPilot · 有余 — 移动端 / 响应式开屏页。
 ///
-/// 统一复用复古领航风镜品牌形象，支持「欢迎开屏」和「自动闪屏」两种模式。
+/// 方案 A 极致留白：品牌形象、SoloPilot · 有余、主张、进入按钮，
+/// 支持「欢迎开屏」和「自动闪屏」两种模式。
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     this.mode = SplashMode.welcome,
     this.theme = MascotTheme.light,
-    this.durationMs = 2200,
+    this.durationMs = 1600,
     this.onComplete,
   });
 
@@ -34,7 +34,7 @@ class SplashScreen extends StatefulWidget {
   /// 浅色暖杏或深色夜航。
   final MascotTheme theme;
 
-  /// launch 模式下自动结束时长（ms），默认 2200ms。
+  /// launch 模式下自动结束时长（ms），默认 1600ms。
   final int durationMs;
 
   /// 点击进入或自动闪屏结束后的回调。
@@ -139,385 +139,166 @@ class _SplashScreenState extends State<SplashScreen>
           duration: _exitDuration,
           curve: Curves.ease,
           child: LayoutBuilder(
-            builder: (context, constraints) => Stack(
-              fit: StackFit.expand,
-              clipBehavior: Clip.hardEdge,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(gradient: palette.background),
-                ),
-                Positioned(
-                  left: constraints.maxWidth / 2 - 160,
-                  top: constraints.maxHeight * .34 - 160,
-                  child: IgnorePointer(
-                    child: AnimatedScale(
-                      scale: _auraExpanded ? 1.1 : 1,
-                      duration: const Duration(milliseconds: 1800),
-                      curve: Curves.easeInOut,
-                      child: AnimatedOpacity(
-                        opacity: _auraExpanded ? .95 : .72,
+            builder: (context, constraints) {
+              final auraSize = constraints.maxWidth * 1.12;
+              return Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(gradient: palette.background),
+                  ),
+                  Positioned(
+                    left: (constraints.maxWidth - auraSize) / 2,
+                    top: constraints.maxHeight * .37 - auraSize / 2,
+                    child: IgnorePointer(
+                      child: AnimatedScale(
+                        scale: _auraExpanded ? 1.08 : 1,
                         duration: const Duration(milliseconds: 1800),
                         curve: Curves.easeInOut,
-                        child: SizedBox.square(
-                          dimension: 320,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: palette.aura,
+                        child: AnimatedOpacity(
+                          opacity: _auraExpanded ? 1 : .82,
+                          duration: const Duration(milliseconds: 1800),
+                          curve: Curves.easeInOut,
+                          child: SizedBox.square(
+                            dimension: auraSize,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: palette.aura,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                if (widget.mode == SplashMode.welcome)
-                  _content(palette)
-                else
                   SafeArea(child: _content(palette)),
-              ],
-            ),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
 
+  /// 方案 A：极致留白。只保留 mascot、品牌字标、主张与底部主操作，
+  /// 通过上下弹性留白把视觉重心放在画面中上部。
   Widget _content(_SplashPalette palette) => LayoutBuilder(
-    builder: (context, constraints) {
-      if (widget.mode == SplashMode.welcome && constraints.maxHeight >= 760) {
-        return _welcomeLayout(palette, constraints);
-      }
-      final children = [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: _stage(palette),
-        ),
-        _Reveal(
-          animation: _intro,
-          startMs: 740,
-          endMs: 1290,
-          child: _actions(palette),
-        ),
-      ];
-
-      if (constraints.maxHeight >= 760) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(26, 56, 26, 38),
+    builder: (context, box) {
+      final w = math.min(box.maxWidth, 430.0);
+      final k = w / 356.0;
+      return Center(
+        child: SizedBox(
+          width: w,
+          height: box.maxHeight,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: children,
+            children: [
+              const Spacer(flex: 78),
+              _stage(palette, k),
+              const Spacer(flex: 108),
+              _footer(palette, w, k),
+              SizedBox(height: 12 * k),
+            ],
           ),
-        );
-      }
-
-      return SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(26, 28, 26, 24),
-        child: Column(children: children),
+        ),
       );
     },
   );
 
-  /// 欢迎页按品牌参考图的比例落位（而不是 spaceBetween 顶底撑开）：
-  /// 390 宽基准：mascot 顶部 20.7%、标题 44.4%、主张 49.9%、
-  /// 卖点 54.2%、气泡 59.6%、主按钮 82.4%、脚注距底 7%。所有尺寸随宽度缩放。
-  Widget _welcomeLayout(_SplashPalette palette, BoxConstraints box) {
-    final w = math.min(box.maxWidth, 430.0);
-    final h = box.maxHeight;
-    final scale = w / 390.0;
-    final side = (box.maxWidth - w) / 2;
-    Widget at({
-      required double top,
-      required Widget child,
-      double left = 0,
-      double right = 0,
-    }) => Positioned(
-      top: top,
-      left: side + left,
-      right: side + right,
-      child: child,
-    );
-    Widget centered({required double top, required Widget child}) => Positioned(
-      top: top,
-      left: side,
-      right: side,
-      child: Center(child: child),
-    );
-
-    return Stack(
-      children: [
-        centered(
-          top: h * .219,
-          child: _MascotIntro(
-            animation: _intro,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: SoloPilotMascot(
-                mood: MascotMood.proposing,
-                size: w * .49,
-                variant: MascotVariant.mascot,
-                interactive: true,
-                semanticLabel: 'SoloPilot 有余',
-              ),
-            ),
+  Widget _stage(_SplashPalette palette, double k) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _MascotIntro(
+        animation: _intro,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: 10 * k),
+          child: SoloPilotMascot(
+            mood: widget.mode == SplashMode.welcome
+                ? MascotMood.proposing
+                : MascotMood.idle,
+            size: 208 * k,
+            variant: MascotVariant.mascot,
+            interactive: widget.mode == SplashMode.welcome,
+            semanticLabel: 'SoloPilot 有余',
           ),
         ),
-        centered(
-          top: h * .444,
-          child: _Reveal(
-            animation: _intro,
-            startMs: 250,
-            endMs: 800,
-            child: _title(palette, scale: scale),
-          ),
-        ),
-        centered(
-          top: h * .499,
-          child: _Reveal(
-            animation: _intro,
-            startMs: 420,
-            endMs: 970,
-            child: Text(
-              '时间归自己，收入更有余',
-              style: TextStyle(
-                color: palette.subText,
-                fontSize: w * .043,
-                fontWeight: FontWeight.w600,
-                letterSpacing: .2,
-              ),
-            ),
-          ),
-        ),
-        centered(
-          top: h * .542,
-          child: _Reveal(
-            animation: _intro,
-            startMs: 420,
-            endMs: 970,
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 7 * scale,
-              runSpacing: 7 * scale,
-              children: [
-                for (final tag in const ['跨渠道机会', '有效时薪最优', '确认才改动日程'])
-                  _GlassPill(
-                    palette: palette,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 11 * scale,
-                      vertical: 5 * scale,
-                    ),
-                    child: Text(
-                      tag,
-                      style: TextStyle(
-                        color: palette.pillText,
-                        fontSize: 12.3 * scale,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        at(
-          top: h * .596,
-          left: w * .078,
-          right: w * .078,
-          child: _Reveal(
-            animation: _intro,
-            startMs: 580,
-            endMs: 1130,
-            child: _GreetingCard(palette: palette, welcomeScale: scale),
-          ),
-        ),
-        at(
-          top: h * .824,
-          left: w * .075,
-          right: w * .075,
-          child: _Reveal(
-            animation: _intro,
-            startMs: 740,
-            endMs: 1290,
-            child: _EnterButton(
-              palette: palette,
-              onPressed: _handleEnter,
-              welcomeScale: scale,
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: h * .07,
-          left: side,
-          right: side,
-          child: _Reveal(
-            animation: _intro,
-            startMs: 740,
-            endMs: 1290,
-            child: Text(
-              '让你的自由时间，更值钱',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: palette.footer,
-                fontSize: w * .0333,
-                letterSpacing: .23,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _stage(_SplashPalette palette) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 320),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _MascotIntro(
-            animation: _intro,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: SoloPilotMascot(
-                mood: widget.mode == SplashMode.welcome
-                    ? MascotMood.proposing
-                    : MascotMood.idle,
-                size: widget.mode == SplashMode.launch ? 168 : 154,
-                variant: MascotVariant.mascot,
-                interactive: widget.mode == SplashMode.welcome,
-                semanticLabel: 'SoloPilot 有余',
-              ),
-            ),
-          ),
-          _Reveal(
-            animation: _intro,
-            startMs: 250,
-            endMs: 800,
-            child: _title(palette),
-          ),
-          _Reveal(
-            animation: _intro,
-            startMs: 420,
-            endMs: 970,
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: widget.mode == SplashMode.welcome ? 18 : 0,
-              ),
-              child: Text(
-                '时间归自己，收入更有余',
-                style: TextStyle(
-                  color: palette.subText,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: .3,
-                ),
-              ),
-            ),
-          ),
-          if (widget.mode == SplashMode.welcome) ...[
-            _Reveal(
-              animation: _intro,
-              startMs: 420,
-              endMs: 970,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: [
-                    for (final tag in const ['跨渠道机会', '有效时薪最优', '确认才改动日程'])
-                      _GlassPill(
-                        palette: palette,
-                        child: Text(
-                          tag,
-                          style: TextStyle(
-                            color: palette.pillText,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            _Reveal(
-              animation: _intro,
-              startMs: 580,
-              endMs: 1130,
-              child: _GreetingCard(palette: palette),
-            ),
-          ],
-        ],
       ),
-    ),
+      _Reveal(
+        animation: _intro,
+        startMs: 250,
+        endMs: 800,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8 * k),
+          child: FittedBox(fit: BoxFit.scaleDown, child: _brandRow(palette, k)),
+        ),
+      ),
+      SizedBox(height: 10 * k),
+      _Reveal(
+        animation: _intro,
+        startMs: 420,
+        endMs: 970,
+        child: Text(
+          '时间归自己，收入更有余',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: palette.subText,
+            fontSize: 15.5 * k,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 15.5 * k * .04,
+            height: 1.4,
+          ),
+        ),
+      ),
+    ],
   );
 
-  Widget _title(_SplashPalette palette, {double scale = 1}) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          'SoloPilot',
-          style: TextStyle(
-            color: palette.title,
-            fontSize: 30 * scale,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.9 * scale,
-            height: 1.15,
-          ),
+  Widget _brandRow(_SplashPalette palette, double k) => Row(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Text(
+        'SoloPilot',
+        style: TextStyle(
+          color: palette.title,
+          fontSize: 32 * k,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -32 * k * .03,
+          height: 1.1,
         ),
-        SizedBox(width: 8 * scale),
-        Text(
-          '·',
-          style: TextStyle(
-            color: palette.dot,
-            fontSize: 24 * scale,
-            fontWeight: FontWeight.w600,
-            height: 1.15,
-          ),
+      ),
+      SizedBox(width: 10 * k),
+      Container(
+        width: 5 * k,
+        height: 5 * k,
+        decoration: BoxDecoration(color: palette.dot, shape: BoxShape.circle),
+      ),
+      SizedBox(width: 10 * k),
+      Text(
+        '有余',
+        style: TextStyle(
+          color: palette.accent,
+          fontSize: 29 * k,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 29 * k * .03,
+          height: 1.1,
         ),
-        SizedBox(width: 8 * scale),
-        Text(
-          '有余',
-          style: TextStyle(
-            color: palette.accent,
-            fontSize: 28 * scale,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.12 * scale,
-            height: 1.15,
-          ),
-        ),
-      ],
-    ),
+      ),
+    ],
   );
 
-  Widget _actions(_SplashPalette palette) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 320),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.mode == SplashMode.welcome)
-            _EnterButton(palette: palette, onPressed: _handleEnter)
-          else
-            _LaunchProgress(palette: palette, started: _barStarted),
-          const SizedBox(height: 12),
-          Text(
-            '让你的自由时间，更值钱',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: palette.footer,
-              fontSize: 11.5,
-              letterSpacing: .23,
-            ),
-          ),
-        ],
+  Widget _footer(_SplashPalette palette, double w, double k) => SizedBox(
+    width: w - 56 * k,
+    height: 58 * k,
+    child: Center(
+      child: _Reveal(
+        animation: _intro,
+        startMs: 740,
+        endMs: 1290,
+        child: widget.mode == SplashMode.welcome
+            ? _EnterButton(palette: palette, onPressed: _handleEnter, k: k)
+            : _LaunchProgress(palette: palette, started: _barStarted, k: k),
       ),
     ),
   );
@@ -597,147 +378,83 @@ class _MascotIntro extends StatelessWidget {
   );
 }
 
-class _GlassPill extends StatelessWidget {
-  const _GlassPill({required this.palette, required this.child, this.padding});
-  final _SplashPalette palette;
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(999),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: palette.pillBg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: palette.pillBorder),
-        ),
-        child: Padding(
-          padding:
-              padding ??
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: child,
-        ),
-      ),
-    ),
-  );
-}
-
-class _GreetingCard extends StatelessWidget {
-  const _GreetingCard({required this.palette, this.welcomeScale});
-  final _SplashPalette palette;
-  final double? welcomeScale;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: welcomeScale == null
-        ? const EdgeInsets.symmetric(horizontal: 16, vertical: 13)
-        : EdgeInsets.symmetric(
-            horizontal: 17 * welcomeScale!,
-            vertical: 15 * welcomeScale!,
-          ),
-    decoration: BoxDecoration(
-      color: palette.cardBg,
-      borderRadius: BorderRadius.circular(
-        welcomeScale == null ? 18 : 20 * welcomeScale!,
-      ),
-      border: Border.all(color: palette.cardBorder),
-      boxShadow: [
-        BoxShadow(
-          color: palette.cardShadow,
-          blurRadius: 28,
-          offset: const Offset(0, 10),
-        ),
-      ],
-    ),
-    child: Text.rich(
-      TextSpan(
-        style: TextStyle(
-          color: palette.cardText,
-          fontSize: welcomeScale == null ? 13 : 14.6 * welcomeScale!,
-          height: 1.6,
-        ),
-        children: [
-          const TextSpan(text: '嗨，我是你的个人经营助手 '),
-          TextSpan(
-            text: '有余',
-            style: TextStyle(
-              color: palette.accent,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const TextSpan(text: '。告诉我你的空闲时段与收入目标，我来帮你算清每一小时值多少钱。'),
-        ],
-      ),
-    ),
-  );
-}
-
 class _EnterButton extends StatelessWidget {
   const _EnterButton({
     required this.palette,
     required this.onPressed,
-    this.welcomeScale,
+    required this.k,
   });
+
   final _SplashPalette palette;
   final VoidCallback onPressed;
-  final double? welcomeScale;
+  final double k;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: palette.buttonGradient,
-      borderRadius: BorderRadius.circular(
-        welcomeScale == null ? 16 : 26 * welcomeScale!,
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(999);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: palette.dark
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xff23252c), Color(0xff15171c)],
+              ),
+        color: palette.dark ? const Color(0xfff5f4f0) : null,
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: palette.dark
+                ? const Color(0x57000000)
+                : const Color(0x28181a1f),
+            blurRadius: 28,
+            offset: Offset(0, palette.dark ? 10 : 12),
+          ),
+        ],
       ),
-      boxShadow: [
-        BoxShadow(
-          color: palette.buttonShadow,
-          blurRadius: 24,
-          offset: const Offset(0, 12),
-        ),
-      ],
-    ),
-    child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(
-        welcomeScale == null ? 16 : 26 * welcomeScale!,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: SizedBox(
-          width: double.infinity,
-          height: welcomeScale == null ? 50 : 53 * welcomeScale!,
-          child: Center(
-            child: Text(
-              '开始赚钱',
-              style: TextStyle(
-                color: const Color(0xffffffff),
-                fontSize: welcomeScale == null ? 15.5 : 17.5 * welcomeScale!,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .31,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            height: 54 * k,
+            width: double.infinity,
+            child: Center(
+              child: Text(
+                '开始赚钱',
+                style: TextStyle(
+                  color: palette.dark ? const Color(0xff141519) : Colors.white,
+                  fontSize: 16 * k,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 16 * k * .04,
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _LaunchProgress extends StatelessWidget {
-  const _LaunchProgress({required this.palette, required this.started});
+  const _LaunchProgress({
+    required this.palette,
+    required this.started,
+    required this.k,
+  });
+
   final _SplashPalette palette;
   final bool started;
+  final double k;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 148,
-    height: 3.5,
+    width: 112 * k,
+    height: 3 * k,
     decoration: BoxDecoration(
       color: palette.progressTrack,
       borderRadius: BorderRadius.circular(999),
@@ -746,7 +463,7 @@ class _LaunchProgress extends StatelessWidget {
     child: started
         ? TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 1900),
+            duration: const Duration(milliseconds: 1200),
             curve: const Cubic(.25, .8, .25, 1),
             builder: (context, value, _) => FractionallySizedBox(
               alignment: Alignment.centerLeft,
@@ -769,58 +486,35 @@ class _SplashPalette {
   _SplashPalette(this.theme)
     : dark = theme == MascotTheme.dark,
       backgroundEnd = theme == MascotTheme.dark
-          ? const Color(0xff231d1a)
-          : const Color(0xfff7e8d5);
+          ? const Color(0xff221c18)
+          : const Color(0xfff6e7d3);
 
   final MascotTheme theme;
   final bool dark;
   final Color backgroundEnd;
 
   LinearGradient get background => LinearGradient(
-    begin: const Alignment(-.2, -1),
-    end: const Alignment(.2, 1),
-    stops: const [0, .54, 1],
+    begin: const Alignment(-.15, -1),
+    end: const Alignment(.15, 1),
+    stops: const [0, .58, 1],
     colors: dark
-        ? const [Color(0xff16181e), Color(0xff1c1b20), Color(0xff231d1a)]
-        : const [Color(0xfffffdf9), Color(0xfffbf3e7), Color(0xfff7e8d5)],
+        ? const [Color(0xff14161b), Color(0xff19191f), Color(0xff221c18)]
+        : const [Color(0xfffffdfb), Color(0xfffcf5ea), Color(0xfff6e7d3)],
   );
 
   RadialGradient get aura => RadialGradient(
     colors: dark
-        ? const [Color(0x33f09b46), Color(0x14d45743), Color(0x00d45743)]
-        : const [Color(0x85ffd68e), Color(0x29f4ad8a), Color(0x00f4ad8a)],
-    stops: const [0, .45, .72],
+        ? const [Color(0x2ef2a64e), Color(0x0dd45743), Color(0x00d45743)]
+        : const [Color(0x61ffd68e), Color(0x1ff8c284), Color(0x00f8c284)],
+    stops: const [0, .44, .72],
   );
 
-  Color get title => dark ? const Color(0xfffaf8f5) : const Color(0xff1b1e24);
-  Color get subText => dark ? const Color(0xffa6a39d) : const Color(0xff6a655e);
+  Color get title => dark ? const Color(0xfff5f4f0) : const Color(0xff181a1f);
+  Color get subText => dark ? const Color(0xffaeaba5) : const Color(0xff6d6257);
   Color get accent => dark ? const Color(0xfff07865) : const Color(0xffd45743);
-  Color get dot => dark ? const Color(0xff52555e) : const Color(0xffd4c6b5);
-  Color get footer => dark ? const Color(0xff767984) : const Color(0xff9a8f82);
-  Color get pillBg => dark ? const Color(0x0fffffff) : const Color(0xb8ffffff);
-  Color get pillBorder =>
-      dark ? const Color(0x1affffff) : const Color(0xbfe5cdb0);
-  Color get pillText =>
-      dark ? const Color(0xffe5ddd3) : const Color(0xff6b4f39);
-  Color get cardBg => dark ? const Color(0x0fffffff) : const Color(0xdbffffff);
-  Color get cardBorder =>
-      dark ? const Color(0x17ffffff) : const Color(0xccebd6be);
-  Color get cardText =>
-      dark ? const Color(0xffdcd7d0) : const Color(0xff3e3a35);
-  Color get cardShadow =>
-      dark ? const Color(0x47000000) : const Color(0x128a5a2b);
-  Color get buttonShadow =>
-      dark ? const Color(0x52d45743) : const Color(0x2e15171b);
+  Color get dot => dark ? const Color(0xff76716b) : const Color(0xffc9b6a0);
   Color get progressTrack =>
-      dark ? const Color(0x1affffff) : const Color(0x2ea07348);
-
-  LinearGradient get buttonGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: dark
-        ? const [Color(0xffee7460), Color(0xffd45743)]
-        : const [Color(0xff24262c), Color(0xff15171b)],
-  );
+      dark ? const Color(0x29ffffff) : const Color(0x29a07348);
 
   SystemUiOverlayStyle get overlayStyle => dark
       ? SystemUiOverlayStyle.light.copyWith(

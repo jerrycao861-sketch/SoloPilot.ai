@@ -137,7 +137,7 @@ List<RouteBase> zhuanleRoutes({
               theme: query['theme'] == 'dark'
                   ? MascotTheme.dark
                   : MascotTheme.light,
-              durationMs: int.tryParse(query['durationMs'] ?? '') ?? 2200,
+              durationMs: int.tryParse(query['durationMs'] ?? '') ?? 1600,
             ),
             'pages/about' => const AboutPage(),
             'pages/account/agreement' => AgreementPage(

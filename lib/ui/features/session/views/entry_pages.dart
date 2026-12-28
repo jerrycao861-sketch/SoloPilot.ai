@@ -17,7 +17,7 @@ class SplashPage extends StatelessWidget {
     required this.onDone,
     this.mode = SplashMode.welcome,
     this.theme = MascotTheme.light,
-    this.durationMs = 2200,
+    this.durationMs = 1600,
   });
 
   final VoidCallback onDone;

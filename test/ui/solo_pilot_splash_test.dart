@@ -4,7 +4,7 @@ import 'package:zhuanqiandazi/ui/core/solo_pilot_mascot.dart';
 import 'package:zhuanqiandazi/ui/features/session/views/splash_screen.dart';
 
 void main() {
-  testWidgets('welcome splash shows the greeting and enters on tap', (
+  testWidgets('welcome splash uses the clean four-element brand layout', (
     tester,
   ) async {
     var completed = 0;
@@ -14,10 +14,16 @@ void main() {
     expect(find.text('SoloPilot'), findsOneWidget);
     expect(find.text('有余'), findsOneWidget);
     expect(find.text('时间归自己，收入更有余'), findsOneWidget);
-    expect(find.text('PERSONAL EARNINGS AGENT'), findsNothing);
-    expect(find.text('跨渠道机会'), findsOneWidget);
-    expect(find.textContaining('个人经营助手'), findsOneWidget);
+    expect(find.byType(SoloPilotMascot), findsOneWidget);
     expect(find.text('开始赚钱'), findsOneWidget);
+
+    // 方案 A：砍掉顶部英文标、三个卖点胶囊、气泡白框和底部说明文字。
+    expect(find.text('PERSONAL EARNINGS AGENT'), findsNothing);
+    expect(find.text('跨渠道机会'), findsNothing);
+    expect(find.text('有效时薪最优'), findsNothing);
+    expect(find.text('确认才改动日程'), findsNothing);
+    expect(find.textContaining('个人经营助手'), findsNothing);
+    expect(find.text('让你的自由时间，更值钱'), findsNothing);
     expect(completed, 0);
 
     await tester.pumpAndSettle();
@@ -28,7 +34,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('launch splash finishes automatically after its duration', (
+  testWidgets('launch splash shows the brand and finishes automatically', (
     tester,
   ) async {
     var completed = 0;
@@ -41,6 +47,8 @@ void main() {
         ),
       ),
     );
+    expect(find.text('SoloPilot'), findsOneWidget);
+    expect(find.text('时间归自己，收入更有余'), findsOneWidget);
     expect(find.text('开始赚钱'), findsNothing);
     expect(find.text('跨渠道机会'), findsNothing);
     expect(completed, 0);
@@ -77,20 +85,27 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('welcome splash proportions fit 390x844', (tester) async {
+  testWidgets('welcome splash has generous whitespace at 390x844', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: SplashScreen(onComplete: () {})));
     await tester.pump(const Duration(milliseconds: 1500));
     expect(tester.takeException(), isNull);
-    final title = tester.getRect(find.text('SoloPilot'));
-    final card = tester.getRect(find.textContaining('个人经营助手'));
+
+    final mascot = tester.getRect(find.byType(SoloPilotMascot));
+    final brand = tester.getRect(find.text('SoloPilot'));
+    final slogan = tester.getRect(find.text('时间归自己，收入更有余'));
     final cta = tester.getRect(find.text('开始赚钱'));
-    final footer = tester.getRect(find.text('让你的自由时间，更值钱'));
-    expect(title.bottom, lessThan(card.top));
-    expect(card.bottom, lessThan(cta.top));
-    expect(cta.bottom, lessThan(footer.top));
+    expect(mascot.bottom, lessThanOrEqualTo(brand.top));
+    expect(brand.bottom, lessThan(slogan.top));
+    expect(slogan.bottom, lessThan(cta.top));
+    expect(cta.bottom, lessThan(844));
+    expect(mascot.top, greaterThan(844 * .15));
+    expect(cta.top, greaterThan(844 * .72));
+
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
