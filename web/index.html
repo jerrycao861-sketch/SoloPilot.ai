@@ -30,7 +30,7 @@
     screen, and it is up to the app to keep its own content out of the way,
     which is what `SafeArea` is for.
   -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -42,8 +42,36 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico"/>
 
   <title>SoloPilot--有余 · AI个人赚钱助手</title>
-  <meta name="theme-color" content="#6043D6">
+  <meta name="theme-color" content="#f6e7d3">
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #f6e7d3; }
+    #boot {
+      position: fixed; inset: 0; z-index: 2147483647;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; box-sizing: border-box;
+      background:
+        radial-gradient(120% 90% at 50% 30%, rgba(255,214,142,.42) 0%, rgba(248,194,132,.14) 42%, rgba(248,194,132,0) 72%),
+        linear-gradient(172deg, #fffdfb 0%, #fcf5ea 58%, #f6e7d3 100%);
+      color: #181a1f;
+      font-family: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: opacity .28s ease;
+    }
+    #boot.is-hiding { opacity: 0; pointer-events: none; }
+    #boot .boot-inner { display: flex; flex-direction: column; align-items: center; text-align: center; transform: translateY(-5vh); }
+    #boot .boot-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; line-height: 1.1; }
+    #boot .boot-en { font-size: 32px; letter-spacing: -.03em; }
+    #boot .boot-dot { width: 5px; height: 5px; border-radius: 50%; background: #c9b6a0; }
+    #boot .boot-cn { font-size: 29px; letter-spacing: .03em; color: #d45743; }
+    #boot .boot-slogan { margin-top: 10px; font-size: 15.5px; font-weight: 500; letter-spacing: .04em; color: #6d6257; }
+    #boot .boot-progress { margin-top: 46px; width: 112px; height: 3px; border-radius: 999px; background: rgba(160,115,72,.16); overflow: hidden; }
+    #boot .boot-progress span { display: block; width: 42%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f09b36, #d45743); animation: boot-slide 1.15s ease-in-out infinite alternate; }
+    #boot .boot-hint { margin-top: 14px; min-height: 16px; font-size: 11.5px; color: #9a8d7f; }
+    #boot .boot-hint a { color: #b24b38; text-decoration: underline; }
+    @keyframes boot-slide { from { transform: translateX(-20%); } to { transform: translateX(150%); } }
+    @media (prefers-reduced-motion: reduce) { #boot .boot-progress span { animation: none; width: 68%; } }
+  </style>
 </head>
 <body>
   <!--
@@ -54,6 +82,46 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+
+  <div id="boot" role="status" aria-live="polite">
+    <div class="boot-inner">
+      <div class="boot-brand" aria-label="SoloPilot 有余">
+        <span class="boot-en">SoloPilot</span>
+        <span class="boot-dot" aria-hidden="true"></span>
+        <span class="boot-cn">有余</span>
+      </div>
+      <div class="boot-slogan">时间归自己，收入更有余</div>
+      <div class="boot-progress" aria-hidden="true"><span></span></div>
+      <div class="boot-hint" id="boot-hint">正在加载…</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var boot = document.getElementById('boot');
+      if (!boot) return;
+      var hint = document.getElementById('boot-hint');
+      var done = false;
+      function hideBoot() {
+        if (done) return;
+        done = true;
+        requestAnimationFrame(function () {
+          boot.classList.add('is-hiding');
+          setTimeout(function () {
+            if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
+          }, 320);
+        });
+      }
+      window.addEventListener('flutter-first-frame', hideBoot, { once: true });
+      setTimeout(function () {
+        if (!done && hint) hint.textContent = '网络较慢，仍在加载…';
+      }, 12000);
+      setTimeout(function () {
+        if (!done && hint) {
+          hint.innerHTML = '加载较慢 · <a href="">点此刷新重试</a>';
+        }
+      }, 28000);
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
