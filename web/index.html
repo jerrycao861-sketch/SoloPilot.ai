@@ -44,6 +44,7 @@
   <title>SoloPilot--有余 · AI个人赚钱助手</title>
   <meta name="theme-color" content="#f6e7d3">
   <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="fonts/NotoSansCJKsc-Regular.subset.otf" as="fetch" crossorigin="anonymous">
 
   <style>
     html, body { margin: 0; min-height: 100%; background: #f6e7d3; }
@@ -112,6 +113,14 @@
         });
       }
       window.addEventListener('flutter-first-frame', hideBoot, { once: true });
+      function showBootError() {
+        if (done || !hint) return;
+        hint.innerHTML = '加载失败 · <a href="">点此重试</a>';
+      }
+      window.addEventListener('error', function (event) {
+        if (event.target === window) showBootError();
+      });
+      window.addEventListener('unhandledrejection', showBootError);
       setTimeout(function () {
         if (!done && hint) hint.textContent = '网络较慢，仍在加载…';
       }, 12000);
