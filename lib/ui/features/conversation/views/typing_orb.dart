@@ -3,13 +3,16 @@ import 'dart:math';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'cards/card_style.dart';
-
 /// 处理中气泡左边的小球（AssistantTyping.vue）：不规则起伏、转动的立体球，
 /// 思考时是经线，执行时是点阵。切换时接着转，不从头开始。
 class TypingOrb extends StatefulWidget {
-  const TypingOrb({super.key, required this.executing});
+  const TypingOrb({
+    super.key,
+    required this.executing,
+    this.color = const Color(0xff181a1f),
+  });
   final bool executing;
+  final Color color;
 
   @override
   State<TypingOrb> createState() => _TypingOrbState();
@@ -39,7 +42,11 @@ class _TypingOrbState extends State<TypingOrb>
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
       size: const Size.square(28),
-      painter: _OrbPainter(_time, executing: widget.executing),
+      painter: _OrbPainter(
+        _time,
+        executing: widget.executing,
+        color: widget.color,
+      ),
     ),
   );
 }
@@ -75,14 +82,15 @@ final List<(_Point, double)> _dots = [
 ];
 
 class _OrbPainter extends CustomPainter {
-  _OrbPainter(this.time, {required this.executing}) : super(repaint: time);
+  _OrbPainter(this.time, {required this.executing, required this.color})
+    : super(repaint: time);
 
   /// 出现以来的毫秒数。
   final ValueNotifier<double> time;
   final bool executing;
+  final Color color;
 
-  static Color _ink(double alpha) =>
-      Pa.primary.withValues(alpha: alpha.clamp(.05, 1));
+  Color _ink(double alpha) => color.withValues(alpha: alpha.clamp(.05, 1));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -149,5 +157,5 @@ class _OrbPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OrbPainter old) =>
-      old.time != time || old.executing != executing;
+      old.time != time || old.executing != executing || old.color != color;
 }

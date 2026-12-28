@@ -28,6 +28,7 @@ import 'cards/pa_catalog.dart';
 import 'cards/zhuanle/zhuanle_catalog.dart';
 import '../../../core/pa_icon.dart';
 import '../../../core/red_dots.dart';
+import 'conversation_style.dart';
 import 'typing_orb.dart';
 import 'workbench_panel.dart';
 
@@ -445,6 +446,7 @@ class _ConversationPageState extends State<ConversationPage> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: vm,
     builder: (context, _) {
+      final style = ConversationStyle.of(context);
       if (vm.loadError case final error?) {
         return Center(
           child: Column(
@@ -466,7 +468,7 @@ class _ConversationPageState extends State<ConversationPage> {
       final notice = _visibleNotice;
       if (_covering == 0) _revealed = false;
       return ColoredBox(
-        color: Pa.page,
+        color: style.canvas,
         child: CardScope(
           busy: vm.busy,
           search: vm.places,
@@ -528,6 +530,48 @@ class _ConversationPageState extends State<ConversationPage> {
                                 child: _AssistantTyping(label: vm.typingLabel),
                               ),
                             ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // v2.1 渐隐遮罩：与画布同色，避免顶部玻璃头像和底部语音条
+              // 与滚动内容之间出现灰边接缝。
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: top + rpx(188) + rpx(12),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          style.canvas,
+                          style.canvas.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: _dock - 1,
+                height: rpx(28),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          style.canvas.withValues(alpha: 0),
+                          style.canvas,
                         ],
                       ),
                     ),
@@ -606,7 +650,7 @@ class _ConversationPageState extends State<ConversationPage> {
                 right: 0,
                 bottom: 0,
                 child: ColoredBox(
-                  color: Pa.page,
+                  color: style.canvas,
                   child: Column(
                     key: _dockKey,
                     mainAxisSize: MainAxisSize.min,
@@ -814,22 +858,19 @@ class _ConversationPageState extends State<ConversationPage> {
 
   double get _composerHeight => rpx(104);
 
+  ConversationStyle get _style => ConversationStyle.of(context);
+
   Widget _composer() => SizedBox(
     height: _composerHeight,
     child: Glass(
-      color: const Color(0xdbffffff),
+      color: _style.composerTint,
       radius: rpx(52),
-      border: Border.all(color: const Color(0xb3ffffff), width: rpx(1)),
+      border: Border.all(color: _style.chromeBorder, width: rpx(1)),
       shadows: [
         BoxShadow(
-          color: const Color(0x1f141414),
-          offset: Offset(0, rpx(16)),
-          blurRadius: rpx(48),
-        ),
-        BoxShadow(
-          color: const Color(0x0f141414),
-          offset: Offset(0, rpx(2)),
-          blurRadius: rpx(8),
+          color: _style.chromeShadow,
+          offset: Offset(0, rpx(6)),
+          blurRadius: rpx(22),
         ),
       ],
       child: Padding(
@@ -846,14 +887,14 @@ class _ConversationPageState extends State<ConversationPage> {
                 maxLength: 500,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _send(),
-                style: TextStyle(fontSize: rpx(28), color: Pa.text),
+                style: TextStyle(fontSize: rpx(28), color: _style.ink),
                 decoration: InputDecoration(
                   hintText: _listening
                       ? '正在聆听，请说话…'
                       : vm.placeholder ?? '在这里输入你想跟 有余 说的话',
                   hintStyle: TextStyle(
                     fontSize: rpx(28),
-                    color: const Color(0xffbfbfbf),
+                    color: _style.placeholder,
                   ),
                   // 提示只占一行，放不下就截断（旧版 App 的 input placeholder）。
                   hintMaxLines: 1,
@@ -868,6 +909,7 @@ class _ConversationPageState extends State<ConversationPage> {
               tooltip: _listening ? '结束语音输入' : '语音输入',
               icon: _listening ? Icons.stop_circle_outlined : Icons.mic_none,
               onPressed: vm.busy ? null : _voice,
+              color: _style.secondary,
             ),
             SizedBox(width: rpx(8)),
             ValueListenableBuilder(
@@ -880,16 +922,20 @@ class _ConversationPageState extends State<ConversationPage> {
                         _focus.unfocus();
                         setState(() => _menu = !_menu);
                       },
-                      background: _menu ? Pa.ink : null,
-                      color: _menu ? Colors.white : Pa.secondary,
+                      background: _menu ? _style.ink : null,
+                      color: _menu ? _style.canvas : _style.secondary,
                     )
                   : _round(
                       tooltip: '发送',
                       icon: Icons.arrow_upward,
                       size: rpx(134),
                       onPressed: vm.busy ? null : _send,
-                      background: vm.busy ? Pa.primary3 : Pa.primary,
-                      color: Colors.white,
+                      background: vm.busy
+                          ? _style.sendDisabledBackground
+                          : _style.sendBackground,
+                      color: vm.busy
+                          ? _style.sendDisabledForeground
+                          : _style.onSend,
                     ),
             ),
           ],
@@ -921,9 +967,21 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final shown = 1 - collapse;
+    final style = ConversationStyle.of(context);
     return SizedBox(
       height: top + rpx(188 - 100 * collapse),
-      child: Glass.header(
+      child: Glass(
+        color: style.headerTint,
+        radius: 0,
+        blur: 24,
+        border: Border(bottom: BorderSide(color: style.hairline, width: .6)),
+        shadows: [
+          BoxShadow(
+            color: style.chromeShadow,
+            offset: const Offset(0, 6),
+            blurRadius: 22,
+          ),
+        ],
         child: Padding(
           padding: EdgeInsets.only(top: top),
           child: Column(
@@ -940,10 +998,25 @@ class _Header extends StatelessWidget {
                     child: Transform.scale(
                       scale: shown,
                       alignment: Alignment.topCenter,
-                      child: SoloPilotMascot(
-                        variant: MascotVariant.icon,
-                        mood: mood,
-                        size: rpx(84),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(
+                            rpx(84) * 28 / 120,
+                          ),
+                          border: Border.all(color: style.hairline, width: 1),
+                          boxShadow: [
+                            BoxShadow(
+                              color: style.chromeShadow,
+                              offset: const Offset(0, 4),
+                              blurRadius: 12,
+                            ),
+                          ],
+                        ),
+                        child: SoloPilotMascot(
+                          variant: MascotVariant.icon,
+                          mood: mood,
+                          size: rpx(84),
+                        ),
                       ),
                     ),
                   ),
@@ -952,7 +1025,7 @@ class _Header extends StatelessWidget {
               Text(
                 '有余',
                 style: TextStyle(
-                  color: Pa.text,
+                  color: style.ink,
                   fontSize: rpx(26),
                   height: 1.4,
                   fontWeight: FontWeight.w600,
@@ -1186,29 +1259,29 @@ class _AssistantBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = TextStyle(fontSize: rpx(26), height: 1.6, color: Pa.text);
+    final style = ConversationStyle.of(context);
+    final base = TextStyle(fontSize: rpx(26), height: 1.6, color: style.ink);
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        padding: EdgeInsets.all(rpx(26)),
-        decoration: _assistantDecoration,
-        child: summary
-            ? Text.rich(
-                TextSpan(
-                  style: base,
-                  children: [
-                    for (final part in _split(text))
-                      TextSpan(
-                        text: part,
-                        style: part.startsWith('¥')
-                            ? TextStyle(color: Pa.primary, fontSize: rpx(32))
-                            : null,
-                      ),
-                  ],
-                ),
-              )
-            : Text(text, style: base),
-      ),
+      child: summary
+          ? Text.rich(
+              TextSpan(
+                style: base,
+                children: [
+                  for (final part in _split(text))
+                    TextSpan(
+                      text: part,
+                      style: part.startsWith('¥')
+                          ? TextStyle(
+                              color: style.accentCoral,
+                              fontSize: rpx(32),
+                            )
+                          : null,
+                    ),
+                ],
+              ),
+            )
+          : Text(text, style: base),
     );
   }
 
@@ -1225,49 +1298,38 @@ class _AssistantBubble extends StatelessWidget {
   }
 }
 
-final _assistantDecoration = BoxDecoration(
-  color: Colors.white,
-  border: Border.fromBorderSide(BorderSide(color: Color(0x1a787297))),
-  borderRadius: BorderRadius.only(
-    topLeft: Radius.circular(rpx(12)),
-    topRight: Radius.circular(rpx(38)),
-    bottomLeft: Radius.circular(rpx(38)),
-    bottomRight: Radius.circular(rpx(38)),
-  ),
-  boxShadow: [
-    BoxShadow(color: Color(0x062a2442), offset: Offset(0, 3), blurRadius: 14),
-  ],
-);
-
 class _UserBubble extends StatelessWidget {
   const _UserBubble(this.text);
   final String text;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerRight,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * .82,
-      ),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: rpx(26), vertical: rpx(18)),
-        decoration: BoxDecoration(
-          color: Pa.primary2,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(rpx(38)),
-            topRight: Radius.circular(rpx(38)),
-            bottomLeft: Radius.circular(rpx(38)),
-            bottomRight: Radius.circular(rpx(12)),
+  Widget build(BuildContext context) {
+    final style = ConversationStyle.of(context);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .82,
+        ),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: rpx(26), vertical: rpx(18)),
+          decoration: BoxDecoration(
+            color: style.userBubble,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(rpx(38)),
+              topRight: Radius.circular(rpx(38)),
+              bottomLeft: Radius.circular(rpx(38)),
+              bottomRight: Radius.circular(rpx(12)),
+            ),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(fontSize: rpx(26), height: 1.6, color: style.ink),
           ),
         ),
-        child: Text(
-          text,
-          style: TextStyle(fontSize: rpx(26), height: 1.6, color: Pa.primary8),
-        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// 通知共用一行。系统消息到达后，左侧已有入口先收合，再从右侧切入。
@@ -1533,6 +1595,7 @@ class _ResumeEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = this.item;
     final notice = label != null && !system;
+    final style = ConversationStyle.of(context);
     final meta = item == null
         ? '$count 单'
         : '${item.schedule == null ? '' : '· ${item.schedule} '}· ${item.status}';
@@ -1559,19 +1622,20 @@ class _ResumeEntry extends StatelessWidget {
               bottom: 0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Pa.card,
+                  color: style.chrome,
                   borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: style.chromeBorder, width: 1),
                   boxShadow: [
-                    const BoxShadow(
-                      color: Color(0x1f1e1537),
-                      blurRadius: 14,
-                      offset: Offset(0, 3),
+                    BoxShadow(
+                      color: style.chromeShadow,
+                      blurRadius: 22,
+                      offset: const Offset(0, 6),
                     ),
                     if (glow)
-                      const BoxShadow(
-                        color: Color(0x596043d6),
-                        blurRadius: 18,
-                        spreadRadius: 1,
+                      BoxShadow(
+                        color: style.chromeShadow,
+                        blurRadius: 28,
+                        offset: const Offset(0, 8),
                       ),
                   ],
                 ),
@@ -1586,7 +1650,7 @@ class _ResumeEntry extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: notice ? const Color(0xfffff3d6) : Pa.primary1,
+                      color: notice ? style.goldTint : style.subtle,
                       shape: BoxShape.circle,
                     ),
                     child: PaIcon(
@@ -1596,7 +1660,7 @@ class _ResumeEntry extends StatelessWidget {
                           ? Icons.lightbulb_outline
                           : Icons.assignment_outlined,
                       size: 15,
-                      color: notice ? const Color(0xffb57a00) : Pa.primary,
+                      color: notice ? style.goldInk : style.ink,
                     ),
                   ),
                   if (!compact) ...[
@@ -1610,10 +1674,10 @@ class _ResumeEntry extends StatelessWidget {
                               label ?? item?.title ?? '履约中的任务',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Pa.text,
+                                color: style.ink,
                               ),
                             ),
                           ),
@@ -1621,9 +1685,9 @@ class _ResumeEntry extends StatelessWidget {
                             const SizedBox(width: 8),
                             Text(
                               meta,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: Pa.text,
+                                color: style.secondary,
                               ),
                             ),
                           ],
@@ -1635,15 +1699,15 @@ class _ResumeEntry extends StatelessWidget {
                         width: 6,
                         height: 6,
                         margin: const EdgeInsets.only(right: 8),
-                        decoration: const BoxDecoration(
-                          color: Pa.primary,
+                        decoration: BoxDecoration(
+                          color: style.accentCoral,
                           shape: BoxShape.circle,
                         ),
                       ),
-                    const PaIcon(
+                    PaIcon(
                       Icons.keyboard_arrow_down,
                       size: 18,
-                      color: Pa.primary,
+                      color: style.secondary,
                     ),
                   ],
                 ],
@@ -1667,23 +1731,24 @@ class _AssistantTyping extends StatelessWidget {
     final label = this.label;
     final executing = label != null && label != '处理中';
     final text = executing ? label : '思考分析中...';
+    final style = ConversationStyle.of(context);
     return Semantics(
       label: text,
       liveRegion: true,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: rpx(26), vertical: rpx(18)),
-        decoration: _assistantDecoration,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TypingOrb(executing: executing),
-            SizedBox(width: rpx(14)),
-            Text(
-              text,
-              style: TextStyle(fontSize: rpx(24), height: 1.5, color: Pa.muted),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TypingOrb(executing: executing, color: style.typingOrb),
+          SizedBox(width: rpx(14)),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: rpx(24),
+              height: 1.6,
+              color: style.secondary,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

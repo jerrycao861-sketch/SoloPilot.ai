@@ -20,6 +20,14 @@
 
 ![SoloPilot 有余 PC 产品官网](docs/screenshots/landing-desktop.png)
 
+### 对话流色系 v2.1
+
+主对话流改为纯白画廊画布（深色 `#141519`）、AI 回复无气泡直出、用户气泡无色相浅暖灰 `#F4F2EE`（深色 `#252831`）；顶部领航员头像/胶囊与底部语音条使用 1px 暖灰细边 + 柔和浮影。深色可跟随系统，也可用 `?theme=dark` 查看（`?theme=light` 强制浅色）。按补充要求，本轮 A2UI 决策卡/快捷建议卡保持原样。
+
+| 浅色主对话流 | 深色主对话流 |
+| --- | --- |
+| <img src="docs/screenshots/conversation-v21-light.png" width="300" alt="v2.1 浅色主对话流"> | <img src="docs/screenshots/conversation-v21-dark.png" width="300" alt="v2.1 深色主对话流"> |
+
 手机端首次进入后仍是方案 A 极致留白品牌开屏：只保留 mascot、`SoloPilot · 有余`、Slogan「时间归自己，收入更有余」与 **开启有余** 按钮，点击后进入登录页；自动闪屏只显示品牌与进度条，默认 1.6 秒。
 
 ---

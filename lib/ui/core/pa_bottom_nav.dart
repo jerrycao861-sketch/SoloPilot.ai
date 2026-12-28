@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../features/conversation/views/cards/card_style.dart';
+import '../features/conversation/views/conversation_style.dart';
+import '../features/conversation/views/cards/card_style.dart' show YuanIcon;
 import 'pa_icon.dart';
 import 'red_dots.dart';
 import 'rpx.dart';
@@ -32,11 +33,12 @@ class PaBottomNav extends StatelessWidget {
 
   Widget _bar(BuildContext context) {
     final dots = this.dots;
+    final style = ConversationStyle.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Pa.card,
+        color: style.canvas,
         border: Border(
-          top: BorderSide(color: const Color(0x14000000), width: rpx(1)),
+          top: BorderSide(color: style.hairline, width: rpx(1)),
         ),
       ),
       child: SafeArea(
@@ -50,6 +52,7 @@ class PaBottomNav extends StatelessWidget {
                   child: _item(
                     i,
                     active: i == index,
+                    style: style,
                     dot: switch (i) {
                       2 => dots?.lit(RedDot.orders) ?? false,
                       3 => dots?.lit(RedDot.wallet) ?? false,
@@ -72,8 +75,13 @@ class PaBottomNav extends StatelessWidget {
     _ => null,
   };
 
-  Widget _item(int i, {required bool active, required bool dot}) {
-    final color = active ? Pa.text : Pa.muted;
+  Widget _item(
+    int i, {
+    required bool active,
+    required bool dot,
+    required ConversationStyle style,
+  }) {
+    final color = active ? style.ink : style.muted;
     final icon = _icon(i, active);
     return Semantics(
       container: true,
