@@ -4,6 +4,8 @@
 Sans CJK font. It keeps the upstream SIL Open Font License 1.1; the full license
 and copyright notice are in `LICENSE`. The filename is kept stable so an open
 page with the previous build can still fetch the same URL after a deployment.
+`NotoSansCJKsc-Regular.subset.otf` is an identical compatibility copy for pages
+that briefly received the subset URL during the rollout.
 
 The complete upstream font is 16,437,364 bytes. Loading it before the first frame
 was slow and made startup fail whenever the download did not finish on mobile
