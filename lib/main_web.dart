@@ -19,7 +19,7 @@ Future<String> _prepareBrowser() async {
   if (_systemFont ?? false) return 'system-ui';
   const family = 'PA Noto Sans CJK';
   final bytes = await http.readBytes(
-    Uri.base.resolve('fonts/NotoSansCJKsc-Regular.subset.otf'),
+    Uri.base.resolve('fonts/NotoSansCJKsc-Regular.otf'),
   );
   await (FontLoader(
     family,
