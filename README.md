@@ -14,7 +14,13 @@
 >
 > 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
 
-首次打开会进入方案 A 极致留白品牌开屏：只保留 mascot、`SoloPilot · 有余`、Slogan「时间归自己，收入更有余」与 **开启有余** 按钮，点击后进入登录页；自动闪屏只显示品牌与进度条，默认 1.6 秒。
+根地址是一站式双端入口：**桌面端**展示 PC 产品官网（含右侧同源 iPhone 在线体验台），**手机端**（宽度 < 768px 或 Mobile UA）自动进入 `./app/` 的原有移动 H5 完整功能。官网真机框通过 `./app/?embed=1&guest=1#/pages/splash/splash` 免登录进入体验账号，并支持三个推荐剧本一键复制 + `postMessage` 自动发送。
+
+强制入口：`?view=landing` 强制看 PC 官网（手机也生效）；`?embed=1` 强制看移动 App；`?embed=1&guest=1` 免登体验；直接访问 `./app/` 仍可使用原有开屏、登录页和全部移动功能。
+
+![SoloPilot 有余 PC 产品官网](docs/screenshots/landing-desktop.png)
+
+手机端首次进入后仍是方案 A 极致留白品牌开屏：只保留 mascot、`SoloPilot · 有余`、Slogan「时间归自己，收入更有余」与 **开启有余** 按钮，点击后进入登录页；自动闪屏只显示品牌与进度条，默认 1.6 秒。
 
 ---
 
@@ -120,9 +126,12 @@ lib/
   services/             网关、语音等基础服务
   ui/features/          会话、登录、履约、业务页面与卡片渲染
   routing/              页面清单与路由
+landing/                PC 产品官网（纯静态 HTML/CSS/JS + 动态二维码 + 同源真机 iframe）
+  assets/               领航员品牌图、随包二维码库
+  sw.js                 旧根路径 PWA 的退场开关（避免旧缓存拦截官网）
 server/                 本地代理、Cloudflare Worker、系统提示词
 test/                   数据与交互测试
-tool/                   PWA 生成脚本
+tool/                   PWA 生成、站点组装脚本
 web/                    H5 外壳、PWA 资源、静态素材
 docs/                   品牌图与 README 截图
 .env.example            本地代理配置示例（真实 key 只放 .env，不提交）
@@ -137,15 +146,22 @@ flutter pub get
 flutter analyze --no-pub
 flutter test --no-pub
 
-# 构建 H5
-flutter build web --target lib/main_web.dart --no-web-resources-cdn
+# 构建移动 H5（放在 GitHub Pages 子路径 /SoloPilot.ai/app/ 下）
+flutter build web --target lib/main_web.dart --no-web-resources-cdn \
+  --base-href "/SoloPilot.ai/app/" \
+  --dart-define=LLM_PROXY_URL=https://zhuanqiandazi-llm.jerrycao861.workers.dev/api/llm/chat
 node tool/generate_pwa.mjs
+
+# 组装站点：build/site = landing/（PC 官网）+ build/site/app/（原移动 H5）
+node tool/assemble_site.mjs
+
+# 本地按 GitHub Pages 真实子路径预览：
+# 建一个临时目录，把 build/site 软链为 SoloPilot.ai/ 后静态托管即可
+# （不要用 127.0.0.1:8781/ 根路径访问，否则 /SoloPilot.ai/app/ 的 base 会 404）
 
 # 本地 LLM 代理：.env 已被 .gitignore 忽略
 cp .env.example .env
 # 在 .env 里填 DEEPSEEK_API_KEY；可选 DEEPSEEK_MODEL=deepseek-flash / deepseek-v4-pro
-
-# 同一个进程提供 H5 和 /api/llm/chat
 node server/llm-proxy.mjs
 ```
 

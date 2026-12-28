@@ -45,7 +45,7 @@ void main() {
     expect(find.text('SoloPilot'), findsOneWidget);
     expect(find.text('·'), findsOneWidget);
     expect(find.text('有余'), findsOneWidget);
-    expect(find.text('你的独立个人经营 Agent'), findsOneWidget);
+    expect(find.text('时间归自己，收入更有余'), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('SoloPilot')).style!.color,
       const Color(0xff181b20),

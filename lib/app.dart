@@ -8,6 +8,7 @@ import 'data/repositories/biz_repository.dart';
 import 'routing/panel_transitions.dart';
 import 'routing/zhuanle_routes.dart';
 import 'data/services/photo_pick.dart';
+import 'data/services/prompt_inbox.dart';
 import 'ui/core/pa_bottom_nav.dart';
 import 'ui/core/red_dots.dart';
 import 'ui/core/page_kit.dart' show ask, toast;
@@ -34,6 +35,7 @@ class PaApp extends StatefulWidget {
 
 class _PaAppState extends State<PaApp> {
   final _services = AppServices();
+  var _guestMode = false;
   late final Future<void> _startup;
   var _ready = false;
   late final GoRouter _router = GoRouter(
@@ -51,6 +53,10 @@ class _PaAppState extends State<PaApp> {
       if (!_ready) return null;
       final path = state.uri.path;
       final signedIn = widget.model.username != null;
+      // ?guest=1：免短信验证码载入体验账号，直接落到对话页。
+      if (_guestMode && signedIn && (path == splashPath || path == loginPath)) {
+        return homePath;
+      }
       final public = zhuanlePages.any((p) => p.public && p.location == path);
       if (!signedIn && !public) return loginPath;
       if (signedIn && path == loginPath) return homePath;
@@ -61,14 +67,25 @@ class _PaAppState extends State<PaApp> {
   @override
   void initState() {
     super.initState();
+    _guestMode = Uri.base.queryParameters['guest'] == '1';
     GoRouter.optionURLReflectsImperativeAPIs = true;
     widget.model.addListener(_syncBusinessSession);
     _syncBusinessSession();
-    _startup = widget.model.initialize().whenComplete(() {
-      if (!mounted) return;
-      setState(() => _ready = true);
-      _router.refresh();
-    });
+    _startup = widget.model
+        .initialize()
+        .then((_) async {
+          // The PC landing iframe / mobile QR link uses ?guest=1 for a
+          // zero-friction preview. The normal mobile root (no guest) still
+          // starts at the welcome splash and login page as before.
+          if (_guestMode && widget.model.session == null) {
+            await widget.model.loginByMockDevice(agreed: true);
+          }
+        })
+        .whenComplete(() {
+          if (!mounted) return;
+          setState(() => _ready = true);
+          _router.refresh();
+        });
   }
 
   Future<void> _logout() async {
@@ -211,6 +228,7 @@ class _Conversation extends StatefulWidget {
 
 class _ConversationState extends State<_Conversation> {
   ConversationViewModel? _vm;
+  final List<PromptRequest> _promptQueue = [];
   BizRepository? get _biz => widget.services.biz;
 
   /// 0 AI 助理、1 日程、2 任务、3 钱包、4 我的。
@@ -276,7 +294,28 @@ class _ConversationState extends State<_Conversation> {
   @override
   void initState() {
     super.initState();
+    promptInbox.addListener(_onPromptInbox);
+    _onPromptInbox();
     _start();
+  }
+
+  /// A recommended test prompt from the PC landing page. Prompts can arrive
+  /// while guest login / the initial conversation is still loading, so queue
+  /// them and send only when the conversation is ready and idle.
+  void _onPromptInbox() {
+    final request = promptInbox.value;
+    if (request == null) return;
+    promptInbox.value = null;
+    _promptQueue.add(request);
+    _drainPrompt();
+  }
+
+  void _drainPrompt() {
+    final vm = _vm;
+    if (vm == null || vm.loading || vm.busy || vm.threadId == null) return;
+    if (_promptQueue.isEmpty) return;
+    final request = _promptQueue.removeAt(0);
+    unawaited(vm.send(request.text, source: InputSource.keyboard));
   }
 
   Future<void> _start() async {
@@ -305,6 +344,7 @@ class _ConversationState extends State<_Conversation> {
   void _syncDots() {
     final vm = _vm;
     if (vm == null || vm.loading) return;
+    _drainPrompt();
     final cards = <RedDot, String>{};
     for (final entry in vm.entries) {
       final id = entry.surfaceId;
@@ -494,6 +534,8 @@ class _ConversationState extends State<_Conversation> {
 
   @override
   void dispose() {
+    promptInbox.removeListener(_onPromptInbox);
+    _promptQueue.clear();
     widget.services.onWrote = null;
     widget.services.cardRect = null;
     _vm?.dispose();

@@ -273,7 +273,7 @@ class _SoloPilotMascotState extends State<SoloPilotMascot>
               ),
               const SizedBox(height: 2),
               Text(
-                '你的独立个人经营 Agent',
+                '时间归自己，收入更有余',
                 style: TextStyle(
                   fontSize: subtitleSize,
                   height: 1.3,

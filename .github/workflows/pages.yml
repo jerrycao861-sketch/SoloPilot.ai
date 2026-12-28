@@ -1,4 +1,4 @@
-name: Deploy H5 to GitHub Pages
+name: Deploy SoloPilot site to GitHub Pages
 
 on:
   push:
@@ -30,15 +30,17 @@ jobs:
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
 
-      # 项目页部署在 /<repo>/ 下；用户名站点请把 base-href 改成 /。
+      # 根路径是 PC 官网；原移动 App 整体放到 /app/，使用 GitHub Pages
+      # 子路径 base href（/<repo>/app/），避免根绝对路径 / 导致资源 404。
       # 自由问答代理地址来自仓库变量 LLM_PROXY_URL；没配置时固定场景仍可运行。
-      - run: flutter build web --target lib/main_web.dart --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define=LLM_PROXY_URL=${{ vars.LLM_PROXY_URL }}
+      - run: flutter build web --target lib/main_web.dart --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/app/" --dart-define=LLM_PROXY_URL=${{ vars.LLM_PROXY_URL }}
       - run: node tool/generate_pwa.mjs
+      - run: node tool/assemble_site.mjs
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: build/site
 
   deploy:
     needs: build
