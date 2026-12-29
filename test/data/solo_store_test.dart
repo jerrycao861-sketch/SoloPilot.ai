@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zhuanqiandazi/data/solo_store.dart';
+import 'package:zhuanqiandazi/domain/models/availability.dart';
 import 'package:zhuanqiandazi/data/solo_store_storage.dart';
 
 SoloStore fresh() {
@@ -249,11 +250,76 @@ void main() {
     );
     expect(s.onboarded, isTrue);
     expect(s.delegatedHours, 12);
-    expect(s.chat.last.text, contains('每周可接 12 小时'));
+    expect(s.chat.last.text, contains('「好，心里有数了。接下来只帮你盯'));
+    expect(s.chat.last.text, contains('低于 ¥200/h'));
+    expect(s.chat.last.text, contains('这 12 小时慢慢挑着来'));
+    expect(s.chat.last.text, contains('电商详情页设计'));
     expect(s.llmContext['weeklyCapacity']['delegatedHours'], 12);
     expect(s.llmContext['ledger']['monthlyReceived'], 4150);
     expect(s.llmContext['pendingArrears'][0]['amount'], 1800);
   });
+
+  test('free time grid round-trips into Store and live hours', () {
+    final s = fresh();
+    final grid = weeklyAvailabilityFromSlots(s.weeklySlots);
+    expect(grid.weeklyHours, 12);
+    expect(grid.weekdays, [1, 3, 5, 6]);
+
+    // Add Monday 18:00–20:00 on the same free grid, then write it back.
+    final edited = Availability({
+      ...grid.halves,
+      0: {36, 37, 38, 39},
+    });
+    expect(availabilityHasShortRuns(edited), isFalse);
+    expect(edited.weeklyHours, 14);
+    final slots = slotsFromAvailability(edited);
+    expect(s.updateWeeklySlots(slots), isTrue);
+    expect(s.delegatedHours, 14);
+    expect(s.unassignedHours, 9);
+    expect(weeklyAvailabilityFromSlots(s.weeklySlots).weeklyHours, 14);
+    expect(weeklyAvailabilityFromSlots(s.weeklySlots).weekdays, [
+      0,
+      1,
+      3,
+      5,
+      6,
+    ]);
+
+    // Same 2h minimum as the original selector.
+    expect(
+      availabilityHasShortRuns(
+        Availability({
+          0: {36, 37},
+        }),
+      ),
+      isTrue,
+    );
+  });
+
+  test(
+    'custom skill, custom rate and natural handoff reach Store + context',
+    () {
+      final s = fresh();
+      s.updateWeeklySlots([
+        WeeklySlot(weekday: DateTime.monday, start: '18:00', end: '20:00'),
+        WeeklySlot(weekday: DateTime.saturday, start: '14:00', end: '18:30'),
+        WeeklySlot(weekday: DateTime.sunday, start: '09:30', end: '12:00'),
+      ]);
+      s.completeOnboarding(
+        selectedSkills: ['小红书封面设计', '电商详情页设计'],
+        slots: s.weeklySlots,
+        minRate: 320,
+        reds: ['无定金'],
+      );
+      expect(s.skills, ['小红书封面设计', '电商详情页设计']);
+      expect(s.minHourlyRate, 320);
+      expect(s.onboarded, isTrue);
+      expect(s.chat.last.text, contains('小红书封面设计'));
+      expect(s.chat.last.text, contains('低于 ¥320/h'));
+      expect(s.chat.last.text, contains('这 9 小时慢慢挑着来'));
+      expect(s.llmContext['baseline']['minHourlyRate'], 320);
+    },
+  );
 
   test(
     'persistence round-trips tasks/cards/onboarding and reset restores seed',

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../domain/models/availability.dart';
 import 'solo_llm.dart';
 import 'solo_store_storage.dart';
 
@@ -556,10 +557,10 @@ class SoloStore extends ChangeNotifier {
     redLines = [...reds];
     onboarded = true;
     final total = slots.fold<double>(0, (sum, s) => sum + s.hours);
+    final look = skills.isEmpty ? '你的技能' : skills.join('、');
     _addAssistant(
-      '档案记好了：${skills.join(' / ')}；每周可接 ${_fmtHours(total)} 小时'
-      '（${sortedWeeklySlots.map((s) => s.label).join('、')}）；底线 $minRateText；'
-      '拒接红线：${redLines.join('、')}。接下来每一单我都按这套规则判断。',
+      '「好，心里有数了。接下来只帮你盯$look，低于 $minRateText 或不靠谱的我先替你挡掉，'
+      '这 ${_fmtHours(total)} 小时慢慢挑着来。我先去帮你看一圈，有合适的马上叫你。」',
     );
     _persist();
     notifyListeners();
@@ -1399,6 +1400,41 @@ class SoloStore extends ChangeNotifier {
         {'title': r.title, 'at': _iso(r.at), 'done': r.done},
     ],
   };
+}
+
+/// Bridge the original free time grid ([Availability], Monday=0 half-hour
+/// sets) and the Store's canonical recurring [WeeklySlot] list (Monday=1).
+Availability weeklyAvailabilityFromSlots(List<WeeklySlot> slots) =>
+    Availability.fromJson({
+      'weekly': [
+        for (final s in slots)
+          {'weekday': s.weekday, 'start': s.start, 'end': s.end},
+      ],
+    });
+
+List<WeeklySlot> slotsFromAvailability(Availability availability) {
+  final json = availability.toJson();
+  final weekly = (json['weekly'] as List? ?? const [])
+      .whereType<Map<Object?, Object?>>()
+      .toList();
+  return [
+    for (final item in weekly)
+      WeeklySlot(
+        weekday: (item['weekday'] as num).toInt(),
+        start: '${item['start']}',
+        end: '${item['end']}',
+      ),
+  ]..sort((a, b) => a.weekday.compareTo(b.weekday));
+}
+
+/// The original selector requires every contiguous run to be at least 2h.
+bool availabilityHasShortRuns(Availability availability) {
+  for (final day in availability.weekdays) {
+    for (final run in halfRuns(availability.halves[day]!)) {
+      if (run.$2 - run.$1 < 4) return true;
+    }
+  }
+  return false;
 }
 
 /// The app-wide singleton. Constructed at import time; on web it restores

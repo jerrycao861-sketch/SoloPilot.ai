@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/availability.dart'
+    hide availabilityFromSlots, hourText;
 import '../../core/rpx.dart';
 import '../../../data/solo_store.dart';
 import 'solo_ui.dart';
+import 'weekly_time_sheet.dart';
 
 const _defaultSkills = ['电商详情页设计', '品牌 Logo / VI', '独立站 UI'];
 const _defaultReds = ['无定金', '无限改稿', '撞期急单'];
@@ -35,31 +39,44 @@ class OnboardingCard extends StatefulWidget {
 class _OnboardingCardState extends State<OnboardingCard> {
   int _step = 0;
   bool _busy = false;
-  late List<WeeklySlot> _slots;
-  late Set<int> _picked;
+  int _timeRevision = 0;
+  bool _presetFilled = false;
+  bool _customRate = false;
+  late Availability _availability;
   late Set<String> _skills;
+  late List<String> _customSkills;
   late Set<String> _reds;
   late double _rate;
+  final _skillCtrl = TextEditingController();
+  final _rateCtrl = TextEditingController();
 
   SoloStore get store => widget.store;
+  List<String> get _allSkills => [..._defaultSkills, ..._customSkills];
+  double get _total => _availability.weeklyHours;
+  bool get _rateValid => _rate.isFinite && _rate > 0 && _rate <= 100000;
 
   @override
   void initState() {
     super.initState();
-    _skills = {...(_defaultSkills.where(store.skills.contains))};
+    _customSkills = [...store.skills.where((s) => !_defaultSkills.contains(s))];
+    _skills = {...store.skills};
     if (_skills.isEmpty) _skills = {..._defaultSkills};
-    _slots = store.weeklySlots.isEmpty
-        ? _defaultSlots()
-        : [...store.weeklySlots];
-    _picked = {for (var i = 0; i < _slots.length; i++) i};
-    _rate = _rateOptions.contains(store.minHourlyRate)
-        ? store.minHourlyRate
-        : 200;
+    _availability = weeklyAvailabilityFromSlots(
+      store.weeklySlots.isEmpty ? _defaultSlots() : store.weeklySlots,
+    );
+    _rate = store.minHourlyRate > 0 ? store.minHourlyRate : 200;
+    _customRate = !_rateOptions.contains(_rate);
+    if (_customRate) _rateCtrl.text = _rate.round().toString();
     _reds = {...(_defaultReds.where(store.redLines.contains))};
     if (_reds.isEmpty) _reds = {..._defaultReds};
   }
 
-  double get _total => _picked.fold(0.0, (s, i) => s + _slots[i].hours);
+  @override
+  void dispose() {
+    _skillCtrl.dispose();
+    _rateCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _guard(Future<void> Function() action) async {
     if (_busy) return;
@@ -73,11 +90,18 @@ class _OnboardingCardState extends State<OnboardingCard> {
   Future<void> _next() {
     return _guard(() async {
       if (_step == 0 && _skills.isEmpty) return;
-      if (_step == 1 && (_total <= 0 || _total + 1e-9 < store.assignedHours)) {
+      if (_step == 1 &&
+          (_availability.isEmpty ||
+              availabilityHasShortRuns(_availability) ||
+              _total + 1e-9 < store.assignedHours)) {
         return;
       }
+      if (_step == 2 && (_reds.isEmpty || !_rateValid)) return;
       if (_step < 2) {
-        setState(() => _step += 1);
+        setState(() {
+          _step += 1;
+          _presetFilled = false;
+        });
       } else {
         _finish();
       }
@@ -86,35 +110,79 @@ class _OnboardingCardState extends State<OnboardingCard> {
 
   Future<void> _prev() {
     return _guard(() async {
-      if (_step > 0) setState(() => _step -= 1);
+      if (_step > 0) {
+        setState(() {
+          _step -= 1;
+          _presetFilled = false;
+        });
+      }
     });
   }
 
   void _finish() {
     store.completeOnboarding(
-      selectedSkills: _defaultSkills.where(_skills.contains).toList(),
-      slots: [
-        for (var i = 0; i < _slots.length; i++)
-          if (_picked.contains(i)) _slots[i],
+      selectedSkills: [
+        for (final skill in _allSkills)
+          if (_skills.contains(skill)) skill,
       ],
+      slots: slotsFromAvailability(_availability),
       minRate: _rate,
       reds: _defaultReds.where(_reds.contains).toList(),
     );
   }
 
-  Future<void> _usePreset() {
-    return _guard(() async {
-      _finishWithPreset();
+  /// The top-right shortcut only fills a default profile into the three
+  /// questions; it never completes onboarding. Users can keep editing time
+  /// cells, skills, rate and red lines afterwards.
+  void _usePreset() {
+    if (_busy) return;
+    final defaults = _defaultSlots();
+    setState(() {
+      _skills = {..._defaultSkills};
+      _customSkills = [];
+      _skillCtrl.clear();
+      _availability = weeklyAvailabilityFromSlots(defaults);
+      _timeRevision++;
+      _rate = 200;
+      _customRate = false;
+      _rateCtrl.clear();
+      _reds = {..._defaultReds};
+      _presetFilled = true;
+    });
+    store.updateWeeklySlots(defaults);
+  }
+
+  void _onAvailability(Availability next) {
+    setState(() {
+      _availability = next;
+      _presetFilled = false;
+    });
+    final slots = slotsFromAvailability(next);
+    if (!availabilityHasShortRuns(next) &&
+        slots.isNotEmpty &&
+        next.hours + 1e-9 >= store.assignedHours) {
+      store.updateWeeklySlots(slots);
+    }
+  }
+
+  void _addCustomSkill() {
+    final raw = _skillCtrl.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (raw.isEmpty) return;
+    setState(() {
+      if (!_allSkills.contains(raw)) _customSkills.add(raw);
+      _skills.add(raw);
+      _skillCtrl.clear();
+      _presetFilled = false;
     });
   }
 
-  void _finishWithPreset() {
-    store.completeOnboarding(
-      selectedSkills: [..._defaultSkills],
-      slots: _defaultSlots(),
-      minRate: 200,
-      reds: [..._defaultReds],
-    );
+  void _onRateInput(String value) {
+    final parsed = double.tryParse(value.trim());
+    setState(() {
+      _rate = parsed ?? 0;
+      _customRate = true;
+      _presetFilled = false;
+    });
   }
 
   @override
@@ -124,8 +192,10 @@ class _OnboardingCardState extends State<OnboardingCard> {
     final canNext = _step == 0
         ? _skills.isNotEmpty
         : _step == 1
-        ? (total > 0 && total + 1e-9 >= assigned)
-        : _reds.isNotEmpty;
+        ? (!_availability.isEmpty &&
+              !availabilityHasShortRuns(_availability) &&
+              total + 1e-9 >= assigned)
+        : (_reds.isNotEmpty && _rateValid);
     return Container(
       decoration: soloCard(radius: 24),
       padding: EdgeInsets.all(rpx(28)),
@@ -161,7 +231,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
                       ),
                     ),
                     Text(
-                      '3 步 · 约 10 秒，之后全站都按它判断',
+                      '3 步 · 约 10 秒，之后每一单都按它帮你把关',
                       style: TextStyle(
                         fontSize: rpx(19),
                         color: SoloColor.muted,
@@ -214,6 +284,18 @@ class _OnboardingCardState extends State<OnboardingCard> {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (_presetFilled)
+            Padding(
+              padding: EdgeInsets.only(top: rpx(8)),
+              child: Text(
+                '已填入默认预设，可以继续增减每一项；准备好了再点下一步。',
+                style: TextStyle(
+                  fontSize: rpx(19),
+                  color: SoloColor.teal,
+                  height: 1.4,
+                ),
+              ),
+            ),
           SizedBox(height: rpx(16)),
           if (_step == 0)
             ..._skillsStep()
@@ -247,11 +329,21 @@ class _OnboardingCardState extends State<OnboardingCard> {
               ),
             ],
           ),
-          if (_step == 1 && total + 1e-9 < assigned)
+          if (_step == 1 && (_availability.isEmpty || total + 1e-9 < assigned))
             Padding(
               padding: EdgeInsets.only(top: rpx(8)),
               child: Text(
-                '当前已安排 ${hourText(assigned)} 小时，可接时段不能少于这个数',
+                _availability.isEmpty
+                    ? '先在上面点选或拖选你的可接活时间'
+                    : '当前已安排 ${hourText(assigned)} 小时，可接时段不能少于这个数',
+                style: TextStyle(fontSize: rpx(19), color: SoloColor.red),
+              ),
+            ),
+          if (_step == 2 && _customRate && !_rateValid)
+            Padding(
+              padding: EdgeInsets.only(top: rpx(8)),
+              child: Text(
+                '请输入一个大于 0 的底线时薪，比如 300',
                 style: TextStyle(fontSize: rpx(19), color: SoloColor.red),
               ),
             ),
@@ -262,7 +354,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
 
   List<Widget> _skillsStep() => [
     Text(
-      '① 技能方向',
+      '先说说，你擅长干什么？',
       style: TextStyle(
         fontSize: rpx(30),
         fontWeight: FontWeight.w800,
@@ -271,7 +363,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
     ),
     SizedBox(height: rpx(6)),
     Text(
-      '你主要靠哪些技能接单？可多选，之后每单都按这些方向判断。',
+      '可多选，常见方向都在下面；没找到合适的，就自己说一个。',
       style: TextStyle(
         fontSize: rpx(21),
         color: SoloColor.secondary,
@@ -283,13 +375,14 @@ class _OnboardingCardState extends State<OnboardingCard> {
       spacing: rpx(10),
       runSpacing: rpx(10),
       children: [
-        for (final skill in _defaultSkills)
+        for (final skill in _allSkills)
           _Choice(
             label: skill,
             selected: _skills.contains(skill),
             onTap: _busy
                 ? null
                 : () => setState(() {
+                    _presetFilled = false;
                     if (_skills.contains(skill)) {
                       _skills.remove(skill);
                     } else {
@@ -299,16 +392,75 @@ class _OnboardingCardState extends State<OnboardingCard> {
           ),
       ],
     ),
+    SizedBox(height: rpx(14)),
+    Row(
+      children: [
+        Icon(Icons.edit_outlined, size: rpx(20), color: SoloColor.secondary),
+        SizedBox(width: rpx(5)),
+        Text(
+          '自己说一个',
+          style: TextStyle(
+            fontSize: rpx(22),
+            fontWeight: FontWeight.w700,
+            color: SoloColor.ink,
+          ),
+        ),
+        SizedBox(width: rpx(8)),
+        Expanded(
+          child: Text(
+            '你擅长的不在上面？直接写下来。',
+            style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
+          ),
+        ),
+      ],
+    ),
+    SizedBox(height: rpx(8)),
+    Row(
+      children: [
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(rpx(14)),
+              border: Border.all(color: SoloColor.hairline),
+            ),
+            padding: EdgeInsets.symmetric(horizontal: rpx(14)),
+            child: TextField(
+              controller: _skillCtrl,
+              enabled: !_busy,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _addCustomSkill(),
+              style: TextStyle(fontSize: rpx(22), color: SoloColor.ink),
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(vertical: rpx(14)),
+                hintText: '比如：小红书封面设计',
+                hintStyle: TextStyle(fontSize: rpx(21), color: SoloColor.muted),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: rpx(8)),
+        SoloButton(
+          label: '添加',
+          expand: false,
+          height: 44,
+          fontSize: 21,
+          onPressed: _busy ? null : _addCustomSkill,
+        ),
+      ],
+    ),
     SizedBox(height: rpx(12)),
     Text(
-      '已选 ${_skills.length} 项 · 你的底线时薪将按这些技能来评估',
+      '已选 ${_skills.length} 项${_customSkills.isEmpty ? '' : ' · 其中 ${_customSkills.length} 项是你自己说的'}',
       style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
     ),
   ];
 
   List<Widget> _slotsStep(double total, double assigned) => [
     Text(
-      '② 每周可接时段',
+      '你可接活的时间段有哪些？',
       style: TextStyle(
         fontSize: rpx(30),
         fontWeight: FontWeight.w800,
@@ -317,7 +469,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
     ),
     SizedBox(height: rpx(6)),
     Text(
-      '选你固定能留给客户交付的整块时间。小时数会精确汇总到全站。',
+      '在下面点选或长按拖选你每周能空出来的时间，半小时一格。',
       style: TextStyle(
         fontSize: rpx(21),
         color: SoloColor.secondary,
@@ -325,75 +477,8 @@ class _OnboardingCardState extends State<OnboardingCard> {
       ),
     ),
     SizedBox(height: rpx(12)),
-    for (var i = 0; i < _slots.length; i++)
-      Padding(
-        padding: EdgeInsets.only(bottom: rpx(8)),
-        child: Material(
-          color: _picked.contains(i) ? SoloColor.soft : Colors.white,
-          borderRadius: BorderRadius.circular(rpx(15)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(rpx(15)),
-            onTap: _busy
-                ? null
-                : () => setState(() {
-                    if (_picked.contains(i)) {
-                      _picked.remove(i);
-                    } else {
-                      _picked.add(i);
-                    }
-                  }),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: rpx(14),
-                vertical: rpx(12),
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(rpx(15)),
-                border: Border.all(
-                  color: _picked.contains(i)
-                      ? SoloColor.ink.withValues(alpha: .28)
-                      : SoloColor.hairline,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _picked.contains(i)
-                        ? Icons.check_circle_rounded
-                        : Icons.circle_outlined,
-                    size: rpx(24),
-                    color: _picked.contains(i)
-                        ? SoloColor.ink
-                        : SoloColor.muted,
-                  ),
-                  SizedBox(width: rpx(10)),
-                  Expanded(
-                    child: Text(
-                      _slots[i].label,
-                      style: TextStyle(
-                        fontSize: rpx(23),
-                        fontWeight: FontWeight.w700,
-                        color: SoloColor.ink,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${hourText(_slots[i].hours)}h',
-                    style: tabular(
-                      size: 22,
-                      weight: FontWeight.w700,
-                      color: SoloColor.secondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    SizedBox(height: rpx(4)),
     Container(
-      padding: EdgeInsets.symmetric(horizontal: rpx(16), vertical: rpx(13)),
+      padding: EdgeInsets.symmetric(horizontal: rpx(16), vertical: rpx(12)),
       decoration: BoxDecoration(
         color: SoloColor.tealSoft,
         borderRadius: BorderRadius.circular(rpx(14)),
@@ -402,7 +487,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
         children: [
           Expanded(
             child: Text(
-              '合计 ${hourText(total)} 小时/周',
+              '每周可接 ${hourText(total)} 小时',
               style: tabular(
                 size: 25,
                 weight: FontWeight.w800,
@@ -421,20 +506,45 @@ class _OnboardingCardState extends State<OnboardingCard> {
         ],
       ),
     ),
+    SizedBox(height: rpx(12)),
+    Container(
+      height: rpx(820),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(rpx(18)),
+        border: Border.all(color: SoloColor.hairline),
+      ),
+      child: WeeklyTimeSheet(
+        key: ValueKey('onboarding-time-$_timeRevision'),
+        initial: _availability,
+        today: dateKey(DateTime.now()),
+        weeklyOnly: true,
+        embedded: true,
+        minHours: assigned,
+        onChanged: _onAvailability,
+      ),
+    ),
+    SizedBox(height: rpx(10)),
+    Text(
+      '已选 ${formatHours(total)} 小时/周，会实时同步到日程、我的委托和调整时间弹窗。',
+      style: TextStyle(fontSize: rpx(19), color: SoloColor.muted, height: 1.45),
+    ),
   ];
 
   List<Widget> _rateStep(double total) => [
     Text(
-      '③ 底线时薪与拒接红线',
+      '什么价以下、什么情况，\n先替你挡掉？',
       style: TextStyle(
         fontSize: rpx(30),
         fontWeight: FontWeight.w800,
         color: SoloColor.ink,
+        height: 1.35,
       ),
     ),
     SizedBox(height: rpx(6)),
     Text(
-      '报价低于底线，或碰到红线，我会先拦下来，不擅自改你的排期。',
+      '挑一个你的底线时薪。低于它，或者碰到下面这些情况，我会先提醒你，不擅自改你的排期。',
       style: TextStyle(
         fontSize: rpx(21),
         color: SoloColor.secondary,
@@ -443,7 +553,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
     ),
     SizedBox(height: rpx(14)),
     Text(
-      '真实有效时薪底线',
+      '底线时薪',
       style: TextStyle(
         fontSize: rpx(21),
         fontWeight: FontWeight.w700,
@@ -451,29 +561,82 @@ class _OnboardingCardState extends State<OnboardingCard> {
       ),
     ),
     SizedBox(height: rpx(8)),
-    Row(
+    Wrap(
+      spacing: rpx(10),
+      runSpacing: rpx(10),
       children: [
-        for (final r in _rateOptions) ...[
-          Expanded(
-            child: _Choice(
-              label: '¥${r.round()}/h',
-              selected: _rate == r,
-              onTap: _busy ? null : () => setState(() => _rate = r),
-              center: true,
-            ),
+        for (final r in _rateOptions)
+          _Choice(
+            label: '¥${r.round()}/h',
+            selected: !_customRate && _rate == r,
+            onTap: _busy
+                ? null
+                : () => setState(() {
+                    _rate = r;
+                    _customRate = false;
+                    _presetFilled = false;
+                  }),
           ),
-          if (r != _rateOptions.last) SizedBox(width: rpx(8)),
-        ],
+        _Choice(
+          label: '自定义时薪',
+          selected: _customRate,
+          onTap: _busy
+              ? null
+              : () => setState(() {
+                  _customRate = true;
+                  _presetFilled = false;
+                  if (_rateCtrl.text.trim().isEmpty) {
+                    _rateCtrl.text = _rate.round().toString();
+                  }
+                }),
+        ),
       ],
     ),
+    if (_customRate)
+      Padding(
+        padding: EdgeInsets.only(top: rpx(10)),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(rpx(14)),
+            border: Border.all(color: SoloColor.hairline),
+          ),
+          padding: EdgeInsets.symmetric(horizontal: rpx(14)),
+          child: TextField(
+            controller: _rateCtrl,
+            enabled: !_busy,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            onChanged: _onRateInput,
+            style: TextStyle(fontSize: rpx(24), color: SoloColor.ink),
+            decoration: InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: rpx(14)),
+              prefixText: '¥ ',
+              suffixText: ' / 小时',
+              hintText: '输入你的底线，比如 300',
+              hintStyle: TextStyle(fontSize: rpx(21), color: SoloColor.muted),
+            ),
+          ),
+        ),
+      ),
     SizedBox(height: rpx(16)),
     Text(
-      '拒接红线',
+      '哪些情况，你想让我直接帮你挡掉？',
       style: TextStyle(
         fontSize: rpx(21),
         fontWeight: FontWeight.w700,
         color: SoloColor.ink,
       ),
+    ),
+    SizedBox(height: rpx(4)),
+    Text(
+      '拒接红线 · 可多选',
+      style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
     ),
     SizedBox(height: rpx(8)),
     Wrap(
@@ -487,6 +650,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
             onTap: _busy
                 ? null
                 : () => setState(() {
+                    _presetFilled = false;
                     if (_reds.contains(red)) {
                       _reds.remove(red);
                     } else {
@@ -504,17 +668,55 @@ class _OnboardingCardState extends State<OnboardingCard> {
   ];
 }
 
+/// After onboarding the three questions fold into this single-line receipt so
+/// the conversation stays calm; the assistant's handoff follows immediately.
+class OnboardingSummaryCard extends StatelessWidget {
+  const OnboardingSummaryCard({super.key, required this.store});
+  final SoloStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final skills = store.skills;
+    final lead = skills.isEmpty ? '技能' : skills.first;
+    final more = skills.length > 1 ? ' 等 ${skills.length} 项' : '';
+    return Container(
+      decoration: soloCard(radius: 18),
+      padding: EdgeInsets.symmetric(horizontal: rpx(18), vertical: rpx(14)),
+      child: Row(
+        children: [
+          Icon(
+            Icons.check_circle_rounded,
+            size: rpx(27),
+            color: SoloColor.teal,
+          ),
+          SizedBox(width: rpx(8)),
+          Expanded(
+            child: Text(
+              '已建档 · $lead$more · ${yuan(store.minHourlyRate, cents: false)}/h · 每周 ${hourText(store.delegatedHours)}h',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: rpx(20),
+                fontWeight: FontWeight.w600,
+                color: SoloColor.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Choice extends StatelessWidget {
   const _Choice({
     required this.label,
     required this.selected,
     required this.onTap,
-    this.center = false,
   });
   final String label;
   final bool selected;
   final VoidCallback? onTap;
-  final bool center;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -524,7 +726,6 @@ class _Choice extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(rpx(16)),
       child: Container(
-        alignment: center ? Alignment.center : null,
         padding: EdgeInsets.symmetric(horizontal: rpx(18), vertical: rpx(13)),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(rpx(16)),
@@ -534,7 +735,6 @@ class _Choice extends StatelessWidget {
         ),
         child: Text(
           label,
-          textAlign: center ? TextAlign.center : null,
           style: TextStyle(
             fontSize: rpx(22),
             fontWeight: FontWeight.w700,

@@ -1,10 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/availability.dart'
+    hide availabilityFromSlots, hourText;
 import '../../core/rpx.dart';
 import '../../../data/solo_store.dart';
 import 'solo_ui.dart';
+import 'weekly_time_sheet.dart';
 
 Color _taskPillFg(String s) => switch (s) {
   taskPendingConfirm => SoloColor.goldInk,
@@ -1578,285 +1579,32 @@ class SoloDelegationPage extends StatelessWidget {
   );
 }
 
-/// Bottom sheet that echoes the current weekly slots from the Store and lets
-/// the user change them. It refuses a total below the currently assigned hours
-/// so "已安排 + 待安排 = 总委托小时数" never goes negative.
-Future<void> showSoloSlotsSheet(BuildContext context, SoloStore store) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _SlotsSheet(store: store),
-    );
-
-class _SlotsSheet extends StatefulWidget {
-  const _SlotsSheet({required this.store});
-  final SoloStore store;
-
-  @override
-  State<_SlotsSheet> createState() => _SlotsSheetState();
-}
-
-class _SlotsSheetState extends State<_SlotsSheet> {
-  late List<WeeklySlot> _slots;
-  late Set<int> _picked;
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _slots = [...widget.store.weeklySlots];
-    _picked = {for (var i = 0; i < _slots.length; i++) i};
-  }
-
-  double get _total => _picked.fold(0.0, (s, i) => s + _slots[i].hours);
-
-  void _toggle(int i) {
-    if (_busy) return;
-    setState(() {
-      _error = null;
-      if (_picked.contains(i)) {
-        _picked.remove(i);
-      } else {
-        _picked.add(i);
-      }
-    });
-  }
-
-  void _resetDefault() {
-    if (_busy) return;
-    setState(() {
-      _slots = [
-        WeeklySlot(weekday: DateTime.tuesday, start: '20:00', end: '22:30'),
-        WeeklySlot(weekday: DateTime.thursday, start: '20:00', end: '22:30'),
-        WeeklySlot(weekday: DateTime.saturday, start: '14:00', end: '18:30'),
-        WeeklySlot(weekday: DateTime.sunday, start: '09:30', end: '12:00'),
-      ];
-      _picked = {0, 1, 2, 3};
-      _error = null;
-    });
-  }
-
-  Future<void> _save() async {
-    if (_busy) return;
-    final assigned = widget.store.assignedHours;
-    if (_total <= 0) {
-      setState(() => _error = '至少保留 1 个可接时段');
-      return;
-    }
-    if (_total + 1e-9 < assigned) {
-      setState(() {
-        _error = '当前已安排 ${hourText(assigned)} 小时，可接时段不能少于这个数';
-      });
-      return;
-    }
-    setState(() => _busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 160));
-    final ok = widget.store.updateWeeklySlots([
-      for (var i = 0; i < _slots.length; i++)
-        if (_picked.contains(i)) _slots[i],
-    ]);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (!ok) {
-      setState(() => _error = '保存失败：可接时段少于已安排小时');
-      return;
-    }
-    Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final assigned = widget.store.assignedHours;
-    final bottom = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottom),
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-        ),
-        padding: EdgeInsets.fromLTRB(rpx(30), rpx(12), rpx(30), rpx(24)),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: rpx(72),
-                    height: rpx(8),
-                    decoration: BoxDecoration(
-                      color: SoloColor.hairline,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                SizedBox(height: rpx(16)),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '调整可接活时间',
-                        style: TextStyle(
-                          fontSize: rpx(32),
-                          fontWeight: FontWeight.w800,
-                          color: SoloColor.ink,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                      color: SoloColor.secondary,
-                      tooltip: '关闭',
-                    ),
-                  ],
-                ),
-                Text(
-                  '回显自 Store.delegation.weeklySlots · 修改后四处小时数同步重算',
-                  style: TextStyle(fontSize: rpx(20), color: SoloColor.muted),
-                ),
-                SizedBox(height: rpx(16)),
-                for (var i = 0; i < _slots.length; i++)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: rpx(8)),
-                    child: Material(
-                      color: _picked.contains(i)
-                          ? SoloColor.soft
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(rpx(15)),
-                      child: InkWell(
-                        onTap: () => _toggle(i),
-                        borderRadius: BorderRadius.circular(rpx(15)),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: rpx(14),
-                            vertical: rpx(12),
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(rpx(15)),
-                            border: Border.all(
-                              color: _picked.contains(i)
-                                  ? SoloColor.ink.withValues(alpha: .28)
-                                  : SoloColor.hairline,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _picked.contains(i)
-                                    ? Icons.check_circle_rounded
-                                    : Icons.circle_outlined,
-                                size: rpx(24),
-                                color: _picked.contains(i)
-                                    ? SoloColor.ink
-                                    : SoloColor.muted,
-                              ),
-                              SizedBox(width: rpx(10)),
-                              Expanded(
-                                child: Text(
-                                  _slots[i].label,
-                                  style: TextStyle(
-                                    fontSize: rpx(23),
-                                    fontWeight: FontWeight.w700,
-                                    color: SoloColor.ink,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                '${hourText(_slots[i].hours)}h',
-                                style: tabular(
-                                  size: 22,
-                                  weight: FontWeight.w700,
-                                  color: SoloColor.secondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                SizedBox(height: rpx(4)),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: rpx(16),
-                    vertical: rpx(13),
-                  ),
-                  decoration: BoxDecoration(
-                    color: SoloColor.tealSoft,
-                    borderRadius: BorderRadius.circular(rpx(14)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '合计 ${hourText(_total)} 小时/周',
-                          style: tabular(
-                            size: 25,
-                            weight: FontWeight.w800,
-                            color: SoloColor.teal,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '已安排 ${hourText(assigned)}h · 待安排 ${hourText(math.max(0, _total - assigned))}h',
-                        style: tabular(
-                          size: 19,
-                          weight: FontWeight.w600,
-                          color: SoloColor.secondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_error != null)
-                  Padding(
-                    padding: EdgeInsets.only(top: rpx(8)),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(fontSize: rpx(20), color: SoloColor.red),
-                    ),
-                  ),
-                SizedBox(height: rpx(14)),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SoloButton(
-                        label: '恢复默认 12h',
-                        kind: SoloButtonKind.outline,
-                        onPressed: _busy ? null : _resetDefault,
-                        height: 46,
-                        fontSize: 22,
-                      ),
-                    ),
-                    SizedBox(width: rpx(10)),
-                    Expanded(
-                      flex: 2,
-                      child: SoloButton(
-                        label: _busy ? '保存中…' : '保存并同步',
-                        onPressed: _busy ? null : _save,
-                        height: 46,
-                        fontSize: 23,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+/// Reuses the original free time grid (weekday × half-hour, tap or drag) for
+/// the adjust sheet. Reads the Store's weeklySlots, writes the result back to
+/// the same Store; the onboarding / schedule / delegation / sheet all share it.
+Future<void> showSoloSlotsSheet(BuildContext context, SoloStore store) async {
+  final current = weeklyAvailabilityFromSlots(store.weeklySlots);
+  final next = await showWeeklyTimeSheet(
+    context,
+    current,
+    dateKey(DateTime.now()),
+    title: '调整可接活时间',
+    weeklyOnly: true,
+    minHours: store.assignedHours,
+  );
+  if (next == null || !context.mounted) return;
+  final slots = slotsFromAvailability(next);
+  if (slots.isEmpty) return;
+  final ok = store.updateWeeklySlots(slots);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('当前已安排 ${hourText(store.assignedHours)} 小时，可接时段不能少于这个数'),
       ),
     );
   }
 }
 
-/// Canonical task detail. It always reads the latest task from the Store by
-/// taskId, never a stale list copy, and exposes the real next-state buttons.
 class SoloTaskDetailPage extends StatelessWidget {
   const SoloTaskDetailPage({
     super.key,

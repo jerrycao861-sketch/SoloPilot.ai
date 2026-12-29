@@ -153,11 +153,13 @@ class _SoloChatPageState extends State<SoloChatPage> {
     final rows = <Widget>[];
     for (var i = 0; i < store.chat.length; i++) {
       rows.add(_message(store.chat[i]));
-      if (i == 0 && !store.onboarded) {
+      if (i == 0) {
         rows.add(
           Padding(
             padding: EdgeInsets.only(top: rpx(4), bottom: rpx(24)),
-            child: OnboardingCard(store: store),
+            child: store.onboarded
+                ? OnboardingSummaryCard(store: store)
+                : OnboardingCard(store: store),
           ),
         );
       }
@@ -169,7 +171,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
 
     return Column(
       children: [
-        SizedBox(height: top + rpx(10)),
+        SizedBox(height: top + rpx(36)),
         Padding(
           padding: EdgeInsets.only(bottom: rpx(6)),
           child: Column(
