@@ -1,38 +1,95 @@
-/** node --test tool/generate_pwa.test.mjs：PWA 换新策略覆盖换新策略的关键约束。 */
+/** node --test tool/generate_pwa.test.mjs：内测期无 SW 缓存 + 版本检测约束。 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { generate } from './generate_pwa.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { generate, versionFor } from './generate_pwa.mjs';
 
-test('PWA 换新不抢激活，也不在页面上自动刷新；重复执行产物一致', () => {
-  const dist = mkdtempSync(join(tmpdir(), 'pwa-flutter-'));
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+test('build version uses the 20261229-01 shape', () => {
+  const at = new Date('2026-12-29T00:30:00Z'); // 08:30 in Asia/Shanghai
+  assert.equal(versionFor(at, { GITHUB_RUN_NUMBER: '1' }), '20261229-01');
+  assert.equal(versionFor(at, { BUILD_VERSION: '20261229-07' }), '20261229-07');
+  assert.match(versionFor(at, {}), /^20261229-\d{4}$/);
+});
+
+test('build stops registering SW and stamps version for foreground checks', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'pwa-off-'));
   try {
-    mkdirSync(join(dist, 'icons'));
-    writeFileSync(join(dist, 'index.html'), '<html><head></head><body><script src="flutter_bootstrap.js"></script></body></html>');
-    writeFileSync(join(dist, 'main.dart.js'), 'main()');
-    writeFileSync(join(dist, 'icons/Icon-192.png'), 'png');
-    const first = generate(dist);
+    mkdirSync(join(dist, 'assets'));
+    writeFileSync(
+      join(dist, 'index.html'),
+      '<html><head><meta name="solopilot-version" content="__SOLOPILOT_VERSION__"></head>' +
+        '<body><script src="flutter_bootstrap.js"></script><!-- pwa:sw:start -->' +
+        '<script>navigator.serviceWorker.register("./sw.js")</script>' +
+        '<!-- pwa:sw:end --></body></html>',
+    );
+    writeFileSync(join(dist, 'version.json'), '{"app_name":"old"}');
+    writeFileSync(
+      join(dist, 'flutter_bootstrap.js'),
+      'console.log("main.dart.abc123.js")',
+    );
+    const first = generate(dist, { version: '20261229-01' });
+    assert.equal(first.version, '20261229-01');
+
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
-    const sw = readFileSync(join(dist, 'sw.js'), 'utf8');
-    assert.match(html, /serviceWorker\.register\('\.\/sw\.js'\)/);
-    assert.doesNotMatch(html, /location\.reload\(/);
-    assert.doesNotMatch(html, /controllerchange/);
-    assert.doesNotMatch(sw, /self\.skipWaiting\(/);
-    assert.doesNotMatch(sw, /self\.clients\.claim\(/);
-    assert.match(sw, /caches\.delete/);
-    assert.ok(first.files.includes('main.dart.js'));
-    const second = generate(dist);
-    assert.equal(second.version, first.version);
-    assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), html, '注册脚本只注入一次');
-    writeFileSync(join(dist, 'main.dart.js'), 'main(2)');
-    assert.notEqual(generate(dist).version, first.version, '内容变了版本就变');
-    const before = generate(dist).version;
-    mkdirSync(join(dist, 'assets/assets/a2ui'), { recursive: true });
-    writeFileSync(join(dist, 'assets/assets/a2ui/catalog.json'), '{}');
-    assert.notEqual(generate(dist).version, before, '资产变了版本也要变（静态资源先给缓存）');
+    assert.match(html, /name="solopilot-version" content="20261229-01"/);
+    assert.doesNotMatch(html, /serviceWorker\.register/);
+    assert.doesNotMatch(html, /pwa:sw:start/);
+    assert.equal(
+      readFileSync(join(dist, 'version.json'), 'utf8'),
+      '{"v":"20261229-01"}',
+    );
+    const hashedBootstrap = html.match(/flutter_bootstrap\.[a-f0-9]{8}\.js/)?.[0];
+    assert.ok(hashedBootstrap, 'bootstrap entry should be content-hashed in index');
+    assert.ok(readFileSync(join(dist, hashedBootstrap), 'utf8').includes('main.dart.abc123.js'));
+
+    for (const name of ['sw.js', 'flutter_service_worker.js']) {
+      const sw = readFileSync(join(dist, name), 'utf8');
+      assert.match(sw, /self\.registration\.unregister\(\)/);
+      assert.match(sw, /caches\.delete\(/);
+      assert.doesNotMatch(sw, /addEventListener\(['"]fetch['"]/);
+      assert.doesNotMatch(sw, /caches\.open\(/);
+      assert.doesNotMatch(sw, /skipWaiting.*precache/);
+    }
+
+    generate(dist, { version: '20261229-01' });
+    assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), html);
+    generate(dist, { version: '20261230-02' });
+    assert.match(
+      readFileSync(join(dist, 'index.html'), 'utf8'),
+      /content="20261230-02"/,
+    );
+    assert.equal(
+      readFileSync(join(dist, 'version.json'), 'utf8'),
+      '{"v":"20261230-02"}',
+    );
   } finally {
     rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+test('entry URLs are clean and foreground check watches visibilitychange', () => {
+  const landing = readFileSync(join(ROOT, 'landing/index.html'), 'utf8');
+  const app = readFileSync(join(ROOT, 'web/index.html'), 'utf8');
+  const appJs = readFileSync(join(ROOT, 'landing/app.js'), 'utf8');
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'web/manifest.json'), 'utf8'));
+  assert.equal(manifest.start_url, '.');
+  assert.doesNotMatch(landing + app + appJs, /\?v=/);
+  assert.match(appJs, /url\.search = '\?guest=1'/);
+  for (const html of [landing, app]) {
+    assert.match(html, /name="solopilot-version" content="__SOLOPILOT_VERSION__"/);
+    assert.match(html, /version-check\.js/);
+  }
+  for (const path of ['landing/version-check.js', 'web/version-check.js']) {
+    const js = readFileSync(join(ROOT, path), 'utf8');
+    assert.match(js, /visibilitychange/);
+    assert.match(js, /version\.json\?t=' \+ Date\.now\(\)/);
+    assert.match(js, /发现新版本，点此立即生效/);
+    assert.match(js, /location\.reload\(\)/);
+    assert.match(js, /getRegistrations\(\)/);
   }
 });

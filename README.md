@@ -81,7 +81,7 @@ PC 官网的真机框按真实手机屏幕 **390 × 844**（约 `0.462`）比例
 - **可部署代理**：`server/llm-proxy.mjs` 同时托管 H5 和本地代理；`server/cloudflare-worker.mjs` 可作为 GitHub Pages 的跨域后端。
 - **日期与倒计时刷新**：录制数据的“今天”是 2026-12-02；加载时会把日期、时间、周几和毫秒时间戳平移到访问当天，履约承诺截止时间会刷新为进入时刻后 10 分钟。
 - **缺失详情生成**：录制的卡片能打开的任务比录制的订单详情多；`lib/data/demo/demo_orders.dart` 会从任务行和订单摘要生成缺失的详情，避免点进任务后出现 404。
-- **PWA**：`web/` 带 manifest、图标和 `tool/generate_pwa.mjs` 生成的服务 worker；首屏可离线，发版后按版本换缓存。
+- **内测期更新策略（v2.2）**：`web/` 只保留 manifest 与图标，**不注册 Service Worker 离线缓存**；旧缓存 worker 由 `tool/pwa/sw.kill.js` 退场开关注销并清理 CacheStorage。构建启用 `--web-content-hash`（main/assets 带内容 hash，`flutter_bootstrap.js` 也由 `generate_pwa` 做内容 hash）；`node tool/generate_pwa.mjs` 每次生成 `version.json`（如 `{"v":"20261229-01"}`）与 `solopilot-version` meta，`version-check.js` 在 `visibilitychange` / `pageshow` 切回前台时请求 `./version.json?t=时间戳`，发现新版本顶部显示“发现新版本，点此立即生效”。二维码与主屏入口不带 `?v` 版本号（`manifest.start_url: "."` -> `/app/`）。
 
 代码里的内部模块还沿用原型阶段的命名（例如 `zhuanle/v1` 卡片目录和 `zhuanle_*` 文件），公开品牌统一为 **SoloPilot--有余**。
 
@@ -151,12 +151,17 @@ flutter analyze --no-pub
 flutter test --no-pub
 
 # 构建移动 H5（放在 GitHub Pages 子路径 /SoloPilot.ai/app/ 下）
+# --web-content-hash：入口与静态资源带内容 hash，入口链接无需 ?v
 flutter build web --target lib/main_web.dart --no-web-resources-cdn \
+  --web-content-hash \
   --base-href "/SoloPilot.ai/app/" \
   --dart-define=LLM_PROXY_URL=https://zhuanqiandazi-llm.jerrycao861.workers.dev/api/llm/chat
+# 写 version.json / 版本 meta；同时写入退场用 sw.js（不注册、不缓存）
+# CI 会自动用 GITHUB_RUN_NUMBER 生成 20261229-01 式版本，本地默认 date-HHmm。
 node tool/generate_pwa.mjs
 
 # 组装站点：build/site = landing/（PC 官网）+ build/site/app/（原移动 H5）
+# 会把同一版本写入官网 meta 与根 version.json
 node tool/assemble_site.mjs
 
 # 本地按 GitHub Pages 真实子路径预览：

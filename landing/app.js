@@ -205,7 +205,7 @@
   /* ---------------- Dynamic QR ---------------- */
   function mobileUrl() {
     const url = new URL('./', window.location.href);
-    url.search = '?guest=1&from=qr';
+    url.search = '?guest=1';
     url.hash = '';
     return url.toString();
   }
@@ -215,7 +215,7 @@
     if (!host) return;
     const url = mobileUrl();
     const openMobile = $('#openMobile');
-    if (openMobile) openMobile.href = './app/?guest=1&from=qr' + APP_HASH;
+    if (openMobile) openMobile.href = './app/?guest=1' + APP_HASH;
 
     if (typeof window.qrcode !== 'function') {
       host.textContent = '二维码生成失败，请刷新页面';
