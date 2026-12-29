@@ -43,6 +43,10 @@ class PaBottomNav extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        // 桌面官网把 H5 放进手机外框时没有系统安全区；给底部圆角留出
+        // 呼吸空间，避免最下面的 tab 文字贴住边框。有系统安全区的
+        // 真机仍按系统值走，不会被额外垫高。
+        minimum: EdgeInsets.only(bottom: rpx(32)),
         child: SizedBox(
           height: rpx(108),
           child: Row(
