@@ -77,6 +77,7 @@ class _ConversationPageState extends State<ConversationPage> {
   /// 刷新、从后台回来：只留最后一屏，前面的收进「历史会话」（refreshFold.ts）。
   Set<String> _folded = const {};
   final _rows = <String, GlobalKey>{};
+  String? _rowsSig;
   bool? _restored;
   late int _sectionSeen = widget.vm.sections;
   late final AppLifecycleListener _life;
@@ -447,6 +448,15 @@ class _ConversationPageState extends State<ConversationPage> {
     listenable: vm,
     builder: (context, _) {
       final style = ConversationStyle.of(context);
+      // 大段 transcript 被新快照整体替换（新用户委托 → 确认履约）时，
+      // 旧 GlobalKey 会被复用到不同位置的条目；sliver 曾因此留下未布局子项
+      // 并在绘制/命中时炸 `layoutOffset!`。条目集合变了就换一批 key。
+      final rowsSig =
+          '${vm.sections}:${vm.entries.map((entry) => entry.id).join('|')}';
+      if (_rowsSig != rowsSig) {
+        _rows.clear();
+        _rowsSig = rowsSig;
+      }
       if (vm.loadError case final error?) {
         return Center(
           child: Column(
