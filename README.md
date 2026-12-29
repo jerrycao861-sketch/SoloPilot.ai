@@ -67,7 +67,7 @@
 - 卡片状态机：`loading → ok / no_samples / error`；失败时显示具体原因（如 401）并保留「重新核价」，本地时薪估算与排期判断不受影响；状态与来源随卡片写入 Store 持久化。
 - 本地模拟成功态可用 `--dart-define=MARKET_PROXY_URL=http://127.0.0.1:.../api/market/quote`；未设置时从 `LLM_PROXY_URL` 自动派生同域 `/api/market/quote`。
 - 部署：`wrangler secret put BOCHA_API_KEY --name zhuanqiandazi-llm`，再执行上方 Worker 部署命令。测试：`node --test tool/market_quote.test.mjs`（已接入 CI）。
-- **当前 key 状态**：`api-key-20261229…` 能通过博查 MCP 的 `initialize` / `tools/list` 鉴权，但 `bocha_web_search` 调用返回 `401 Invalid API KEY`；需在博查开放平台确认该账号已开通 **Web Search API** 并有额度（或换成有效的 `sk-` key）。Worker 已按 401 约定返回，卡片会显示「博查搜索鉴权失败（401）· 重新核价」；开通后无需改代码，重新部署/更新 secret 即可自动出真实行情。
+- **已配置可用 key 并实测**：`电商详情页改版` 查询 `电商详情页设计 一页 价格 参考` 返回 10 条网页、6 条可比报价样本，市场参考均价约 **¥600/页**、常见区间 **¥100–¥3,000/页**，来源为猪八戒网等真实 URL；卡片显示 `博查实时搜索 · 12/30 07:0x`。更换 key 只需重跑 `wrangler secret put BOCHA_API_KEY --name zhuanqiandazi-llm`，无需改代码。
 
 ### 5. 其它 P0 修正
 

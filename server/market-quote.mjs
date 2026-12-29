@@ -284,7 +284,7 @@ function unitLabel(unit) {
 }
 
 const CATEGORY_ANTI = {
-  detail: /主图|直通车|首页|海报|banner|头像|背景|抠图|精修|改图|logo|标志|商标|画册|包装|短视频|剪辑/gi,
+  detail: /主图|直通车|首页|海报|banner|头像|背景|抠图|精修|改图|logo|标志|商标|画册|包装|短视频|剪辑|官网|建站|小程序|软件|系统|域名|服务器|SEO/gi,
   logo: /详情页|主图|首页|海报|banner|头像|独立站|官网|落地页|网页|网站|UI/gi,
   site: /详情页|主图|首页|海报|banner|头像|logo|标志|商标/gi,
 };
@@ -465,20 +465,22 @@ export function buildMarketQueries(request, { fallback = false } = {}) {
   const isDetail = /详情页/.test(title);
   const isLogo = /logo|标志/i.test(title);
   const isSite = /独立站|官网|落地页/.test(title);
-  if (fallback) {
-    if (isDetail) return { query: '电商详情页设计 报价 多少钱', freshness: 'noLimit' };
-    if (isLogo) return { query: '品牌Logo设计 报价 多少钱', freshness: 'noLimit' };
-    if (isSite) return { query: '独立站UI设计 报价 多少钱', freshness: 'noLimit' };
-    return { query: `${title} 设计 报价 多少钱`, freshness: 'noLimit' };
-  }
   if (isDetail) {
-    return { query: '电商详情页设计 改版 报价 多少钱一页 2026', freshness: 'oneYear' };
+    return fallback
+      ? { query: '详情页设计多少钱一页', freshness: 'noLimit' }
+      : { query: '电商详情页设计 一页 价格 参考', freshness: 'noLimit' };
   }
   if (isLogo) {
-    return { query: '品牌Logo设计 报价 多少钱 一套 2026', freshness: 'oneYear' };
+    return fallback
+      ? { query: '品牌logo设计 报价 多少钱', freshness: 'noLimit' }
+      : { query: 'logo设计 报价 多少钱 一套 2026', freshness: 'noLimit' };
   }
   if (isSite) {
-    return { query: '独立站UI设计 报价 多少钱 2026', freshness: 'oneYear' };
+    return fallback
+      ? { query: '独立站UI设计 报价', freshness: 'noLimit' }
+      : { query: '独立站 UI设计 多少钱 页面', freshness: 'noLimit' };
   }
-  return { query: `${title} 设计 报价 多少钱 2026`, freshness: 'oneYear' };
+  return fallback
+    ? { query: `${title} 设计 报价 多少钱`, freshness: 'noLimit' }
+    : { query: `${title} 设计 报价 多少钱 2026`, freshness: 'oneYear' };
 }

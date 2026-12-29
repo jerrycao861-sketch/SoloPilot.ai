@@ -137,14 +137,15 @@ Site name: bad`);
   assert.deepEqual(rows, []);
 });
 
-test('builds one-year detail-page query with a noLimit fallback; sanitizes input', () => {
+test('builds a detail-page query that returns comparable quotes, with a simple fallback', () => {
   const first = buildMarketQueries({ taskTitle: '电商详情页改版' });
-  assert.equal(first.freshness, 'oneYear');
-  assert.match(first.query, /电商详情页设计/);
-  assert.match(first.query, /多少钱一页/);
+  assert.equal(first.freshness, 'noLimit');
+  assert.equal(first.query, '电商详情页设计 一页 价格 参考');
   const fallback = buildMarketQueries({ taskTitle: '电商详情页改版' }, { fallback: true });
   assert.equal(fallback.freshness, 'noLimit');
-  assert.ok(!fallback.query.includes('2026'));
+  assert.equal(fallback.query, '详情页设计多少钱一页');
+  assert.equal(buildMarketQueries({ taskTitle: '品牌 Logo 设计' }).query, 'logo设计 报价 多少钱 一套 2026');
+  assert.equal(buildMarketQueries({ taskTitle: '独立站 UI 设计' }).query, '独立站 UI设计 多少钱 页面');
 
   assert.deepEqual(
     sanitizeMarketRequest({
