@@ -22,6 +22,20 @@ List<WeeklySlot> _defaultSlots() => [
   WeeklySlot(weekday: DateTime.sunday, start: '09:30', end: '12:00'),
 ];
 
+/// Light, gallery-white onboarding card: hairline border + soft warm lift.
+BoxDecoration _onboardingCardDecoration() => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(20),
+  border: Border.all(color: const Color(0xffefece6), width: 1),
+  boxShadow: [
+    BoxShadow(
+      color: const Color.fromRGBO(32, 28, 22, 0.048),
+      offset: const Offset(0, 4),
+      blurRadius: 18,
+    ),
+  ],
+);
+
 /// 3-step, 10-second lightweight onboarding:
 /// ① skills → ② weekly slots (live exact hours) → ③ minimum rate + red lines.
 ///
@@ -197,7 +211,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
               total + 1e-9 >= assigned)
         : (_reds.isNotEmpty && _rateValid);
     return Container(
-      decoration: soloCard(radius: 24),
+      decoration: _onboardingCardDecoration(),
       padding: EdgeInsets.all(rpx(28)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -264,9 +278,9 @@ class _OnboardingCardState extends State<OnboardingCard> {
               for (var i = 0; i < 3; i++) ...[
                 Expanded(
                   child: Container(
-                    height: rpx(6),
+                    height: 2.5,
                     decoration: BoxDecoration(
-                      color: i <= _step ? SoloColor.ink : SoloColor.hairline,
+                      color: i <= _step ? SoloColor.teal : SoloColor.hairline,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -444,6 +458,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
         SizedBox(width: rpx(8)),
         SoloButton(
           label: '添加',
+          kind: SoloButtonKind.outline,
           expand: false,
           height: 44,
           fontSize: 21,
@@ -680,7 +695,7 @@ class OnboardingSummaryCard extends StatelessWidget {
     final lead = skills.isEmpty ? '技能' : skills.first;
     final more = skills.length > 1 ? ' 等 ${skills.length} 项' : '';
     return Container(
-      decoration: soloCard(radius: 18),
+      decoration: _onboardingCardDecoration(),
       padding: EdgeInsets.symmetric(horizontal: rpx(18), vertical: rpx(14)),
       child: Row(
         children: [
@@ -720,7 +735,7 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selected ? SoloColor.ink : Colors.white,
+    color: selected ? const Color(0xfff5f2ec) : Colors.white,
     borderRadius: BorderRadius.circular(rpx(16)),
     child: InkWell(
       onTap: onTap,
@@ -730,15 +745,16 @@ class _Choice extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(rpx(16)),
           border: Border.all(
-            color: selected ? SoloColor.ink : SoloColor.hairline,
+            color: selected ? SoloColor.ink : const Color(0xffe8e4dc),
+            width: selected ? 1.5 : 1,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: rpx(22),
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : SoloColor.ink,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected ? SoloColor.ink : SoloColor.secondary,
           ),
         ),
       ),

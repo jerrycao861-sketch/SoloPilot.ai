@@ -171,45 +171,54 @@ class _SoloChatPageState extends State<SoloChatPage> {
 
     return Column(
       children: [
-        SizedBox(height: top + rpx(36)),
+        SizedBox(height: top + 16),
         Padding(
-          padding: EdgeInsets.only(bottom: rpx(6)),
+          padding: EdgeInsets.only(bottom: rpx(4)),
           child: Column(
             children: [
-              Container(
-                width: rpx(72),
-                height: rpx(72),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x14201c16),
-                      offset: Offset(0, 5),
-                      blurRadius: 18,
+              SizedBox.square(
+                dimension: 56,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x10201c16),
+                        offset: Offset(0, 4),
+                        blurRadius: 18,
+                      ),
+                    ],
+                  ),
+                  child: SoloPilotMascot(
+                    variant: MascotVariant.icon,
+                    size: 56,
+                    showIconBackground: false,
+                    interactive: false,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '有余',
+                    style: TextStyle(
+                      fontSize: rpx(26),
+                      fontWeight: FontWeight.w800,
+                      color: SoloColor.ink,
                     ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: SoloPilotMascot(
-                  variant: MascotVariant.icon,
-                  size: rpx(60),
-                  interactive: false,
-                ),
-              ),
-              SizedBox(height: rpx(6)),
-              Text(
-                '有余',
-                style: TextStyle(
-                  fontSize: rpx(26),
-                  fontWeight: FontWeight.w800,
-                  color: SoloColor.ink,
-                ),
-              ),
-              SizedBox(height: rpx(1)),
-              Text(
-                '你的个人经营副驾',
-                style: TextStyle(fontSize: rpx(18), color: SoloColor.muted),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: Color(0xff2d9b95),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -217,7 +226,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
         Expanded(
           child: ListView(
             controller: _scroll,
-            padding: EdgeInsets.fromLTRB(rpx(32), rpx(10), rpx(32), rpx(22)),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
             children: rows,
           ),
         ),
@@ -269,9 +278,9 @@ class _SoloChatPageState extends State<SoloChatPage> {
         padding: EdgeInsets.only(bottom: rpx(22)),
         child: Text(
           m.text,
-          style: TextStyle(
-            fontSize: rpx(26),
-            height: 1.68,
+          style: const TextStyle(
+            fontSize: 15,
+            height: 1.62,
             color: SoloColor.ink,
           ),
         ),
@@ -489,7 +498,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
                       isDense: true,
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(vertical: rpx(14)),
-                      hintText: '在这里输入你想跟 有余 说的话',
+                      hintText: '问问有余，或说说想接的活...',
                       hintStyle: TextStyle(
                         fontSize: rpx(25),
                         color: const Color(0xffaaa69e),
