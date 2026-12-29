@@ -1,27 +1,10 @@
-/* Foreground update check (lightweight; no Service Worker required).
+/* Foreground update check.
    The build stamps <meta name="solopilot-version"> and writes ./version.json.
    On every return to the foreground we re-fetch the tiny version file with a
-   timestamp (bypassing caches); a newer version shows a tiny top notice. */
+   timestamp (bypassing caches); a newer version shows a tiny top notice.
+   Service Worker caches only hashed static files (not HTML / version.json),
+   so this check keeps working after the asset cache is enabled. */
 (function () {
-  // Retire any old caching worker/cache left over from pre-v2.2 builds.
-  var retiring = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations()
-      .then(function (rs) { rs.forEach(function (r) { r.unregister(); }); })
-      .catch(function () {});
-  }
-  var retired = false;
-  try { retired = !!sessionStorage.getItem('solopilot-sw-retired'); } catch (_) {}
-  if (retiring && !retired) {
-    try { sessionStorage.setItem('solopilot-sw-retired', '1'); } catch (_) {}
-    window.setTimeout(function () { window.location.reload(); }, 300);
-  }
-  if ('caches' in window) {
-    caches.keys()
-      .then(function (keys) { keys.forEach(function (k) { caches.delete(k); }); })
-      .catch(function () {});
-  }
-
   var meta = document.querySelector('meta[name="solopilot-version"]');
   var current = meta ? (meta.getAttribute('content') || '') : '';
   if (!current || current.indexOf('__') === 0) return;

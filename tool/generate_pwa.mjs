@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Flutter H5 构建后处理（内测期关闭 Service Worker 离线缓存）：
+ * Flutter H5 构建后处理：
  *   - 每次构建生成 version.json（{"v":"YYYYMMDD-NN"}），并写入 index.html 的
  *     solopilot-version meta，供 version-check.js 做前台版本检测；
- *   - 不注入任何 serviceWorker.register(...)；只写退场用 sw.js 与
- *     flutter_service_worker.js（旧缓存 worker 更新后自动注销/清缓存/重载）；
+ *   - 写入轻量 Service Worker：只缓存带内容 hash 的静态资源（main/assets/
+ *     CanvasKit/字体），HTML 与 version.json 始终网络优先（no-store）；
  *   - 配合 `flutter build web --web-content-hash`，入口与静态资源自带内容 hash。
  *
  * 用法：flutter build web ... --web-content-hash
@@ -50,7 +50,7 @@ export function generate(dist = DIST, { version = versionFor() } = {}) {
     throw new Error(`构建产物不存在：${dist}，请先 flutter build web`);
   }
   let html = readFileSync(htmlPath, 'utf8');
-  // 旧版注入的 SW 注册块：一律移除，确保新访客不再注册任何离线缓存 worker。
+  // 旧版注入的 SW 注册块：一律移除（新注册逻辑在 web/index.html 里，只缓存静态资源）。
   html = html.replace(
     new RegExp(`[ \\t]*${START}[\\s\\S]*?${END}[ \\t]*\\n?`, 'g'),
     '',
@@ -86,10 +86,10 @@ export function generate(dist = DIST, { version = versionFor() } = {}) {
   writeFileSync(htmlPath, html);
   writeFileSync(resolve(dist, 'version.json'), JSON.stringify({ v: version }));
 
-  // 旧缓存 worker 的路径都换成退场开关；不写入任何 precache/离线逻辑。
-  const kill = readFileSync(resolve(HERE, 'pwa/sw.kill.js'), 'utf8');
-  writeFileSync(resolve(dist, 'sw.js'), kill);
-  writeFileSync(resolve(dist, 'flutter_service_worker.js'), kill);
+  // 同一份静态资源缓存 worker 写到旧 Flutter 默认路径，兼容旧注册。
+  const cacheSw = readFileSync(resolve(HERE, 'pwa/sw.cache.js'), 'utf8');
+  writeFileSync(resolve(dist, 'sw.js'), cacheSw);
+  writeFileSync(resolve(dist, 'flutter_service_worker.js'), cacheSw);
   return { version };
 }
 
@@ -102,5 +102,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (!args[i].startsWith('-')) dist = resolve(args[i]);
   }
   const result = generate(dist, version ? { version } : {});
-  console.log(`[version] ${result.version} · SW off（不注册离线缓存）`);
+  console.log(`[version] ${result.version} · SW 静态资源缓存（HTML/version 始终网络）`);
 }

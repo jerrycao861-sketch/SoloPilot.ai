@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,12 +36,17 @@ class PaApp extends StatefulWidget {
 
 class _PaAppState extends State<PaApp> {
   final _services = AppServices();
-  var _guestMode = false;
+
+  /// 演示站默认免登：手机裸链、主屏 start_url、二维码都直接进对话；
+  /// 想走欢迎开屏 → 登录流程时显式加 ?guest=0。原生端保持原行为。
+  final _guestMode = kIsWeb
+      ? Uri.base.queryParameters['guest'] != '0'
+      : Uri.base.queryParameters['guest'] == '1';
   late final Future<void> _startup;
   var _ready = false;
   late final GoRouter _router = GoRouter(
     navigatorKey: photoNavigator,
-    initialLocation: splashPath,
+    initialLocation: _guestMode ? homePath : splashPath,
     refreshListenable: widget.model,
     routes: zhuanleRoutes(
       services: _services,
@@ -67,16 +73,14 @@ class _PaAppState extends State<PaApp> {
   @override
   void initState() {
     super.initState();
-    _guestMode = Uri.base.queryParameters['guest'] == '1';
     GoRouter.optionURLReflectsImperativeAPIs = true;
     widget.model.addListener(_syncBusinessSession);
     _syncBusinessSession();
     _startup = widget.model
         .initialize()
         .then((_) async {
-          // The PC landing iframe / mobile QR link uses ?guest=1 for a
-          // zero-friction preview. The normal mobile root (no guest) still
-          // starts at the welcome splash and login page as before.
+          // 网页端默认免登直达对话：PC iframe、二维码、手机裸链和主屏入口
+          // 行为一致；?guest=0 才保留欢迎开屏 → 登录流程。
           if (_guestMode && widget.model.session == null) {
             await widget.model.loginByMockDevice(agreed: true);
           }

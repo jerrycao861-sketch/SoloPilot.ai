@@ -133,6 +133,15 @@
     })();
   </script>
   <script defer src="version-check.js"></script>
+  <script>
+    // 只缓存带 hash 的静态资源（sw.js 内判断）；HTML / version.json 始终走网络。
+    // 早注册，首次加载的 CanvasKit / 字体 / 资源就有机会被 SW 接管并缓存。
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('sw.js', { scope: './', updateViaCache: 'none' })
+        .catch(function () {});
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

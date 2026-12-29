@@ -14,9 +14,9 @@
 >
 > 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
 
-根地址是一站式双端入口：**桌面端**展示 PC 产品官网（含右侧同源 iPhone 在线体验台），**手机端**（宽度 < 768px 或 Mobile UA）自动进入 `./app/` 的原有移动 H5 完整功能。官网真机框通过 `./app/?embed=1&guest=1#/pages/splash/splash` 免登录进入体验账号，并支持三个推荐剧本一键复制 + `postMessage` 自动发送。
+根地址是一站式双端入口：**桌面端**展示 PC 产品官网（含右侧同源 iPhone 在线体验台），**手机端**（宽度 < 768px 或 Mobile UA）自动进入 `./app/` 的移动 H5。**网页端默认免登**：官网真机框、二维码、手机裸链与主屏 `start_url` 都直接进入体验账号的对话页，不再经过「开启有余」欢迎开屏；想查看欢迎开屏 → 登录流程，显式加 `?guest=0`。官网真机框支持三个推荐剧本一键复制 + `postMessage` 自动发送。
 
-强制入口：`?view=landing` 强制看 PC 官网（手机也生效）；`?embed=1` 强制看移动 App；`?embed=1&guest=1` 免登体验；直接访问 `./app/` 仍可使用原有开屏、登录页和全部移动功能。
+强制入口：`?view=landing` 强制看 PC 官网（手机也生效）；`?embed=1` 强制看移动 App；`?guest=0` 保留开屏/登录流程。
 
 ![SoloPilot 有余 PC 产品官网](docs/screenshots/landing-desktop.png)
 
@@ -83,7 +83,8 @@ PC 官网的真机框按真实手机屏幕 **390 × 844**（约 `0.462`）比例
 - **可部署代理**：`server/llm-proxy.mjs` 同时托管 H5 和本地代理；`server/cloudflare-worker.mjs` 可作为 GitHub Pages 的跨域后端。
 - **日期与倒计时刷新**：录制数据的“今天”是 2026-12-02；加载时会把日期、时间、周几和毫秒时间戳平移到访问当天，履约承诺截止时间会刷新为进入时刻后 10 分钟。
 - **缺失详情生成**：录制的卡片能打开的任务比录制的订单详情多；`lib/data/demo/demo_orders.dart` 会从任务行和订单摘要生成缺失的详情，避免点进任务后出现 404。
-- **内测期更新策略（v2.2）**：`web/` 只保留 manifest 与图标，**不注册 Service Worker 离线缓存**；旧缓存 worker 由 `tool/pwa/sw.kill.js` 退场开关注销并清理 CacheStorage。构建启用 `--web-content-hash`（main/assets 带内容 hash，`flutter_bootstrap.js` 也由 `generate_pwa` 做内容 hash）；`node tool/generate_pwa.mjs` 每次生成 `version.json`（如 `{"v":"20261229-01"}`）与 `solopilot-version` meta，`version-check.js` 在 `visibilitychange` / `pageshow` 切回前台时请求 `./version.json?t=时间戳`，发现新版本顶部显示“发现新版本，点此立即生效”。二维码与主屏入口不带 `?v` 版本号（`manifest.start_url: "."` -> `/app/`）。
+- **更新与加载策略（v2.3）**：构建启用 `--web-content-hash`（main/assets 带内容 hash，`flutter_bootstrap.js` 也由 `generate_pwa` 做内容 hash）；`node tool/generate_pwa.mjs` 每次生成 `version.json` 与 `solopilot-version` meta，`version-check.js` 在切回前台时请求 `./version.json?t=时间戳`，发现新版本顶部显示“发现新版本，点此立即生效”。**静态资源缓存 SW** 只缓存带 hash 的 main/assets、CanvasKit 和字体；**导航 HTML 与 version.json 永远网络优先（no-store）**，不会把旧页面锁住。旧 `zhuanqiandazi-*` 缓存会在激活时清掉；二维码/主屏入口不带 `?v`（`manifest.start_url: "."` -> `/app/`，默认免登）。
+- **移动首屏瘦身**：`web/fonts/NotoSansCJKsc-Regular.otf` 从“GB2312 全 6763 字（1.59 MB）”缩到“项目用字 + GB2312 一级常用字 + ASCII（约 0.82 MB，3894 字）”，脚本 `tool/subset_web_font.py` 可复现；重复打开时 main/CanvasKit/字体由静态资源 SW 直接命中缓存。
 
 代码里的内部模块还沿用原型阶段的命名（例如 `zhuanle/v1` 卡片目录和 `zhuanle_*` 文件），公开品牌统一为 **SoloPilot--有余**。
 
@@ -137,7 +138,7 @@ landing/                PC 产品官网（纯静态 HTML/CSS/JS + 动态二维�
   sw.js                 旧根路径 PWA 的退场开关（避免旧缓存拦截官网）
 server/                 本地代理、Cloudflare Worker、系统提示词
 test/                   数据与交互测试
-tool/                   PWA 生成、站点组装脚本
+tool/                   PWA 生成、站点组装、字体子集脚本
 web/                    H5 外壳、PWA 资源、静态素材
 docs/                   品牌图与 README 截图
 .env.example            本地代理配置示例（真实 key 只放 .env，不提交）
@@ -158,7 +159,7 @@ flutter build web --target lib/main_web.dart --no-web-resources-cdn \
   --web-content-hash \
   --base-href "/SoloPilot.ai/app/" \
   --dart-define=LLM_PROXY_URL=https://zhuanqiandazi-llm.jerrycao861.workers.dev/api/llm/chat
-# 写 version.json / 版本 meta；同时写入退场用 sw.js（不注册、不缓存）
+# 写 version.json / 版本 meta；写入静态资源缓存 sw.js（HTML/version 始终网络）
 # CI 会自动用 GITHUB_RUN_NUMBER 生成 20261229-01 式版本，本地默认 date-HHmm。
 node tool/generate_pwa.mjs
 

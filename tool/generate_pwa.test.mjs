@@ -1,4 +1,4 @@
-/** node --test tool/generate_pwa.test.mjs：内测期无 SW 缓存 + 版本检测约束。 */
+/** node --test tool/generate_pwa.test.mjs：静态资源缓存 SW + 版本检测 + 入口约束。 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ test('build version uses the 20261229-01 shape', () => {
   assert.match(versionFor(at, {}), /^20261229-\d{4}$/);
 });
 
-test('build stops registering SW and stamps version for foreground checks', () => {
+test('build ships an asset-only cache SW and stamps version for foreground checks', () => {
   const dist = mkdtempSync(join(tmpdir(), 'pwa-off-'));
   try {
     mkdirSync(join(dist, 'assets'));
@@ -37,7 +37,6 @@ test('build stops registering SW and stamps version for foreground checks', () =
 
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
     assert.match(html, /name="solopilot-version" content="20261229-01"/);
-    assert.doesNotMatch(html, /serviceWorker\.register/);
     assert.doesNotMatch(html, /pwa:sw:start/);
     assert.equal(
       readFileSync(join(dist, 'version.json'), 'utf8'),
@@ -49,11 +48,14 @@ test('build stops registering SW and stamps version for foreground checks', () =
 
     for (const name of ['sw.js', 'flutter_service_worker.js']) {
       const sw = readFileSync(join(dist, name), 'utf8');
-      assert.match(sw, /self\.registration\.unregister\(\)/);
-      assert.match(sw, /caches\.delete\(/);
-      assert.doesNotMatch(sw, /addEventListener\(['"]fetch['"]/);
-      assert.doesNotMatch(sw, /caches\.open\(/);
-      assert.doesNotMatch(sw, /skipWaiting.*precache/);
+      assert.match(sw, /addEventListener\('fetch'/);
+      assert.match(sw, /caches\.open\(CACHE\)/);
+      assert.match(sw, /self\.skipWaiting\(\)/);
+      assert.match(sw, /cache: 'no-store'/);
+      assert.match(sw, /request\.mode === 'navigate'/);
+      assert.match(sw, /version\.json/);
+      assert.doesNotMatch(sw, /unregister\(\)/);
+      assert.match(sw, /rel\.startsWith\('assets\/'\)/);
     }
 
     generate(dist, { version: '20261229-01' });
@@ -90,6 +92,21 @@ test('entry URLs are clean and foreground check watches visibilitychange', () =>
     assert.match(js, /version\.json\?t=' \+ Date\.now\(\)/);
     assert.match(js, /发现新版本，点此立即生效/);
     assert.match(js, /location\.reload\(\)/);
-    assert.match(js, /getRegistrations\(\)/);
+    assert.doesNotMatch(js, /getRegistrations\(\)/);
+    assert.doesNotMatch(js, /caches\.delete\(/);
   }
+  assert.match(app, /serviceWorker[\s\S]*register\('sw\.js'/);
+  assert.match(app, /updateViaCache: 'none'/);
+  assert.doesNotMatch(landing, /serviceWorker/);
+});
+
+test('plain mobile entry defaults to guest demo; guest=0 keeps the login flow', () => {
+  const app = readFileSync(join(ROOT, 'lib/app.dart'), 'utf8');
+  assert.match(app, /kIsWeb[\s\S]*queryParameters\['guest'\] != '0'/);
+  assert.match(app, /initialLocation: _guestMode \? homePath : splashPath/);
+  const sw = readFileSync(join(ROOT, 'tool/pwa/sw.cache.js'), 'utf8');
+  assert.match(sw, /solopilot-static-v1/);
+  assert.match(sw, /request\.mode === 'navigate'/);
+  assert.match(sw, /cache: 'no-store'/);
+  assert.match(sw, /event\.waitUntil\(cache\.put/);
 });
