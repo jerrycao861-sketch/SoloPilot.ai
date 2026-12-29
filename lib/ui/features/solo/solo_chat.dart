@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/rpx.dart';
+import '../../../data/services/platform_speech.dart';
 import '../../core/solo_pilot_mascot.dart';
 import '../../../data/solo_store.dart';
 import 'solo_cards.dart';
@@ -32,7 +33,11 @@ class _SoloChatPageState extends State<SoloChatPage> {
   final _input = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
+  final SpeechInput _speech = platformSpeech();
   bool _menu = false;
+  bool _listening = false;
+  String? _hint;
+  Timer? _hintTimer;
 
   SoloStore get store => widget.store;
 
@@ -40,12 +45,20 @@ class _SoloChatPageState extends State<SoloChatPage> {
   void initState() {
     super.initState();
     store.addListener(_onStore);
+    _input.addListener(_onInput);
     WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToEnd());
+  }
+
+  void _onInput() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     store.removeListener(_onStore);
+    _input.removeListener(_onInput);
+    _hintTimer?.cancel();
+    if (_listening) _speech.finish();
     _input.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -75,11 +88,62 @@ class _SoloChatPageState extends State<SoloChatPage> {
     );
   }
 
+  void _showHint(String text) {
+    _hintTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _hint = text);
+    _hintTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _hint = null);
+    });
+  }
+
+  /// Reference-style mic: browser speech recognition fills the composer so the
+  /// transcript stays editable before sending. Unsupported browsers get a
+  /// small inline hint instead of a dead control.
+  Future<void> _voice() async {
+    if (_listening) {
+      _speech.finish();
+      return;
+    }
+    if (!_speech.available) {
+      _showHint('当前浏览器不支持语音输入，可以直接用文字输入');
+      return;
+    }
+    if (store.chatBusy) return;
+    setState(() {
+      _listening = true;
+      _menu = false;
+      _hint = '正在听，请直接说话…';
+    });
+    try {
+      final heard = await _speech.listen();
+      if (!mounted) return;
+      if (heard != null && heard.trim().isNotEmpty) {
+        _input.text = heard.trim();
+        _input.selection = TextSelection.collapsed(offset: _input.text.length);
+        _focus.requestFocus();
+        setState(() => _hint = null);
+      } else {
+        _showHint('没有听清，再说一次，或直接输入文字');
+      }
+    } on SpeechFailure catch (e) {
+      if (mounted) _showHint(e.message);
+    } catch (_) {
+      if (mounted) _showHint('语音识别暂不可用，请使用文字输入');
+    } finally {
+      if (mounted) setState(() => _listening = false);
+    }
+  }
+
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || store.chatBusy) return;
+    if (_listening) _speech.finish();
     if (preset == null) _input.clear();
-    setState(() => _menu = false);
+    setState(() {
+      _menu = false;
+      _hint = null;
+    });
     unawaited(store.submitText(text));
   }
 
@@ -369,105 +433,126 @@ class _SoloChatPageState extends State<SoloChatPage> {
 
   Widget _composer() {
     final enabled = !store.chatBusy;
+    final hasText = _input.text.trim().isNotEmpty;
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: SoloColor.hairline)),
-      ),
-      padding: EdgeInsets.fromLTRB(rpx(20), rpx(10), rpx(18), rpx(10)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      color: Colors.white,
+      padding: EdgeInsets.fromLTRB(rpx(28), rpx(6), rpx(28), rpx(10)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Container(
-              constraints: BoxConstraints(minHeight: rpx(82)),
-              padding: EdgeInsets.symmetric(horizontal: rpx(18)),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(rpx(41)),
-                border: Border.all(color: SoloColor.hairline),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0a201c16),
-                    offset: Offset(0, 4),
-                    blurRadius: 16,
-                  ),
-                ],
-              ),
-              child: TextField(
-                controller: _input,
-                focusNode: _focus,
-                enabled: enabled,
-                minLines: 1,
-                maxLines: 4,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _send(),
-                style: TextStyle(fontSize: rpx(24), color: SoloColor.ink),
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: rpx(14)),
-                  hintText: '直接回答有余，或点右侧快捷对话',
-                  hintStyle: TextStyle(
-                    fontSize: rpx(23),
-                    color: SoloColor.muted,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: rpx(6)),
-          Semantics(
-            button: true,
-            label: _menu ? '收起快捷对话' : '快捷对话',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(rpx(24)),
-              onTap: () => setState(() => _menu = !_menu),
-              child: Container(
-                width: rpx(72),
-                height: rpx(72),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _menu ? SoloColor.soft : Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  _menu ? Icons.close_rounded : Icons.menu_rounded,
-                  size: rpx(30),
+          if (_hint != null)
+            Padding(
+              padding: EdgeInsets.only(bottom: rpx(8)),
+              child: Text(
+                _hint!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: rpx(20),
                   color: SoloColor.secondary,
+                  height: 1.4,
                 ),
               ),
             ),
-          ),
-          SizedBox(width: rpx(4)),
-          Semantics(
-            button: true,
-            enabled: enabled,
-            label: '发送',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(rpx(34)),
-              onTap: enabled ? () => _send() : null,
-              child: Container(
-                width: rpx(70),
-                height: rpx(70),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: enabled ? SoloColor.ink : SoloColor.hairline,
-                  shape: BoxShape.circle,
+          Container(
+            constraints: BoxConstraints(minHeight: rpx(104)),
+            padding: EdgeInsets.only(left: rpx(24), right: rpx(8)),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(rpx(52)),
+              border: Border.all(color: SoloColor.hairline),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0c201c16),
+                  offset: Offset(0, 3),
+                  blurRadius: 16,
                 ),
-                child: Icon(
-                  Icons.arrow_upward_rounded,
-                  size: rpx(30),
-                  color: enabled ? Colors.white : SoloColor.muted,
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    focusNode: _focus,
+                    enabled: enabled,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                    cursorColor: SoloColor.ink,
+                    style: TextStyle(fontSize: rpx(25), color: SoloColor.ink),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: rpx(14)),
+                      hintText: '在这里输入你想跟 有余 说的话',
+                      hintStyle: TextStyle(
+                        fontSize: rpx(25),
+                        color: const Color(0xffaaa69e),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (hasText)
+                  _pillButton(
+                    icon: Icons.arrow_upward_rounded,
+                    label: '发送',
+                    color: enabled ? SoloColor.ink : SoloColor.muted,
+                    iconColor: Colors.white,
+                    filled: true,
+                    onTap: enabled ? () => _send() : null,
+                  )
+                else
+                  _pillButton(
+                    icon: _listening
+                        ? Icons.mic_rounded
+                        : Icons.mic_none_rounded,
+                    label: _listening ? '停止语音输入' : '语音输入',
+                    color: _listening ? SoloColor.coral : SoloColor.secondary,
+                    onTap: enabled ? _voice : null,
+                  ),
+                _pillButton(
+                  icon: _menu ? Icons.close_rounded : Icons.menu_rounded,
+                  label: _menu ? '收起快捷对话' : '快捷对话',
+                  color: SoloColor.secondary,
+                  onTap: () => setState(() => _menu = !_menu),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _pillButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    required Color color,
+    Color? iconColor,
+    bool filled = false,
+  }) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: label,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(rpx(34)),
+      onTap: onTap,
+      child: Container(
+        width: rpx(72),
+        height: rpx(72),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: filled ? color : Colors.transparent,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: rpx(40), color: iconColor ?? color),
+      ),
+    ),
+  );
 }
 
 class _TypingRow extends StatelessWidget {

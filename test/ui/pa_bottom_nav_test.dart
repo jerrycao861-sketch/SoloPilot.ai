@@ -26,7 +26,7 @@ void main() {
       find.byKey(const ValueKey('bottom-nav-icon-0')),
     );
     final activeLabel = tester.getRect(find.text('有余'));
-    expect(icon.height, closeTo(20.8, .05));
-    expect(activeLabel.top - icon.bottom, closeTo(2.6, .05));
+    expect(icon.height, closeTo(23.92, .05));
+    expect(activeLabel.top - icon.bottom, closeTo(3.64, .05));
   });
 }

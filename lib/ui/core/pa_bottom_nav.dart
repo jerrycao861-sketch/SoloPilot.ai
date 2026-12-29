@@ -30,18 +30,14 @@ class PaBottomNav extends StatelessWidget {
         // 桌面官网把 H5 放进手机外框时没有系统安全区；给底部圆角留出
         // 呼吸空间，避免最下面的 tab 文字贴住边框。有系统安全区的
         // 真机仍按系统值走，不会被额外垫高。
-        minimum: EdgeInsets.only(bottom: rpx(32)),
+        minimum: EdgeInsets.only(bottom: rpx(36)),
         child: SizedBox(
-          height: rpx(96),
+          height: rpx(112),
           child: Row(
             children: [
               for (var i = 0; i < _labels.length; i++)
                 Expanded(
-                  child: _item(
-                    i,
-                    active: i == index,
-                    style: style,
-                  ),
+                  child: _item(i, active: i == index, style: style),
                 ),
             ],
           ),
@@ -73,14 +69,14 @@ class PaBottomNav extends StatelessWidget {
               kind: _TabKind.values[i],
               active: active,
               color: color,
-              size: rpx(40),
+              size: rpx(46),
               background: style.canvas,
             ),
-            SizedBox(height: rpx(5)),
+            SizedBox(height: rpx(7)),
             Text(
               _labels[i],
               style: TextStyle(
-                fontSize: rpx(22),
+                fontSize: rpx(24),
                 height: 1.2,
                 fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                 color: color,
