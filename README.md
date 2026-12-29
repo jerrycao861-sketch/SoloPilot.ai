@@ -59,6 +59,16 @@
 - 要求模型只返回 JSON：`{"reply":"...", "card": null | {...}}`；`opportunity / guardrail / arrears` 三种受控卡片由客户端解析，卡片按钮再写回 Store。三个官网固定示例走本地规则，不依赖模型是否稳定。
 - `server/cloudflare-worker.mjs` 与 `server/llm-proxy.mjs` 都接 `context` 并返回 `{reply, card?}`。Worker 需重新部署后生效（见下）。
 
+### 博查实时行情核价 Tool（机会体检卡）
+
+- 机会体检卡会自动请求 Worker 的 `POST /api/market/quote`（`lib/data/solo_market.dart` → `SoloMarketClient`），在卡内显示 **博查实时行情参考**：市场参考均价、常见区间、公开报价样本数、可点击的来源标题/站点/时间与查询词。
+- Worker（`server/cloudflare-worker.mjs` → `server/market-quote.mjs`、`server/bocha-mcp.mjs`）通过博查官方 **MCP** `https://mcp.bochaai.com/mcp` 的 `bocha_web_search` 工具实时检索；密钥只存 Cloudflare secret `BOCHA_API_KEY`，不进 H5、不进仓库。
+- 均价完全来自本次博查返回的 `Title / URL / Description`：用正则提取 `¥/元` 价格样本，按 `页 / 单 / 小时 / 套 / …` 分组，剔除同页里的“主图 / 首页”等错类别价格与异常值，主口径取修剪均值；来源只列实际贡献样本的 URL，绝不编造价格或来源。
+- 卡片状态机：`loading → ok / no_samples / error`；失败时显示具体原因（如 401）并保留「重新核价」，本地时薪估算与排期判断不受影响；状态与来源随卡片写入 Store 持久化。
+- 本地模拟成功态可用 `--dart-define=MARKET_PROXY_URL=http://127.0.0.1:.../api/market/quote`；未设置时从 `LLM_PROXY_URL` 自动派生同域 `/api/market/quote`。
+- 部署：`wrangler secret put BOCHA_API_KEY --name zhuanqiandazi-llm`，再执行上方 Worker 部署命令。测试：`node --test tool/market_quote.test.mjs`（已接入 CI）。
+- **当前 key 状态**：`api-key-20261229…` 能通过博查 MCP 的 `initialize` / `tools/list` 鉴权，但 `bocha_web_search` 调用返回 `401 Invalid API KEY`；需在博查开放平台确认该账号已开通 **Web Search API** 并有额度（或换成有效的 `sk-` key）。Worker 已按 401 约定返回，卡片会显示「博查搜索鉴权失败（401）· 重新核价」；开通后无需改代码，重新部署/更新 secret 即可自动出真实行情。
+
 ### 5. 其它 P0 修正
 
 - PC 官网 `#mobile` 标题错字修正；示例 ① 的有效时薪改为 `¥267/h`，与卡片/Store 一致。

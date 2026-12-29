@@ -301,6 +301,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
         onOpenTask: () {
           if (taskId.isNotEmpty) widget.onOpenTask(taskId);
         },
+        onRefreshMarket: () => store.refreshMarketQuote(m.id),
       ),
       'guardrail' => GuardrailCard(
         message: m,

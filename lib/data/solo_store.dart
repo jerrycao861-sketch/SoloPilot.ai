@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/models/availability.dart';
 import 'solo_llm.dart';
+import 'solo_market.dart';
 import 'solo_store_storage.dart';
 
 const weekDayNames = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
@@ -276,6 +277,9 @@ class SoloStore extends ChangeNotifier {
   final DateTime Function() _clock;
   SoloLlmClient? llm;
 
+  /// Bocha-backed market quote client; owns no key, calls the Worker tool.
+  SoloMarketClient? market;
+
   // ---- profile / business baseline ----------------------------------------
   String name = '林小满';
   String role = '独立视觉 & 电商设计师';
@@ -452,6 +456,18 @@ class SoloStore extends ChangeNotifier {
         for (final m in (j['chat'] as List? ?? const []))
           if (m is Map) SoloChatMessage.fromJson(Map<String, dynamic>.from(m)),
       ];
+      for (final m in chat) {
+        if (m.kind != 'opportunity') continue;
+        final quote = m.data['market'];
+        if (quote is Map && quote['status'] == 'loading') {
+          m.data['market'] = {
+            ...Map<String, dynamic>.from(quote),
+            'status': 'error',
+            'error': 'interrupted',
+            'message': '上次实时核价被中断，点「重新核价」再查一次',
+          };
+        }
+      }
       // Older builds stored the handoff inside 「…」; strip the legacy quotes
       // on restore so an existing localStorage snapshot is cleaned too.
       for (var i = 0; i < chat.length; i++) {
@@ -1126,7 +1142,7 @@ class SoloStore extends ChangeNotifier {
       '比你的 ¥${minHourlyRate.round()}/h 底线高 $delta%。$slotLabel 目前空闲，刚好放得下。'
       '要不要我写进排期？',
     );
-    _addCard('opportunity', {
+    final card = _addCard('opportunity', {
       'title': '机会体检与排期提案',
       'state': 'pending',
       'price': price,
@@ -1147,6 +1163,7 @@ class SoloStore extends ChangeNotifier {
       'description': description,
       'taskId': '',
     });
+    if (market != null) unawaited(refreshMarketQuote(card.id));
   }
 
   Future<void> _answerLlm(String text) async {
@@ -1203,7 +1220,7 @@ class SoloStore extends ChangeNotifier {
     final slot = _freeSlotFor(total);
     if (slot == null) return;
     final title = '${card['taskTitle'] ?? '新报价'}';
-    _addCard('opportunity', {
+    final message = _addCard('opportunity', {
       'title': '机会体检与排期提案',
       'state': 'pending',
       'price': price,
@@ -1225,6 +1242,63 @@ class SoloStore extends ChangeNotifier {
       'description': '${card['description'] ?? '自由问答生成的机会提案，确认后写入排期。'}',
       'taskId': '',
     });
+    if (market != null) unawaited(refreshMarketQuote(message.id));
+  }
+
+  /// Ask the Bocha market tool for a live benchmark and fold the result into
+  /// the opportunity card. Loading/ok/no_samples/error are all card state, so
+  /// a reload never loses the evidence or source URLs.
+  Future<void> refreshMarketQuote(String messageId) async {
+    final m = _messageById(messageId);
+    if (m == null || m.kind != 'opportunity') return;
+    final current = m.data['market'];
+    if (current is Map && current['status'] == 'loading') return;
+    final token = (m.data['_marketToken'] as int? ?? 0) + 1;
+    m.data['_marketToken'] = token;
+    m.data['market'] = {'status': 'loading'};
+    _persist();
+    notifyListeners();
+    final client = market;
+    if (client == null) {
+      m.data['market'] = {
+        'status': 'error',
+        'error': 'market_not_configured',
+        'message': '实时核价服务还没有连接，请稍后再试',
+      };
+      _persist();
+      notifyListeners();
+      return;
+    }
+    final reply = await client.quote({
+      'taskTitle': '${m.data['taskTitle'] ?? '新报价'}',
+      'price': m.data['price'] ?? 0,
+      'baseHours': m.data['baseHours'] ?? 0,
+      'revisions': m.data['revisions'] ?? 0,
+      'totalHours': m.data['totalHours'] ?? 0,
+      'hourlyRate': m.data['hourlyRate'] ?? 0,
+      'minRate': m.data['minRate'] ?? minHourlyRate,
+    });
+    final latest = _messageById(messageId);
+    if (latest == null || latest.data['_marketToken'] != token) return;
+    if (reply.quote != null) {
+      final quote = Map<String, dynamic>.from(reply.quote!);
+      final status = '${quote['status'] ?? 'ok'}';
+      quote['status'] = status == 'ok' ? 'ok' : 'no_samples';
+      if ('${quote['fetchedAt'] ?? ''}'.isEmpty) {
+        quote['fetchedAt'] = DateTime.now().toUtc().toIso8601String();
+      }
+      latest.data['market'] = quote;
+    } else {
+      latest.data['market'] = {
+        'status': 'error',
+        'error': reply.error ?? 'market_unavailable',
+        'message': reply.message ?? '实时行情暂时不可用，请稍后重试',
+        if (reply.upstreamStatus != null)
+          'upstreamStatus': reply.upstreamStatus,
+      };
+    }
+    _persist();
+    notifyListeners();
   }
 
   // ---- card actions --------------------------------------------------------

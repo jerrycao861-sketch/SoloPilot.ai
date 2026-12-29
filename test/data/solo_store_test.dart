@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:zhuanqiandazi/data/solo_market.dart';
 import 'package:zhuanqiandazi/data/solo_store.dart';
 import 'package:zhuanqiandazi/domain/models/availability.dart';
 import 'package:zhuanqiandazi/data/solo_store_storage.dart';
@@ -323,6 +325,124 @@ void main() {
   );
 
   test(
+    'opportunity card folds in a grounded Bocha market quote and persists it',
+    () async {
+      final s = fresh();
+      final fake = _FakeMarket([
+        SoloMarketReply(
+          quote: {
+            'status': 'ok',
+            'provider': '博查搜索',
+            'tool': 'bocha_web_search',
+            'query': '电商详情页设计 改版 报价 多少钱一页 2026',
+            'fetchedAt': '2026-12-30T07:00:00.000Z',
+            'average': 650,
+            'low': 180,
+            'high': 5000,
+            'unit': '页',
+            'sampleCount': 4,
+            'groups': [
+              {
+                'unit': '页',
+                'average': 650,
+                'low': 180,
+                'high': 5000,
+                'count': 4,
+              },
+              {
+                'unit': '小时',
+                'average': 125,
+                'low': 50,
+                'high': 300,
+                'count': 2,
+              },
+            ],
+            'summary': '近期 4 条公开报价样本显示，按页行情约 ¥180–¥5000/页，市场参考均价约 ¥650/页。',
+            'note': '公开网页报价样本，仅供议价参考',
+            'sources': [
+              {
+                'title': '专业制作详情页的费用预算',
+                'url': 'https://gz.zx.zbj.com/baike/44978.html',
+                'site': '猪八戒网',
+                'date': '2026-06-18',
+              },
+            ],
+          },
+        ),
+      ]);
+      s.market = fake;
+      await s.submitText(
+        '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final card = s.chat.lastWhere((m) => m.kind == 'opportunity');
+      expect(fake.requests, hasLength(1));
+      expect(fake.requests.single['taskTitle'], '电商详情页改版');
+      expect(fake.requests.single['hourlyRate'], 267);
+      final market = Map<String, dynamic>.from(card.data['market'] as Map);
+      expect(market['status'], 'ok');
+      expect(market['average'], 650);
+      expect(market['unit'], '页');
+      expect(market['sampleCount'], 4);
+      expect(
+        (market['sources'] as List).first['url'],
+        'https://gz.zx.zbj.com/baike/44978.html',
+      );
+      expect(card.data['state'], 'pending');
+
+      final restored = SoloStore(restore: true);
+      final restoredCard = restored.chat.lastWhere(
+        (m) => m.kind == 'opportunity',
+      );
+      expect((restoredCard.data['market'] as Map)['average'], 650);
+      expect((restoredCard.data['market'] as Map)['status'], 'ok');
+    },
+  );
+
+  test(
+    'Bocha quote failure stays visible on the card and retry can recover',
+    () async {
+      final s = fresh();
+      final fake = _FakeMarket([
+        SoloMarketReply.failure(
+          'bocha_auth_failed',
+          message: '博查搜索鉴权失败（401）',
+          upstreamStatus: 401,
+        ),
+        SoloMarketReply(
+          quote: {
+            'status': 'ok',
+            'average': 650,
+            'low': 180,
+            'high': 5000,
+            'unit': '页',
+            'sampleCount': 4,
+            'fetchedAt': '2026-12-30T07:00:00.000Z',
+            'sources': <Map<String, dynamic>>[],
+          },
+        ),
+      ]);
+      s.market = fake;
+      await s.submitText(
+        '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final card = s.chat.lastWhere((m) => m.kind == 'opportunity');
+      var market = Map<String, dynamic>.from(card.data['market'] as Map);
+      expect(market['status'], 'error');
+      expect(market['error'], 'bocha_auth_failed');
+      expect(market['message'], contains('401'));
+      expect(fake.requests, hasLength(1));
+
+      await s.refreshMarketQuote(card.id);
+      market = Map<String, dynamic>.from(card.data['market'] as Map);
+      expect(market['status'], 'ok');
+      expect(market['average'], 650);
+      expect(fake.requests, hasLength(2));
+    },
+  );
+
+  test(
     'persistence round-trips tasks/cards/onboarding and reset restores seed',
     () async {
       clearSoloStore();
@@ -345,4 +465,19 @@ void main() {
       expect(restored.availableBalance, 4150);
     },
   );
+}
+
+class _FakeMarket extends SoloMarketClient {
+  _FakeMarket(this._replies) : super(http.Client());
+  final List<SoloMarketReply> _replies;
+  final requests = <Map<String, dynamic>>[];
+
+  @override
+  Future<SoloMarketReply> quote(Map<String, dynamic> request) async {
+    requests.add(Map<String, dynamic>.from(request));
+    if (_replies.isEmpty) {
+      return SoloMarketReply.failure('empty_fake');
+    }
+    return _replies.removeAt(0);
+  }
 }

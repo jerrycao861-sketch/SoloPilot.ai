@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/rpx.dart';
+import '../../../data/services/open_url.dart';
 import '../../../data/solo_store.dart';
 import 'solo_ui.dart';
 
@@ -83,12 +84,14 @@ class OpportunityCard extends StatelessWidget {
     required this.onConfirm,
     required this.onDismiss,
     required this.onOpenTask,
+    required this.onRefreshMarket,
   });
 
   final SoloChatMessage message;
   final VoidCallback onConfirm;
   final VoidCallback onDismiss;
   final VoidCallback onOpenTask;
+  final VoidCallback onRefreshMarket;
 
   @override
   Widget build(BuildContext context) {
@@ -178,6 +181,13 @@ class OpportunityCard extends StatelessWidget {
               ),
             ],
           ),
+          if (d['market'] is Map) ...[
+            SizedBox(height: rpx(14)),
+            _MarketQuotePanel(
+              market: Map<String, dynamic>.from(d['market'] as Map),
+              onRetry: onRefreshMarket,
+            ),
+          ],
           SizedBox(height: rpx(20)),
           Container(
             padding: EdgeInsets.symmetric(
@@ -298,6 +308,432 @@ class OpportunityCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+String _marketMoney(num value) => yuan(value, cents: false);
+
+String _marketClock(String raw) {
+  final d = DateTime.tryParse(raw)?.toLocal();
+  if (d == null) return '实时';
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${d.month}/${d.day} ${two(d.hour)}:${two(d.minute)}';
+}
+
+bool _safeSourceUrl(String url) {
+  final uri = Uri.tryParse(url);
+  return uri != null &&
+      (uri.scheme == 'https' || uri.scheme == 'http') &&
+      uri.host.isNotEmpty;
+}
+
+/// A live, source-backed Bocha market benchmark inside the opportunity card.
+/// It is deliberately grounded: every number comes from the search result
+/// descriptions, and the exact source links are shown underneath.
+class _MarketQuotePanel extends StatelessWidget {
+  const _MarketQuotePanel({required this.market, required this.onRetry});
+
+  final Map<String, dynamic> market;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = '${market['status'] ?? 'loading'}';
+    final rawSources = market['sources'];
+    final sources = <Map<String, dynamic>>[
+      if (rawSources is List)
+        for (final item in rawSources)
+          if (item is Map)
+            Map<String, dynamic>.from(item).cast<String, dynamic>(),
+    ];
+    final fetched = _marketClock('${market['fetchedAt'] ?? ''}');
+    return Container(
+      key: const ValueKey('bocha-market-quote'),
+      padding: EdgeInsets.all(rpx(16)),
+      decoration: BoxDecoration(
+        color: const Color(0xfff4faf9),
+        borderRadius: BorderRadius.circular(rpx(16)),
+        border: Border.all(color: const Color(0xffd9eeeb)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.travel_explore_rounded,
+                size: rpx(22),
+                color: SoloColor.teal,
+              ),
+              SizedBox(width: rpx(7)),
+              Expanded(
+                child: Text(
+                  '博查实时行情参考',
+                  style: TextStyle(
+                    fontSize: rpx(22),
+                    fontWeight: FontWeight.w800,
+                    color: SoloColor.ink,
+                  ),
+                ),
+              ),
+              if (status == 'loading')
+                Text(
+                  '查询中…',
+                  style: TextStyle(fontSize: rpx(18), color: SoloColor.teal),
+                )
+              else if (status == 'ok' || status == 'no_samples')
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        color: SoloColor.teal,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: rpx(5)),
+                    Text(
+                      '博查搜索 · $fetched',
+                      style: TextStyle(
+                        fontSize: rpx(18),
+                        color: SoloColor.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          SizedBox(height: rpx(12)),
+          if (status == 'loading')
+            Row(
+              children: [
+                SizedBox(
+                  width: rpx(26),
+                  height: rpx(26),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: SoloColor.teal,
+                  ),
+                ),
+                SizedBox(width: rpx(10)),
+                Expanded(
+                  child: Text(
+                    '正在查近期公开报价，给你的 ¥${_marketMoney((market['price'] as num?) ?? 0).replaceAll('¥', '')} 报价找个市场参照…',
+                    style: TextStyle(
+                      fontSize: rpx(20),
+                      height: 1.5,
+                      color: SoloColor.secondary,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else if (status == 'error')
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.cloud_off_rounded,
+                      size: rpx(23),
+                      color: SoloColor.secondary,
+                    ),
+                    SizedBox(width: rpx(8)),
+                    Expanded(
+                      child: Text(
+                        '${market['message'] ?? '实时行情暂时不可用'}',
+                        style: TextStyle(
+                          fontSize: rpx(20),
+                          height: 1.5,
+                          color: SoloColor.secondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: rpx(8)),
+                Row(
+                  children: [
+                    Text(
+                      '本地估算与排期判断不受影响',
+                      style: TextStyle(
+                        fontSize: rpx(17),
+                        color: SoloColor.muted,
+                      ),
+                    ),
+                    Spacer(),
+                    TextButton(
+                      onPressed: onRetry,
+                      style: TextButton.styleFrom(
+                        foregroundColor: SoloColor.teal,
+                        minimumSize: const Size(0, 32),
+                        padding: EdgeInsets.symmetric(horizontal: rpx(8)),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        '重新核价',
+                        style: TextStyle(
+                          fontSize: rpx(20),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            )
+          else if (market['average'] is num && market['unit'] is String)
+            _marketResult(market, fetched, sources)
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${market['summary'] ?? '博查已返回网页，但暂未提取到可比的公开报价样本。'}',
+                  style: TextStyle(
+                    fontSize: rpx(20),
+                    height: 1.55,
+                    color: SoloColor.secondary,
+                  ),
+                ),
+                if (sources.isNotEmpty) ...[
+                  SizedBox(height: rpx(8)),
+                  _MarketSources(sources: sources),
+                ],
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: onRetry,
+                    style: TextButton.styleFrom(
+                      foregroundColor: SoloColor.teal,
+                      minimumSize: const Size(0, 32),
+                      padding: EdgeInsets.symmetric(horizontal: rpx(8)),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      '重新核价',
+                      style: TextStyle(
+                        fontSize: rpx(20),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _marketResult(
+    Map<String, dynamic> m,
+    String fetched,
+    List<Map<String, dynamic>> sources,
+  ) {
+    final average = (m['average'] as num).toDouble();
+    final low = (m['low'] as num?)?.toDouble() ?? average;
+    final high = (m['high'] as num?)?.toDouble() ?? average;
+    final unit = '${m['unit']}';
+    final suffix = unit == '小时' ? '/h' : '/$unit';
+    final count = (m['sampleCount'] as num?)?.toInt() ?? 0;
+    final groups = m['groups'] is List
+        ? (m['groups'] as List).whereType<Map<Object?, Object?>>().toList()
+        : const <Map<Object?, Object?>>[];
+    final others = groups
+        .where((g) => '${g['unit']}' != unit)
+        .where((g) => g['average'] is num)
+        .take(2)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '市场参考均价',
+                    style: TextStyle(
+                      fontSize: rpx(18),
+                      color: SoloColor.secondary,
+                    ),
+                  ),
+                  SizedBox(height: rpx(2)),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        _marketMoney(average),
+                        style: tabular(
+                          size: 36,
+                          weight: FontWeight.w800,
+                          color: SoloColor.ink,
+                        ),
+                      ),
+                      Text(
+                        suffix,
+                        style: TextStyle(
+                          fontSize: rpx(21),
+                          fontWeight: FontWeight.w700,
+                          color: SoloColor.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '常见区间',
+                  style: TextStyle(
+                    fontSize: rpx(17),
+                    color: SoloColor.secondary,
+                  ),
+                ),
+                SizedBox(height: rpx(2)),
+                Text(
+                  '${_marketMoney(low)}–${_marketMoney(high)}$suffix',
+                  style: tabular(
+                    size: 21,
+                    weight: FontWeight.w700,
+                    color: SoloColor.ink,
+                  ),
+                ),
+                SizedBox(height: rpx(2)),
+                Text(
+                  '$count 条公开报价样本',
+                  style: TextStyle(fontSize: rpx(17), color: SoloColor.muted),
+                ),
+              ],
+            ),
+          ],
+        ),
+        if (others.isNotEmpty) ...[
+          SizedBox(height: rpx(8)),
+          Text(
+            others
+                .map((g) {
+                  final u = '${g['unit']}';
+                  final sf = u == '小时' ? '/h' : '/$u';
+                  return '另有 ${_marketMoney((g['low'] as num?) ?? 0)}–'
+                      '${_marketMoney((g['high'] as num?) ?? 0)}$sf（${g['count']} 条）';
+                })
+                .join(' · '),
+            style: TextStyle(
+              fontSize: rpx(17),
+              color: SoloColor.secondary,
+              height: 1.45,
+            ),
+          ),
+        ],
+        SizedBox(height: rpx(12)),
+        const Divider(height: 1, color: Color(0xffd9eeeb)),
+        SizedBox(height: rpx(10)),
+        _MarketSources(sources: sources),
+        SizedBox(height: rpx(8)),
+        Text(
+          '${m['note'] ?? '公开网页报价样本，仅供议价参考'} · 博查搜索 ${m['query'] ?? ''}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: rpx(16),
+            height: 1.45,
+            color: SoloColor.muted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MarketSources extends StatelessWidget {
+  const _MarketSources({required this.sources});
+  final List<Map<String, dynamic>> sources;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = sources
+        .where((s) => _safeSourceUrl('${s['url'] ?? ''}'))
+        .take(3)
+        .toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '来源 · 点击可查原文',
+          style: TextStyle(
+            fontSize: rpx(17),
+            fontWeight: FontWeight.w700,
+            color: SoloColor.secondary,
+          ),
+        ),
+        SizedBox(height: rpx(2)),
+        for (final source in rows)
+          Semantics(
+            button: true,
+            label: '打开来源：${source['title'] ?? ''}',
+            child: InkWell(
+              onTap: () => openExternal('${source['url']}'),
+              borderRadius: BorderRadius.circular(rpx(8)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: rpx(5)),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.public_rounded,
+                      size: rpx(17),
+                      color: SoloColor.teal,
+                    ),
+                    SizedBox(width: rpx(6)),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text:
+                                  '${(source['site'] as String?)?.isNotEmpty == true ? source['site'] : '网页'} · ',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: SoloColor.secondary,
+                              ),
+                            ),
+                            TextSpan(
+                              text: '${source['title'] ?? ''}',
+                              style: const TextStyle(color: SoloColor.ink),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: rpx(18), height: 1.3),
+                      ),
+                    ),
+                    SizedBox(width: rpx(4)),
+                    Icon(
+                      Icons.open_in_new_rounded,
+                      size: rpx(16),
+                      color: SoloColor.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -5,6 +5,13 @@ import {
   parseModelContent,
   sanitizeContext,
 } from './p0-prompt.mjs';
+import { bochaMcpWebSearch } from './bocha-mcp.mjs';
+import {
+  buildMarketBenchmark,
+  buildMarketQueries,
+  parseBochaMcpText,
+  sanitizeMarketRequest,
+} from './market-quote.mjs';
 
 const API = 'https://api.deepseek.com/chat/completions';
 const MAX_BODY = 32 * 1024;
@@ -44,11 +51,84 @@ function sanitizeMessages(raw) {
   return messages;
 }
 
+async function handleMarketQuote(raw, env, origin) {
+  const request = sanitizeMarketRequest(raw);
+  if (!request) {
+    return sendJson(
+      { ok: false, error: 'bad_request', message: '缺少有效的报价信息' },
+      400,
+      origin,
+      env,
+    );
+  }
+  if (!env.BOCHA_API_KEY) {
+    return sendJson(
+      {
+        ok: false,
+        error: 'bocha_not_configured',
+        message: '博查实时搜索尚未配置密钥',
+      },
+      200,
+      origin,
+      env,
+    );
+  }
+  const attempts = [
+    buildMarketQueries(request),
+    buildMarketQueries(request, { fallback: true }),
+  ];
+  let lastFailure = null;
+  for (let i = 0; i < attempts.length; i++) {
+    const attempt = attempts[i];
+    const search = await bochaMcpWebSearch(attempt.query, env, {
+      freshness: attempt.freshness,
+      count: 10,
+    });
+    if (!search.ok) {
+      lastFailure = search;
+      // Auth / quota errors won't improve by changing the wording.
+      if (search.error !== 'bocha_unavailable' && search.error !== 'bocha_timeout') {
+        break;
+      }
+      continue;
+    }
+    const results = parseBochaMcpText(search.text);
+    if (results.length || i === attempts.length - 1) {
+      return sendJson(
+        {
+          ok: true,
+          quote: buildMarketBenchmark(results, {
+            taskTitle: request.taskTitle,
+            query: attempt.query,
+            fetchedAt: new Date().toISOString(),
+          }),
+        },
+        200,
+        origin,
+        env,
+      );
+    }
+  }
+  return sendJson(
+    {
+      ok: false,
+      error: lastFailure?.error || 'bocha_unavailable',
+      message: lastFailure?.message || '博查实时搜索暂时不可用，请稍后重试',
+      upstreamStatus: lastFailure?.upstreamStatus ?? null,
+    },
+    200,
+    origin,
+    env,
+  );
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
     const url = new URL(request.url);
-    if (url.pathname !== '/api/llm/chat' && url.pathname !== '/') {
+    const isLlm = url.pathname === '/api/llm/chat';
+    const isMarket = url.pathname === '/api/market/quote';
+    if (!isLlm && !isMarket && url.pathname !== '/') {
       return new Response('Not found', { status: 404 });
     }
     if (request.method === 'OPTIONS') {
@@ -67,9 +147,6 @@ export default {
     if (cors(origin, env) === null) {
       return Response.json({ error: 'origin_not_allowed' }, { status: 403 });
     }
-    if (!env.DEEPSEEK_API_KEY) {
-      return sendJson({ error: 'llm_not_configured' }, 503, origin, env);
-    }
     const text = await request.text();
     if (text.length > MAX_BODY) {
       return sendJson({ error: 'too_large' }, 413, origin, env);
@@ -79,6 +156,12 @@ export default {
       raw = JSON.parse(text);
     } catch (_) {
       return sendJson({ error: 'bad_request' }, 400, origin, env);
+    }
+    if (isMarket) {
+      return handleMarketQuote(raw, env, origin);
+    }
+    if (!env.DEEPSEEK_API_KEY) {
+      return sendJson({ error: 'llm_not_configured' }, 503, origin, env);
     }
     const messages = sanitizeMessages(raw?.messages);
     if (messages === null) {
