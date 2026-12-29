@@ -22,7 +22,12 @@ class DemoBackend {
   final AssetBundle _bundle;
   final LlmClient? llm;
   Future<DemoData>? _dataFuture;
-  Future<DemoData> _data() => _dataFuture ??= DemoData.load(_bundle);
+  DemoData? _dataCache;
+  Future<DemoData> _data() async {
+    final data = await (_dataFuture ??= DemoData.load(_bundle));
+    _dataCache = data;
+    return data;
+  }
 
   static const threadId = 'demo-thread';
   static const token = 'demo-token';
@@ -34,8 +39,8 @@ class DemoBackend {
   int _nextTurn = 0;
   String? _sourceThreadId;
   Json? _snapshot;
-  bool _firstHome = true;
   int _localId = 0;
+  List<Json>? _newFlowTurnsCache;
 
   String _locationMode = 'origin';
   String _originPlaceId = _sourcePlaceId;
@@ -178,7 +183,6 @@ class DemoBackend {
     _nextTurn = 0;
     _sourceThreadId = null;
     _snapshot = null;
-    _firstHome = true;
   }
 
   // ---------------------------------------------------------------------------
@@ -344,9 +348,6 @@ class DemoBackend {
 
     if (trigger == 'text' && text != null) {
       final typed = text.trim();
-      if (_homeWords.contains(typed) || _helpWords.contains(typed)) {
-        return _home(runId);
-      }
       if (_restartWords.contains(typed)) return _restart(runId, data);
       final question = _questionForText(typed);
       if (question != null) return _qa(runId, data, question);
@@ -378,23 +379,117 @@ class DemoBackend {
     return _fallback(runId, text: text, action: action);
   }
 
+  /// 默认入口：新用户首次委托全流程（不再展示旧场景目录）。
+  ///
+  /// 新用户找活三问 → 确认履约 → 到场与完单 → 首单验收/到账。
+  /// 旧场景数据保留作兼容回放，但首页只从这条链路开始。
   http.Response _home(String runId) {
-    final intro = _firstHome;
-    _firstHome = false;
-    _mode = 'home';
+    final data = _dataCache;
+    if (data == null) return _serveSnapshot(runId);
+    _mode = 'newFlow';
     _sceneKey = null;
-    _turns = null;
-    _nextTurn = 0;
+    _turns = _newFlowTurns(data);
     _sourceThreadId = null;
-    final home = _homeSnapshot();
-    _snapshot = _copy(home) as Json;
-    if (intro) return _sse(_homeIntroEvents(runId, home));
-    return _serveSnapshot(runId);
+    _nextTurn = 0;
+    _snapshot = null;
+    if (_turns!.isEmpty) return _serveSnapshot(runId);
+    return _serveTurn(runId, 0);
+  }
+
+  Json? _snapshotOfTurn(Json turn) {
+    final events = turn['events'];
+    if (events is! List) return null;
+    for (final event in events.reversed) {
+      if (event is Map &&
+          event['type'] == 'STATE_SNAPSHOT' &&
+          event['snapshot'] is Map) {
+        return Json.from(event['snapshot'] as Map);
+      }
+    }
+    return null;
+  }
+
+  Json? _lastSnapshotOf(Json scene) {
+    final turns = scene['turns'];
+    if (turns is! List) return null;
+    for (final turn in turns.reversed) {
+      if (turn is Map) {
+        final snap = _snapshotOfTurn(Json.from(turn));
+        if (snap != null) return snap;
+      }
+    }
+    return null;
+  }
+
+  /// 把 new / newThinking 的有效回合拼成一条“新用户首次委托”连续链路。
+  ///
+  /// - new：找活三问（9 个 turn，含地点/时间/核对等分支）
+  /// - newThinking：确认履约、出发、到场、完单照片（跳过重复的开场 turn 0）
+  /// - 最后一步提交完单后，直接落到 newPaid 的到账快照
+  List<Json> _newFlowTurns(DemoData data) {
+    final cached = _newFlowTurnsCache;
+    if (cached != null) return cached;
+    final newScene = data.scenes['new'];
+    final thinking = data.scenes['newThinking'];
+    final paid = data.scenes['newPaid'];
+    if (newScene == null || thinking == null || paid == null) return const [];
+    final newTurns = ((newScene['turns'] as List?) ?? const []).cast<Json>();
+    final thinkTurns = ((thinking['turns'] as List?) ?? const []).cast<Json>();
+    final paidSnap = _lastSnapshotOf(paid);
+    if (newTurns.length < 9 || thinkTurns.length < 5 || paidSnap == null) {
+      return const [];
+    }
+
+    // 三个录制文件各有自己的 source thread id；合并前统一成当前演示 thread。
+    Json normalized(Json value, String? source) =>
+        _rewrite(value, source, '') as Json;
+    final newThread = newScene['threadId'] as String?;
+    final thinkingThread = thinking['threadId'] as String?;
+    final paidThread = paid['threadId'] as String?;
+
+    final out = <Json>[
+      for (final turn in newTurns) normalized(_copy(turn) as Json, newThread),
+      for (var i = 1; i < thinkTurns.length - 1; i++)
+        normalized(_copy(thinkTurns[i]) as Json, thinkingThread),
+    ];
+
+    // newThinking 的最后一回合原本停在“照片已提交”，用同一 action 的输入
+    // 直接衔接新用户到账快照；不展示场景菜单，也不需要用户再选场景。
+    final lastAction = thinkTurns.last['forwardedProps'];
+    out.add({
+      'forwardedProps': lastAction is Map
+          ? normalized(_copy(lastAction) as Json, thinkingThread)
+          : <String, dynamic>{'trigger': 'action'},
+      'events': [
+        {'type': 'RUN_STARTED', 'threadId': threadId, 'runId': 'newflow-paid'},
+        {
+          'type': 'CUSTOM',
+          'name': 'pa.turn',
+          'value': {'turnId': 'newflow-paid'},
+        },
+        {
+          'type': 'CUSTOM',
+          'name': 'pa.stage',
+          'value': {'id': 'settle', 'label': '验收结算中', 'status': 'running'},
+        },
+        {
+          'type': 'CUSTOM',
+          'name': 'pa.pace',
+          'value': {'waitMs': 1100, 'typing': true},
+        },
+        {
+          'type': 'STATE_SNAPSHOT',
+          'snapshot': normalized(_copy(paidSnap) as Json, paidThread),
+        },
+        {'type': 'RUN_FINISHED', 'threadId': threadId, 'runId': 'newflow-paid'},
+      ],
+    });
+    return _newFlowTurnsCache = out;
   }
 
   /// 工作台「看调整建议」：清掉顶部提醒，给出一个本地的演示建议。
   http.Response _delegated(String runId) {
-    final snap = _copy(_snapshot ?? _homeSnapshot()) as Json;
+    final snap = _copy(_snapshot ?? _emptySnapshot()) as Json;
     snap.remove('delegated');
     final transcript = <Object?>[
       ...(snap['transcript'] as List? ?? const <Object?>[]),
@@ -413,61 +508,6 @@ class DemoBackend {
     return _serveSnapshot(runId);
   }
 
-  /// 首屏先留白/思考，再把欢迎语逐字打出来，最后出现演示目录。
-  List<Json> _homeIntroEvents(String runId, Json home) => [
-    {'type': 'RUN_STARTED', 'threadId': threadId, 'runId': runId},
-    {
-      'type': 'CUSTOM',
-      'name': 'pa.turn',
-      'value': {'turnId': 'home-intro'},
-    },
-    {
-      'type': 'CUSTOM',
-      'name': 'pa.pace',
-      'value': {'waitMs': 0, 'typing': false, 'tokenMs': 32},
-    },
-    {
-      'type': 'CUSTOM',
-      'name': 'pa.stage',
-      'value': {'id': 'wait', 'label': '思考中', 'status': 'running'},
-    },
-    {
-      'type': 'CUSTOM',
-      'name': 'pa.pace',
-      'value': {'waitMs': 900, 'typing': true},
-    },
-    {
-      'type': 'CUSTOM',
-      'name': 'pa.pace',
-      'value': {'waitMs': 200, 'typing': false},
-    },
-    {
-      'type': 'CUSTOM',
-      'name': 'pa.text',
-      'value': {'messageId': 'home-welcome', 'segment': 'welcome'},
-    },
-    {
-      'type': 'TEXT_MESSAGE_START',
-      'messageId': 'home-welcome',
-      'role': 'assistant',
-    },
-    for (final rune in _welcome.runes)
-      {
-        'type': 'TEXT_MESSAGE_CONTENT',
-        'messageId': 'home-welcome',
-        'delta': String.fromCharCode(rune),
-      },
-    {'type': 'TEXT_MESSAGE_END', 'messageId': 'home-welcome'},
-    {'type': 'CUSTOM', 'name': 'a2ui', 'value': home['a2uiMessages']},
-    {
-      'type': 'CUSTOM',
-      'name': 'pa.card',
-      'value': {'id': 'demo-menu-entry', 'surfaceId': 'demo-menu'},
-    },
-    {'type': 'STATE_SNAPSHOT', 'snapshot': home},
-    {'type': 'RUN_FINISHED', 'threadId': threadId, 'runId': runId},
-  ];
-
   http.Response _restart(String runId, DemoData data) {
     final sceneKey = _sceneKey;
     if (_mode == 'home' || _mode == 'agent' || sceneKey == null) {
@@ -484,7 +524,9 @@ class DemoBackend {
   }
 
   http.Response _switchScene(String runId, DemoData data, String? scene) {
-    if (scene == null || scene == 'home') return _home(runId);
+    if (scene == null || scene == 'home' || scene == 'new') {
+      return _home(runId);
+    }
     final question = _qaScenes[scene];
     if (question != null) return _qa(runId, data, question, animate: false);
     final source = data.scenes[scene];
@@ -561,8 +603,13 @@ class DemoBackend {
         final expected = turn['text'];
         if (expected == text) {
           score = 3;
-        } else if (expected is String && expected.length > 9) {
+        } else if (expected is String &&
+            expected.length > 9 &&
+            text != null &&
+            text.length <= 30) {
           // The intake asks the user to name a skill in their own words.
+          // Long free-form prompts (e.g. the PC landing script cards) must
+          // fall through to the LLM instead of skipping the onboarding step.
           score = 1;
         } else {
           continue;
@@ -643,7 +690,7 @@ class DemoBackend {
   }
 
   http.Response _serveSnapshot(String runId, {Json? snapshot}) {
-    final snap = snapshot ?? _snapshot ?? _homeSnapshot();
+    final snap = snapshot ?? _snapshot ?? _emptySnapshot();
     _snapshot = _copy(snap) as Json;
     return _sse([
       {'type': 'RUN_STARTED', 'threadId': threadId, 'runId': runId},
@@ -658,13 +705,16 @@ class DemoBackend {
     Json? action,
   }) async {
     if (_snapshot == null) {
-      _mode = 'home';
+      final data = _dataCache;
+      final turns = data == null ? const <Json>[] : _newFlowTurns(data);
+      _mode = 'newFlow';
       _sceneKey = null;
-      _turns = null;
-      _nextTurn = 0;
+      _turns = turns;
+      _nextTurn = turns.isEmpty ? 0 : 1;
       _sourceThreadId = null;
-      _snapshot = _homeSnapshot();
-      _firstHome = false;
+      _snapshot = turns.isEmpty
+          ? _emptySnapshot()
+          : (_snapshotOfTurn(turns.first) ?? _emptySnapshot());
     }
     final snap = _copy(_snapshot!) as Json;
     final transcript = <Object?>[
@@ -738,134 +788,23 @@ class DemoBackend {
     'dataMode': 'demo',
   };
 
-  Json _homeSnapshot() {
-    final children = <Json>[];
-    final groups = <Json>[];
-    var number = 1;
-    var groupNo = 1;
-    void addGroup(
-      String name,
-      String key,
-      List<(String, String)> items, {
-      bool questions = false,
-    }) {
-      final groupChildren = <Json>[];
-      for (final (key, label) in items) {
-        final no = number++;
-        final userMessage = questions ? label : '切换到「$label」';
-        groupChildren.add({
-          'no': no,
-          'key': key,
-          'name': label,
-          'action': {
-            'event': {
-              'name': 'switchScene',
-              'userMessage': userMessage,
-              'context': {'scene': key},
-            },
-          },
-        });
-      }
-      children.addAll(groupChildren);
-      groups.add({
-        'no': groupNo++,
-        'key': key,
-        'name': name,
-        'children': groupChildren,
-      });
-    }
-
-    addGroup('核心流程', 'core', [
-      ('new', '新用户 · 找活三问'),
-      ('newThinking', '匹配任务 · 确认履约'),
-      ('newPaid', '首单验收 · 钱到账'),
-      ('newFulfillmentPause', '任务挂起 · 续接'),
-    ]);
-    addGroup('再来一批', 'more', [
-      ('firstHost', '老用户 · 开启委托'),
-      ('rePickMany', '再来一批 · 挑选任务'),
-      ('rePickLast', '只剩一单 · 继续安排'),
-      ('newReturn', '首单待完成 · 再次进入'),
-      ('newDone', '首单已完成 · 再次进入'),
-    ]);
-    addGroup('直接问有余', 'qa', [
-      ('qa-orders', '我明天有什么单'),
-      ('qa-income', '这周赚了多少'),
-      ('qa-plan', '后续安排'),
-      ('qa-weather', '天气'),
-    ], questions: true);
-
-    final lines = [
-      for (final item in children) '${item['no']}. ${item['name']}',
-    ];
-    final surface = <String, dynamic>{
-      'version': '1.0',
-      'createSurface': {
-        'surfaceId': 'demo-menu',
-        'catalogId': 'zhuanle/v1',
-        'components': [
-          {
-            'id': 'root',
-            'component': 'ScenePicker',
-            'version': 1,
-            'fallback': {'title': '演示场景', 'lines': lines},
-            'title': '演示场景',
-            'current': 'home',
-            'groups': groups,
-          },
-        ],
-        'dataModel': <String, dynamic>{},
-      },
-    };
-    return {
-      'threadId': _threadId,
-      'stage': 'idle',
-      'transcript': [
-        {
-          'id': 'demo-welcome',
-          'role': 'assistant',
-          'kind': 'text',
-          'text': _welcome,
-          'segment': 'welcome',
-        },
-        {
-          'id': 'demo-menu-entry',
-          'role': 'assistant',
-          'kind': 'card',
-          'surfaceId': 'demo-menu',
-        },
-      ],
-      'a2uiMessages': [surface],
-      'composer': {'placeholder': _homePlaceholder},
-      'dataMode': 'demo',
-      'scene': {'key': 'home', 'name': '演示目录'},
-      // 截图同款：首屏顶部显示“正在处理 1 件事 · 看调整建议”，关联消息工作台。
-      'delegated': {'id': 1, 'notice': '正在处理 1 件事 · 看调整建议', 'auto': false},
-    };
-  }
-
-  String get _threadId => threadId;
-
   String get _placeholder => switch (_mode) {
-    'home' => _homePlaceholder,
-    'agent' => '继续问我，或输入「场景」切换演示',
-    _ => '点卡片上的按钮继续；输入「场景」换一个演示',
+    'agent' => '继续问我，也可以输入「重新开始」',
+    'newFlow' => '直接回答有余，或点卡片继续',
+    _ => '点卡片上的按钮继续；输入「重新开始」可重走新用户委托',
   };
 
-  static const _homePlaceholder = '直接问我，或点上面的场景开始体验';
-
-  static const _welcome =
-      '你好，我是有余，你的 AI个人赚钱助手。这里是「SoloPilot--有余」的个人作品演示：人物、任务和金额都是虚构的。\n'
-      '点下面的场景，我带你走一遍找活、接活、履约和到账；也可以直接问我。';
-
   static const _fallbackHint =
-      '这一步在演示脚本里没有对应的后续。点上面的「演示场景」换个场景，或者问我「我明天有什么单 / 这周赚了多少 / 后续安排 / 天气」。';
+      '这一步在演示脚本里没有对应的后续。可以直接回答卡片上的问题，或问我「我明天有什么单 / 这周赚了多少 / 后续安排 / 天气」。';
 
-  static const _homeWords = {'演示场景', '场景', '切换场景', '换一个场景', '回到首页', '回到演示目录'};
-
-  static const _helpWords = {'帮助', '这个演示怎么玩', '怎么体验', '这个作品是什么'};
-
-  static const _restartWords = {'重新体验当前场景', '重新开始', '从头体验', '再玩一次'};
+  static const _restartWords = {
+    '重新体验当前场景',
+    '重新开始',
+    '从头体验',
+    '再玩一次',
+    '重新委托',
+    '回到首页',
+  };
 
   static const _qaScenes = {
     'qa-orders': '我明天有什么单',

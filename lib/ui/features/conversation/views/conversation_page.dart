@@ -771,7 +771,6 @@ class _ConversationPageState extends State<ConversationPage> {
           ),
         ),
         for (final (i, phrase) in const [
-          '演示场景',
           '我明天有什么单',
           '这周赚了多少',
           '后续安排',
