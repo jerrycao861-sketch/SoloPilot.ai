@@ -999,22 +999,26 @@ class _Header extends StatelessWidget {
                       alignment: Alignment.topCenter,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            rpx(84) * 28 / 120,
-                          ),
-                          border: Border.all(color: style.hairline, width: 1),
+                          shape: BoxShape.circle,
+                          color: Colors.white,
                           boxShadow: [
                             BoxShadow(
                               color: style.chromeShadow,
-                              offset: const Offset(0, 4),
-                              blurRadius: 12,
+                              offset: const Offset(0, 6),
+                              blurRadius: 22,
                             ),
                           ],
                         ),
-                        child: SoloPilotMascot(
-                          variant: MascotVariant.icon,
-                          mood: mood,
-                          size: rpx(84),
+                        child: ClipOval(
+                          child: SizedBox.square(
+                            dimension: rpx(84),
+                            child: SoloPilotMascot(
+                              variant: MascotVariant.icon,
+                              showIconBackground: false,
+                              mood: mood,
+                              size: rpx(84),
+                            ),
+                          ),
                         ),
                       ),
                     ),

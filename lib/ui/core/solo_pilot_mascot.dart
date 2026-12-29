@@ -41,6 +41,7 @@ class SoloPilotMascot extends StatefulWidget {
     this.theme = MascotTheme.light,
     this.onTap,
     this.semanticLabel = 'SoloPilot 有余',
+    this.showIconBackground = true,
   });
 
   /// Agent 实时状态，控制表情、眼神和肢体动效。
@@ -61,6 +62,9 @@ class SoloPilotMascot extends StatefulWidget {
   final VoidCallback? onTap;
 
   final String semanticLabel;
+
+  /// icon 变体的浅杏色方底 + 描边。头像要放在自己的纯白圆底上时可关闭。
+  final bool showIconBackground;
 
   @override
   State<SoloPilotMascot> createState() => _SoloPilotMascotState();
@@ -291,7 +295,10 @@ class _SoloPilotMascotState extends State<SoloPilotMascot>
     }
 
     return _wrapInteraction(
-      _buildArt(withIconBackground: widget.variant == MascotVariant.icon),
+      _buildArt(
+        withIconBackground:
+            widget.variant == MascotVariant.icon && widget.showIconBackground,
+      ),
       semanticLabel: widget.semanticLabel,
       lockup: false,
     );
