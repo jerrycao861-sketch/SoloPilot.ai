@@ -250,7 +250,8 @@ void main() {
     );
     expect(s.onboarded, isTrue);
     expect(s.delegatedHours, 12);
-    expect(s.chat.last.text, contains('「好，心里有数了。接下来只帮你盯'));
+    expect(s.chat.last.text, startsWith('好，心里有数了。接下来只帮你盯'));
+    expect(s.chat.last.text.endsWith('」'), isFalse);
     expect(s.chat.last.text, contains('低于 ¥200/h'));
     expect(s.chat.last.text, contains('这 12 小时慢慢挑着来'));
     expect(s.chat.last.text, contains('电商详情页设计'));

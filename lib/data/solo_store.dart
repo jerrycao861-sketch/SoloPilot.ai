@@ -452,6 +452,21 @@ class SoloStore extends ChangeNotifier {
         for (final m in (j['chat'] as List? ?? const []))
           if (m is Map) SoloChatMessage.fromJson(Map<String, dynamic>.from(m)),
       ];
+      // Older builds stored the handoff inside 「…」; strip the legacy quotes
+      // on restore so an existing localStorage snapshot is cleaned too.
+      for (var i = 0; i < chat.length; i++) {
+        final m = chat[i];
+        if (!m.fromUser &&
+            m.text.startsWith('「好，心里有数了。') &&
+            m.text.endsWith('」')) {
+          chat[i] = SoloChatMessage(
+            id: m.id,
+            kind: m.kind,
+            text: m.text.substring(1, m.text.length - 1),
+            data: m.data,
+          );
+        }
+      }
       _seq = (j['seq'] as num?)?.toInt() ?? 0;
       return weeklySlots.isNotEmpty && tasks.isNotEmpty;
     } catch (_) {
@@ -559,8 +574,8 @@ class SoloStore extends ChangeNotifier {
     final total = slots.fold<double>(0, (sum, s) => sum + s.hours);
     final look = skills.isEmpty ? '你的技能' : skills.join('、');
     _addAssistant(
-      '「好，心里有数了。接下来只帮你盯$look，低于 $minRateText 或不靠谱的我先替你挡掉，'
-      '这 ${_fmtHours(total)} 小时慢慢挑着来。我先去帮你看一圈，有合适的马上叫你。」',
+      '好，心里有数了。接下来只帮你盯$look，低于 $minRateText 或不靠谱的我先替你挡掉，'
+      '这 ${_fmtHours(total)} 小时慢慢挑着来。我先去帮你看一圈，有合适的马上叫你。',
     );
     _persist();
     notifyListeners();

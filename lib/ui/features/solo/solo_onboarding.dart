@@ -353,11 +353,14 @@ class _OnboardingCardState extends State<OnboardingCard> {
                 style: TextStyle(fontSize: rpx(19), color: SoloColor.red),
               ),
             ),
-          if (_step == 2 && _customRate && !_rateValid)
+          if (_step == 2 &&
+              _customRate &&
+              _rateCtrl.text.trim().isNotEmpty &&
+              !_rateValid)
             Padding(
               padding: EdgeInsets.only(top: rpx(8)),
               child: Text(
-                '请输入一个大于 0 的底线时薪，比如 300',
+                '请输入一个大于 0 的底线时薪，如 220',
                 style: TextStyle(fontSize: rpx(19), color: SoloColor.red),
               ),
             ),
@@ -523,7 +526,9 @@ class _OnboardingCardState extends State<OnboardingCard> {
     ),
     SizedBox(height: rpx(12)),
     Container(
-      height: rpx(820),
+      // Internal scrolling: on a 390×844 first screen this keeps the
+      // 上一步 / 下一步 row above the composer instead of pushing it below.
+      height: rpx(480),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
@@ -600,9 +605,8 @@ class _OnboardingCardState extends State<OnboardingCard> {
               : () => setState(() {
                   _customRate = true;
                   _presetFilled = false;
-                  if (_rateCtrl.text.trim().isEmpty) {
-                    _rateCtrl.text = _rate.round().toString();
-                  }
+                  _rateCtrl.clear();
+                  _rate = 0;
                 }),
         ),
       ],
@@ -633,7 +637,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
               contentPadding: EdgeInsets.symmetric(vertical: rpx(14)),
               prefixText: '¥ ',
               suffixText: ' / 小时',
-              hintText: '输入你的底线，比如 300',
+              hintText: '如 220',
               hintStyle: TextStyle(fontSize: rpx(21), color: SoloColor.muted),
             ),
           ),
@@ -677,7 +681,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
     ),
     SizedBox(height: rpx(14)),
     Text(
-      '底线 ${yuan(_rate, cents: false)}/h · ${_skills.length} 项技能 · 每周 ${hourText(total)} 小时',
+      '底线 ${_rateValid ? '${yuan(_rate, cents: false)}/h' : '待填写'} · ${_skills.length} 项技能 · 每周 ${hourText(total)} 小时',
       style: TextStyle(fontSize: rpx(20), color: SoloColor.muted, height: 1.5),
     ),
   ];

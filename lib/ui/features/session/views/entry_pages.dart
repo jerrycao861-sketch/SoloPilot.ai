@@ -64,7 +64,9 @@ class AboutPage extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
+              Container(
+                width: double.infinity,
+                color: Colors.white,
                 padding: EdgeInsets.fromLTRB(
                   rpx(38),
                   rpx(12),
@@ -257,8 +259,11 @@ class AboutPage extends StatelessWidget {
           ),
         ),
         _bullet('先建档：技能方向 → 每周可接时段 → 底线时薪与拒接红线，三步写进同一份经营档案。'),
-        _bullet('再对话：日程、任务、钱包、我的与对话共用一份 Store；你点下确认，排期和账本才真的改变。'),
+        _bullet('再对话：你点下确认，排期和账本才真的改变；日程、任务、钱包与我的会一起更新。'),
         _bullet('自由输入会带上当前经营快照，交给 DeepSeek 生成简短建议；三个常用脚本走本地规则引擎，稳定出卡片。'),
+        _bullet(
+          '数据怎么连起来：五个 Tab、任务详情与对话卡片共用同一份本地 Store（持久化在当前浏览器），并按同一个 taskId 读取任务；因此金额、小时数与状态始终一致。官网「重置演示」会恢复初始预置。',
+        ),
       ],
     ),
   );

@@ -201,7 +201,7 @@ class OpportunityCard extends StatelessWidget {
                   icon: Icons.balance_rounded,
                   color: SoloColor.muted,
                   text:
-                      '按你的底线 ¥$minRate/h 判断 · ${state == 'pending' ? '写入前不会改你的日程' : (state == 'confirmed' ? '已真实写入 Store · 日程/任务同步' : '未写入任何日程')}',
+                      '按你的底线 ¥$minRate/h 判断 · ${state == 'pending' ? '写入前不会改你的日程' : (state == 'confirmed' ? '已写入周六排期 · 日程和任务都记好了' : '未写入任何日程')}',
                 ),
               ],
             ),

@@ -287,12 +287,6 @@ class SoloSchedulePage extends StatelessWidget {
                         onTap: () => onOpenTask(t.id),
                       ),
                     ),
-                SizedBox(height: rpx(10)),
-                Text(
-                  '所有日程、任务与详情读取同一个 taskId；没有额外的离线副本。',
-                  style: TextStyle(fontSize: rpx(18), color: SoloColor.muted),
-                  textAlign: TextAlign.center,
-                ),
               ],
             ),
           ),
@@ -551,7 +545,7 @@ class _SoloTasksPageState extends State<SoloTasksPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SoloTopBar(title: '任务', subtitle: '每一单的状态、金额与交付都在同一本账里'),
+        SoloTopBar(title: '任务', subtitle: '每一单做到哪一步、钱到哪一步，一目了然'),
         Padding(
           padding: EdgeInsets.fromLTRB(rpx(32), 0, rpx(32), rpx(12)),
           child: Row(
@@ -671,7 +665,7 @@ class SoloWalletPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SoloTopBar(title: '钱包', subtitle: '每一笔流水都从同一本账来，收支笔数自动对齐'),
+        SoloTopBar(title: '钱包', subtitle: '每一笔进出都清清楚楚，月底心里有数'),
         Expanded(
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(rpx(32), 0, rpx(32), rpx(40)),
@@ -837,12 +831,6 @@ class SoloWalletPage extends StatelessWidget {
                       onTap: () => onOpenTask(bill.task.id),
                     ),
                   ),
-                SizedBox(height: rpx(6)),
-                Text(
-                  '流水条数 = 收支明细笔数 = 已到账 + 待结算任务数；全部由任务台账实时推导。',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: rpx(18), color: SoloColor.muted),
-                ),
                 SizedBox(height: rpx(18)),
                 SoloButton(
                   label: '查看全部收支明细（${store.billsCount} 笔）',
@@ -991,7 +979,7 @@ class SoloBillsPage extends StatelessWidget {
           children: [
             SoloTopBar(
               title: '收支明细',
-              subtitle: '共 ${bills.length} 笔 · 与钱包入口角标严格一致',
+              subtitle: '共 ${bills.length} 笔 · 每一项收支都有来处',
               onBack: onBack,
             ),
             Expanded(
@@ -1191,36 +1179,7 @@ class SoloMinePage extends StatelessWidget {
                 subtitle: '个人经营副驾的设计说明与演示边界',
                 onTap: onOpenAbout,
               ),
-              SizedBox(height: rpx(22)),
-              Container(
-                padding: EdgeInsets.all(rpx(18)),
-                decoration: BoxDecoration(
-                  color: SoloColor.soft,
-                  borderRadius: BorderRadius.circular(rpx(18)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.sync_rounded,
-                      size: rpx(22),
-                      color: SoloColor.secondary,
-                    ),
-                    SizedBox(width: rpx(8)),
-                    Expanded(
-                      child: Text(
-                        '全部 5 个 Tab 共用同一份 Store，已持久化到本机；官网「重置演示」会恢复初始预置数据。',
-                        style: TextStyle(
-                          fontSize: rpx(20),
-                          color: SoloColor.secondary,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: rpx(20)),
+              SizedBox(height: rpx(18)),
               TextButton(
                 onPressed: onLogout,
                 style: TextButton.styleFrom(
@@ -1552,22 +1511,6 @@ class SoloDelegationPage extends StatelessWidget {
                       for (final r in store.redLines)
                         SoloPill(r, fg: SoloColor.red, bg: SoloColor.redSoft),
                     ],
-                  ),
-                  SizedBox(height: rpx(22)),
-                  Container(
-                    padding: EdgeInsets.all(rpx(16)),
-                    decoration: BoxDecoration(
-                      color: SoloColor.soft,
-                      borderRadius: BorderRadius.circular(rpx(16)),
-                    ),
-                    child: Text(
-                      '这些数字来自 Store.delegation：引导页、日程顶栏、我的委托、调整回显四处都从同一份数据动态计算，没有第二份写死的数字。',
-                      style: TextStyle(
-                        fontSize: rpx(20),
-                        color: SoloColor.secondary,
-                        height: 1.55,
-                      ),
-                    ),
                   ),
                 ],
               ),
