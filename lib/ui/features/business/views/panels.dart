@@ -1726,7 +1726,7 @@ class MinePage extends StatelessWidget {
     (
       '常用功能',
       [
-        ('我的委托', Icons.calendar_today_outlined, '/pages/entrust/entrust'),
+        ('我的赚钱偏好', Icons.calendar_today_outlined, '/pages/entrust/entrust'),
         ('我的评价', Icons.star_outline, '/pages/account/features?section=reviews'),
         (
           '技能认证',

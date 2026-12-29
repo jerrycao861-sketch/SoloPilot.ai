@@ -34,7 +34,7 @@ const bizRealRoutes = <String, (String, String?)>{
   'dispatchSetting': ('v1/dispatch/setting/get', null),
   'dispatchSettingSave': ('v1/dispatch/setting/switch', null),
   'dispatchSettingSaveSlot': ('v1/dispatch/setting/saveSlot', null),
-  // 我的委托（复用派单设置/托管设置真实接口）
+  // 我的赚钱偏好（复用派单设置/托管设置真实接口）
   'delegation': ('v1/dispatch/setting/get', null),
   'dispatchSettingSaveJobTypes': ('v1/dispatch/setting/saveJobTypes', null),
   'dispatchSettingSaveAddress': ('v1/dispatch/setting/saveAddress', null),
@@ -92,7 +92,7 @@ final _transforms = <String, Json Function(Json)>{
     'times': <String>[],
     'hours': <int>[],
   },
-  // 我的委托：真实派单设置（DispatchSettingVO）→ 演示 delegation 结构。
+  // 我的赚钱偏好：真实派单设置（DispatchSettingVO）→ 演示 delegation 结构。
   'delegation': (raw) {
     final weeklyRules = (raw['weeklyRules'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
@@ -302,7 +302,7 @@ final _writeTransforms = <String, Json Function(Json)>{
   'checkin': _mapCheckin,
   'checkinImage': _mapCheckin,
   'dispatchSettingSaveSlot': (data) {
-    // 我的委托：availability 格式（weekly/dates）。
+    // 我的赚钱偏好：availability 格式（weekly/dates）。
     if (data['availability'] is Map) {
       final av = Map<String, Object?>.from(data['availability'] as Map);
       final weekly = (av['weekly'] as List? ?? const [])

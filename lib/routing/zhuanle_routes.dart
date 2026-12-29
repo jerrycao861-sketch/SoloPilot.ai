@@ -46,7 +46,7 @@ const zhuanlePages = [
   ZhuanlePage('pages/fulfill/fulfill', '任务详情'),
   ZhuanlePage('pages/checkin/checkin', '签到拍照'),
   ZhuanlePage('pages/mine/mine', '我的'),
-  ZhuanlePage('pages/entrust/entrust', '我的委托'),
+  ZhuanlePage('pages/entrust/entrust', '我的赚钱偏好'),
   ZhuanlePage('pages/credit-records/credit-records', '计分明细'),
   ZhuanlePage('pages/preferences/preferences', '接单偏好'),
   ZhuanlePage('pages/memory/memory', '有余记住了什么'),

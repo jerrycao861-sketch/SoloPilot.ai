@@ -15,7 +15,7 @@ import '../../conversation/views/cards/time_lines.dart';
 import '../../conversation/views/cards/weekly_time_sheet.dart';
 import '../../../core/pa_icon.dart';
 
-/// 接单偏好、休工档期、我的委托、有余记住了什么。
+/// 接单偏好、休工档期、我的赚钱偏好、有余记住了什么。
 
 /* ---------------- 接单偏好 ---------------- */
 
@@ -319,7 +319,7 @@ class _OffSchedulePageState extends State<OffSchedulePage> {
   );
 }
 
-/* ---------------- 我的委托 ---------------- */
+/* ---------------- 我的赚钱偏好 ---------------- */
 
 class EntrustPage extends StatefulWidget {
   const EntrustPage({super.key, required this.biz});
@@ -424,7 +424,7 @@ class _EntrustPageState extends State<EntrustPage> {
 
   @override
   Widget build(BuildContext context) => PaPage(
-    title: '我的委托',
+    title: '我的赚钱偏好',
     body: BizLoader<Json>(
       biz: widget.biz,
       load: () async {

@@ -295,7 +295,7 @@ class _LocationSheet extends StatelessWidget {
             note: setting?.originName ?? '还没有设置',
             chosen: !current && setting?.originName != null,
             onTap: () => _useOrigin(context),
-            // 已有常用出发地就不在这里改，到「我的委托」里改。
+            // 已有常用出发地就不在这里改，到「我的赚钱偏好」里改。
             extra: setting?.originName == null
                 ? _Link('去设置 ›', onTap: () => _editOrigin(context))
                 : null,
