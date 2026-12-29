@@ -21,5 +21,12 @@ void main() {
 
     final label = tester.getRect(find.text('我的'));
     expect(label.bottom, lessThanOrEqualTo(844 - 20));
+
+    final icon = tester.getRect(
+      find.byKey(const ValueKey('bottom-nav-icon-0')),
+    );
+    final activeLabel = tester.getRect(find.text('有余'));
+    expect(icon.height, closeTo(20.8, .05));
+    expect(activeLabel.top - icon.bottom, closeTo(2.6, .05));
   });
 }
