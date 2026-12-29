@@ -8,6 +8,7 @@ import 'package:web/web.dart' as web;
 
 import 'bootstrap.dart';
 import 'data/services/prompt_inbox.dart';
+import 'data/solo_store.dart';
 
 /// 浏览器能直接用系统字体（web/flutter_bootstrap.js 判断）。
 @JS('paSystemFont')
@@ -48,6 +49,15 @@ void _installPromptBridge() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // PC 官网「重置演示」与 ?reset=1 都会一键恢复 P0 初始预置态，并清掉 URL 中
+  // 的 reset 参数，避免之后普通刷新又把已经做过的操作重置。
+  if (Uri.base.queryParameters.containsKey('reset')) {
+    soloStore.reset();
+    final query = Map<String, String>.from(Uri.base.queryParameters)
+      ..remove('reset');
+    final cleaned = Uri.base.replace(queryParameters: query).toString();
+    web.window.history.replaceState(null, '', cleaned);
+  }
   _installPromptBridge();
   final font = await (_browserFont ??= _prepareBrowser());
   runApp(createApp(fontFamily: font));

@@ -1,0 +1,1406 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
+import 'solo_llm.dart';
+import 'solo_store_storage.dart';
+
+const weekDayNames = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+/// A half-open recurring weekly availability block, e.g. 周六 14:00–18:30.
+class WeeklySlot {
+  WeeklySlot({required this.weekday, required this.start, required this.end});
+
+  final int weekday; // DateTime.monday == 1 … DateTime.sunday == 7
+  final String start;
+  final String end;
+
+  double get hours => _minutes(end) / 60.0 - _minutes(start) / 60.0;
+  String get dayName => weekDayNames[weekday];
+  String get range => '$start–$end';
+  String get label => '$dayName $range';
+
+  Map<String, dynamic> toJson() => {
+    'weekday': weekday,
+    'start': start,
+    'end': end,
+  };
+
+  factory WeeklySlot.fromJson(Map<String, dynamic> json) => WeeklySlot(
+    weekday: (json['weekday'] as num).toInt(),
+    start: '${json['start']}',
+    end: '${json['end']}',
+  );
+
+  WeeklySlot copyWith({String? start, String? end}) => WeeklySlot(
+    weekday: weekday,
+    start: start ?? this.start,
+    end: end ?? this.end,
+  );
+}
+
+int _minutes(String hhmm) {
+  final p = hhmm.split(':');
+  return int.parse(p[0]) * 60 + int.parse(p[1]);
+}
+
+String _hhmm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+DateTime _at(DateTime day, String hhmm) => DateTime(
+  day.year,
+  day.month,
+  day.day,
+  int.parse(hhmm.split(':')[0]),
+  int.parse(hhmm.split(':')[1]),
+);
+
+String _iso(DateTime? d) => d == null ? '' : d.toIso8601String();
+DateTime? _date(String? raw) =>
+    raw == null || raw.isEmpty ? null : DateTime.tryParse(raw);
+
+const taskPendingConfirm = 'pendingConfirm';
+const taskScheduled = 'scheduled';
+const taskInProgress = 'inProgress';
+const taskAwaitingSettlement = 'awaitingSettlement';
+const taskSettled = 'settled';
+const taskDeclined = 'declined';
+
+String taskStatusLabel(String status) => switch (status) {
+  taskPendingConfirm => '待确认',
+  taskScheduled => '待开始',
+  taskInProgress => '进行中',
+  taskAwaitingSettlement => '待结算',
+  taskSettled => '已结算',
+  taskDeclined => '已谢绝',
+  _ => status,
+};
+
+bool isTerminalTask(String status) =>
+    status == taskSettled || status == taskDeclined;
+
+/// One canonical piece of work. The schedule tab, tasks tab, task detail,
+/// wallet bills and LLM snapshot all derive from the same task objects.
+class SoloTask {
+  SoloTask({
+    required this.id,
+    required this.title,
+    required this.client,
+    required this.source,
+    required this.description,
+    required this.price,
+    required this.hours,
+    required this.hourlyRate,
+    required this.status,
+    this.billTitle,
+    this.start,
+    this.end,
+    this.deliveredAt,
+    this.paidAt,
+    this.reminderAt,
+  });
+
+  String id;
+  String title;
+  String client;
+  String source; // 客户来源，如 老客复购 / 新客转介绍
+  String description;
+  double price;
+  double hours;
+  double hourlyRate;
+  String status;
+  String? billTitle;
+  DateTime? start;
+  DateTime? end;
+  DateTime? deliveredAt;
+  DateTime? paidAt;
+  DateTime? reminderAt;
+
+  String get billName => billTitle ?? title;
+  bool get isActive =>
+      status == taskPendingConfirm ||
+      status == taskScheduled ||
+      status == taskInProgress ||
+      status == taskAwaitingSettlement;
+  bool get isUpcoming =>
+      start != null && (status == taskScheduled || status == taskInProgress);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'client': client,
+    'source': source,
+    'description': description,
+    'price': price,
+    'hours': hours,
+    'hourlyRate': hourlyRate,
+    'status': status,
+    if (billTitle != null) 'billTitle': billTitle,
+    if (start != null) 'start': _iso(start),
+    if (end != null) 'end': _iso(end),
+    if (deliveredAt != null) 'deliveredAt': _iso(deliveredAt),
+    if (paidAt != null) 'paidAt': _iso(paidAt),
+    if (reminderAt != null) 'reminderAt': _iso(reminderAt),
+  };
+
+  factory SoloTask.fromJson(Map<String, dynamic> j) => SoloTask(
+    id: '${j['id']}',
+    title: '${j['title']}',
+    client: '${j['client'] ?? ''}',
+    source: '${j['source'] ?? ''}',
+    description: '${j['description'] ?? ''}',
+    price: (j['price'] as num?)?.toDouble() ?? 0,
+    hours: (j['hours'] as num?)?.toDouble() ?? 0,
+    hourlyRate: (j['hourlyRate'] as num?)?.toDouble() ?? 0,
+    status: '${j['status'] ?? taskScheduled}',
+    billTitle: j['billTitle'] as String?,
+    start: _date(j['start'] as String?),
+    end: _date(j['end'] as String?),
+    deliveredAt: _date(j['deliveredAt'] as String?),
+    paidAt: _date(j['paidAt'] as String?),
+    reminderAt: _date(j['reminderAt'] as String?),
+  );
+}
+
+class SoloReminder {
+  SoloReminder({
+    required this.id,
+    required this.taskId,
+    required this.title,
+    required this.detail,
+    required this.at,
+    this.done = false,
+  });
+
+  String id;
+  String taskId;
+  String title;
+  String detail;
+  DateTime at;
+  bool done;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'taskId': taskId,
+    'title': title,
+    'detail': detail,
+    'at': _iso(at),
+    'done': done,
+  };
+
+  factory SoloReminder.fromJson(Map<String, dynamic> j) => SoloReminder(
+    id: '${j['id']}',
+    taskId: '${j['taskId'] ?? ''}',
+    title: '${j['title'] ?? ''}',
+    detail: '${j['detail'] ?? ''}',
+    at: _date(j['at'] as String?) ?? DateTime.now(),
+    done: j['done'] == true,
+  );
+}
+
+/// Derived wallet row. One task = at most one bill: settled tasks are 已到账,
+/// awaiting-settlement tasks are 待结算. The list length is always exact.
+class SoloBill {
+  SoloBill({
+    required this.task,
+    required this.title,
+    required this.amount,
+    required this.status,
+    required this.timeLabel,
+    required this.received,
+  });
+
+  final SoloTask task;
+  final String title;
+  final double amount;
+  final String status;
+  final String timeLabel;
+  final bool received;
+}
+
+/// Chat transcript item. `kind` is one of user / assistant / opportunity /
+/// guardrail / arrears. Card items keep their own state in `data` so every
+/// button can mutate the same persisted Store.
+class SoloChatMessage {
+  SoloChatMessage({
+    required this.id,
+    required this.kind,
+    this.text = '',
+    Map<String, dynamic>? data,
+  }) : data = data ?? <String, dynamic>{};
+
+  final String id;
+  final String kind;
+  final String text;
+  final Map<String, dynamic> data;
+
+  bool get fromUser => kind == 'user';
+  bool get isCard =>
+      kind == 'opportunity' || kind == 'guardrail' || kind == 'arrears';
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'kind': kind,
+    'text': text,
+    if (isCard) 'data': data,
+  };
+
+  factory SoloChatMessage.fromJson(Map<String, dynamic> j) => SoloChatMessage(
+    id: '${j['id']}',
+    kind: '${j['kind']}',
+    text: '${j['text'] ?? ''}',
+    data: j['data'] is Map
+        ? Map<String, dynamic>.from(j['data'] as Map)
+        : <String, dynamic>{},
+  );
+}
+
+/// The one persistent source of truth for the whole P0 web demo.
+///
+/// All five tabs, onboarding, the chat cards, task detail and the LLM context
+/// read from this object. Every mutation calls [notifyListeners] and writes the
+/// complete snapshot to localStorage.
+class SoloStore extends ChangeNotifier {
+  SoloStore({DateTime Function()? clock, bool restore = true})
+    : _clock = clock ?? DateTime.now {
+    if (restore) {
+      if (!_restore()) _seed();
+    } else {
+      _seed();
+    }
+  }
+
+  final DateTime Function() _clock;
+  SoloLlmClient? llm;
+
+  // ---- profile / business baseline ----------------------------------------
+  String name = '林小满';
+  String role = '独立视觉 & 电商设计师';
+  int credit = 100;
+  int creditMax = 120;
+  double monthlyGoal = 6000;
+  List<String> skills = const [];
+  double minHourlyRate = 200;
+  List<String> redLines = const [];
+  bool onboarded = false;
+
+  List<WeeklySlot> weeklySlots = [];
+  List<SoloTask> tasks = [];
+  List<SoloReminder> reminders = [];
+  List<SoloChatMessage> chat = [];
+  int _seq = 0;
+  bool chatBusy = false;
+
+  // ---- seed ----------------------------------------------------------------
+  void _seed() {
+    final now = _clock();
+    name = '林小满';
+    role = '独立视觉 & 电商设计师';
+    credit = 100;
+    creditMax = 120;
+    monthlyGoal = 6000;
+    skills = ['电商详情页设计', '品牌 Logo / VI', '独立站 UI'];
+    minHourlyRate = 200;
+    redLines = ['无定金', '无限改稿', '撞期急单'];
+    onboarded = false;
+    _seq = 0;
+    chatBusy = false;
+    weeklySlots = [
+      WeeklySlot(weekday: DateTime.tuesday, start: '20:00', end: '22:30'),
+      WeeklySlot(weekday: DateTime.thursday, start: '20:00', end: '22:30'),
+      WeeklySlot(weekday: DateTime.saturday, start: '14:00', end: '18:30'),
+      WeeklySlot(weekday: DateTime.sunday, start: '09:30', end: '12:00'),
+    ];
+    final thisMonth = DateTime(now.year, now.month);
+    DateTime day(int d) => DateTime(thisMonth.year, thisMonth.month, d);
+    final thu = _nextSlot(DateTime.thursday, '20:00', '22:30');
+    final sun = _nextSlot(DateTime.sunday, '09:30', '12:00');
+    final tue = _nextSlot(DateTime.tuesday, '20:00', '21:30');
+    final logoDelivered = now.subtract(const Duration(days: 8));
+    tasks = [
+      SoloTask(
+        id: 'task-ecom-home',
+        title: '电商首页视觉改版',
+        client: '老客 · 青禾家居',
+        source: '老客复购',
+        description: '完成店铺首页首屏、活动位与详情引流模块的视觉改版，客户已验收并结清全款。',
+        price: 1600,
+        hours: 6.4,
+        hourlyRate: 250,
+        status: taskSettled,
+        paidAt: day(12).add(const Duration(hours: 16)),
+      ),
+      SoloTask(
+        id: 'task-site-landing',
+        title: '独立站落地页 UI 设计',
+        client: '新客 · 山止工作室',
+        source: '新客转介绍',
+        description: '从卖点结构到首屏、案例区、报价区完成一套完整落地页 UI，已验收结清。',
+        price: 1550,
+        hours: 5,
+        hourlyRate: 310,
+        status: taskSettled,
+        paidAt: day(19).add(const Duration(hours: 15)),
+      ),
+      SoloTask(
+        id: 'task-quarterly-kit',
+        title: '老客季度素材维护包',
+        client: '老客 · 栖木茶饮',
+        source: '老客复购',
+        description: '为品牌社群与线上物料做一季度的素材更新与尺寸适配，按月交付完成。',
+        price: 1000,
+        hours: 5,
+        hourlyRate: 200,
+        status: taskSettled,
+        paidAt: day(24).add(const Duration(hours: 14)),
+      ),
+      SoloTask(
+        id: 'task-logo-tail',
+        title: '品牌 Logo 升级项目',
+        billTitle: '品牌 Logo 升级尾款',
+        client: '小红书老客 · 拾光烘焙',
+        source: '小红书老客',
+        description: '品牌 Logo 升级与基础应用规范已在上周交付，尾款 ¥1,800.00 待结算。',
+        price: 1800,
+        hours: 6,
+        hourlyRate: 300,
+        status: taskAwaitingSettlement,
+        deliveredAt: logoDelivered,
+      ),
+      SoloTask(
+        id: 'task-ui-walk',
+        title: '独立站 UI 组件走查',
+        client: '老客 · 星野设计',
+        source: '老客复购',
+        description: '走查独立站现有组件规范与交互细节，输出一页问题清单与修改优先级。',
+        price: 625,
+        hours: 2.5,
+        hourlyRate: 250,
+        status: taskScheduled,
+        start: thu,
+        end: thu.add(const Duration(minutes: 150)),
+      ),
+      SoloTask(
+        id: 'task-detail-templates',
+        title: '电商详情页模板整理',
+        client: '新客 · 禾木鲜食',
+        source: '新客转介绍',
+        description: '把客户历史详情页归并成 3 套可复用模板，整理字号、间距与组件规范。',
+        price: 600,
+        hours: 2.5,
+        hourlyRate: 240,
+        status: taskScheduled,
+        start: sun,
+        end: sun.add(const Duration(minutes: 150)),
+      ),
+      SoloTask(
+        id: 'task-xhs-template',
+        title: '小红书账号视觉模板',
+        client: '小红书新客 · 小满花艺',
+        source: '小红书新客',
+        description: '客户想要 3 张可复用的小红书封面模板，先确认是否接单再写入排期。',
+        price: 450,
+        hours: 1.5,
+        hourlyRate: 300,
+        status: taskPendingConfirm,
+        start: tue,
+        end: tue.add(const Duration(minutes: 90)),
+      ),
+    ];
+    reminders = [];
+    chat = [
+      SoloChatMessage(
+        id: 'welcome',
+        kind: 'assistant',
+        text: '嗨，我是有余，你的个人经营副驾。先花 10 秒把你的技能、可接时段和底线时薪定下来，之后每一单我都按你的真实时薪来判断。',
+      ),
+    ];
+  }
+
+  // ---- persistence ---------------------------------------------------------
+  bool _restore() {
+    final raw = readSoloStore();
+    if (raw == null || raw.isEmpty) return false;
+    try {
+      final j = jsonDecode(raw);
+      if (j is! Map || j['v'] != 1) return false;
+      name = '${j['name'] ?? name}';
+      role = '${j['role'] ?? role}';
+      credit = (j['credit'] as num?)?.toInt() ?? credit;
+      creditMax = (j['creditMax'] as num?)?.toInt() ?? creditMax;
+      monthlyGoal = (j['monthlyGoal'] as num?)?.toDouble() ?? monthlyGoal;
+      skills = [for (final s in (j['skills'] as List? ?? const [])) '$s'];
+      minHourlyRate = (j['minHourlyRate'] as num?)?.toDouble() ?? minHourlyRate;
+      redLines = [for (final s in (j['redLines'] as List? ?? const [])) '$s'];
+      onboarded = j['onboarded'] == true;
+      weeklySlots = [
+        for (final s in (j['weeklySlots'] as List? ?? const []))
+          if (s is Map) WeeklySlot.fromJson(Map<String, dynamic>.from(s)),
+      ];
+      tasks = [
+        for (final t in (j['tasks'] as List? ?? const []))
+          if (t is Map) SoloTask.fromJson(Map<String, dynamic>.from(t)),
+      ];
+      reminders = [
+        for (final r in (j['reminders'] as List? ?? const []))
+          if (r is Map) SoloReminder.fromJson(Map<String, dynamic>.from(r)),
+      ];
+      chat = [
+        for (final m in (j['chat'] as List? ?? const []))
+          if (m is Map) SoloChatMessage.fromJson(Map<String, dynamic>.from(m)),
+      ];
+      _seq = (j['seq'] as num?)?.toInt() ?? 0;
+      return weeklySlots.isNotEmpty && tasks.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _persist() {
+    try {
+      writeSoloStore(
+        jsonEncode({
+          'v': 1,
+          'name': name,
+          'role': role,
+          'credit': credit,
+          'creditMax': creditMax,
+          'monthlyGoal': monthlyGoal,
+          'skills': skills,
+          'minHourlyRate': minHourlyRate,
+          'redLines': redLines,
+          'onboarded': onboarded,
+          'weeklySlots': [for (final s in weeklySlots) s.toJson()],
+          'tasks': [for (final t in tasks) t.toJson()],
+          'reminders': [for (final r in reminders) r.toJson()],
+          'chat': [for (final m in chat) m.toJson()],
+          'seq': _seq,
+        }),
+      );
+    } catch (_) {
+      // Keep the in-memory state usable if storage is unavailable.
+    }
+  }
+
+  String _nextId(String prefix) => '$prefix-${++_seq}';
+
+  /// Clear the whole demo back to the P0 seed state. Used by `?reset=` and the
+  /// landing page's 重置演示 button.
+  void reset() {
+    _seed();
+    _persist();
+    notifyListeners();
+  }
+
+  // ---- dates ---------------------------------------------------------------
+  DateTime _nextSlot(int weekday, String start, String end) {
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    var delta = (weekday - now.weekday) % 7;
+    if (delta < 0) delta += 7;
+    var date = today.add(Duration(days: delta));
+    final startAt = _at(date, start);
+    if (!startAt.isAfter(now)) {
+      date = date.add(const Duration(days: 7));
+    }
+    return _at(date, start);
+  }
+
+  DateTime _nextOccurrence(WeeklySlot slot) =>
+      _nextSlot(slot.weekday, slot.start, slot.end);
+
+  DateTime _tomorrowAt(int hour) {
+    final now = _clock();
+    return DateTime(now.year, now.month, now.day + 1, hour);
+  }
+
+  // ---- weekly delegation ---------------------------------------------------
+  double get delegatedHours =>
+      weeklySlots.fold(0.0, (sum, slot) => sum + slot.hours);
+
+  /// Hours committed to upcoming work (待开始 / 进行中). Delivered and pending
+  /// confirmation items do not occupy the future capacity.
+  double get assignedHours => tasks
+      .where((t) => t.status == taskScheduled || t.status == taskInProgress)
+      .fold(0.0, (sum, t) => sum + t.hours);
+
+  double get unassignedHours => math.max(0.0, delegatedHours - assignedHours);
+
+  List<WeeklySlot> get sortedWeeklySlots =>
+      [...weeklySlots]..sort((a, b) => a.weekday.compareTo(b.weekday));
+
+  String get weeklySlotsSummary => sortedWeeklySlots.isEmpty
+      ? '还没有设置可接时段'
+      : sortedWeeklySlots.map((s) => s.label).join('、');
+
+  bool updateWeeklySlots(List<WeeklySlot> slots) {
+    final total = slots.fold(0.0, (sum, s) => sum + s.hours);
+    if (total <= 0 || total + 1e-9 < assignedHours) return false;
+    weeklySlots = [...slots];
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  void completeOnboarding({
+    required List<String> selectedSkills,
+    required List<WeeklySlot> slots,
+    required double minRate,
+    required List<String> reds,
+  }) {
+    skills = [...selectedSkills];
+    weeklySlots = [...slots];
+    minHourlyRate = minRate;
+    redLines = [...reds];
+    onboarded = true;
+    final total = slots.fold<double>(0, (sum, s) => sum + s.hours);
+    _addAssistant(
+      '档案记好了：${skills.join(' / ')}；每周可接 ${_fmtHours(total)} 小时'
+      '（${sortedWeeklySlots.map((s) => s.label).join('、')}）；底线 $minRateText；'
+      '拒接红线：${redLines.join('、')}。接下来每一单我都按这套规则判断。',
+    );
+    _persist();
+    notifyListeners();
+  }
+
+  // ---- wallet --------------------------------------------------------------
+  double get availableBalance => tasks
+      .where((t) => t.status == taskSettled)
+      .fold(0.0, (sum, t) => sum + t.price);
+
+  double get pendingBalance => tasks
+      .where((t) => t.status == taskAwaitingSettlement)
+      .fold(0.0, (sum, t) => sum + t.price);
+
+  double get expectedTotal => availableBalance + pendingBalance;
+
+  int get goalProgress => monthlyGoal <= 0
+      ? 0
+      : (availableBalance / monthlyGoal * 100).round().clamp(0, 999);
+
+  String _billTimeLabel(SoloTask t) {
+    if (t.status == taskSettled && t.paidAt != null) {
+      final now = _clock();
+      final p = t.paidAt!;
+      if (p.year == now.year && p.month == now.month) {
+        return '本月 ${p.day} 日';
+      }
+      return '${p.month} 月 ${p.day} 日';
+    }
+    final d = t.deliveredAt ?? _clock();
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(day).inDays;
+    if (diff <= 0) return '今天交付';
+    if (diff == 1) return '昨天交付';
+    if (diff <= 7) return '$diff 天前交付';
+    if (diff <= 14) return '上周交付';
+    return '${d.month} 月 ${d.day} 日交付';
+  }
+
+  /// Wallet rows: settled first (paid date ascending, matching the reference
+  /// ledger order), then pending-settlement rows. Length is the only source
+  /// for the "收支明细 N 笔" entry.
+  List<SoloBill> get bills {
+    final settled = tasks.where((t) => t.status == taskSettled).toList()
+      ..sort((a, b) => (a.paidAt ?? _clock()).compareTo(b.paidAt ?? _clock()));
+    final pending =
+        tasks.where((t) => t.status == taskAwaitingSettlement).toList()
+          ..sort((a, b) {
+            final ad = a.deliveredAt ?? _clock();
+            final bd = b.deliveredAt ?? _clock();
+            return bd.compareTo(ad);
+          });
+    return [
+      for (final t in settled)
+        SoloBill(
+          task: t,
+          title: t.billName,
+          amount: t.price,
+          status: '已到账',
+          timeLabel: _billTimeLabel(t),
+          received: true,
+        ),
+      for (final t in pending)
+        SoloBill(
+          task: t,
+          title: t.billName,
+          amount: t.price,
+          status: t.id == 'task-logo-tail' ? '待结算（到期催收）' : '待结算',
+          timeLabel: _billTimeLabel(t),
+          received: false,
+        ),
+    ];
+  }
+
+  int get billsCount => bills.length;
+
+  List<SoloTask> get pendingArrears =>
+      tasks.where((t) => t.status == taskAwaitingSettlement).toList()..sort(
+        (a, b) =>
+            (a.deliveredAt ?? _clock()).compareTo(b.deliveredAt ?? _clock()),
+      );
+
+  // ---- task lists ----------------------------------------------------------
+  SoloTask? taskById(String? id) {
+    if (id == null) return null;
+    for (final t in tasks) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  List<SoloTask> get upcomingTasks {
+    final rows = tasks.where((t) => t.isUpcoming && t.start != null).toList();
+    rows.sort((a, b) => a.start!.compareTo(b.start!));
+    return rows;
+  }
+
+  List<SoloTask> get activeTasks {
+    final rows = tasks
+        .where(
+          (t) =>
+              t.status == taskPendingConfirm ||
+              t.status == taskScheduled ||
+              t.status == taskInProgress ||
+              t.status == taskAwaitingSettlement,
+        )
+        .toList();
+    int rank(SoloTask t) => switch (t.status) {
+      taskInProgress => 0,
+      taskScheduled => 1,
+      taskPendingConfirm => 2,
+      _ => 3,
+    };
+    rows.sort((a, b) {
+      final r = rank(a).compareTo(rank(b));
+      if (r != 0) return r;
+      final ad = a.start;
+      final bd = b.start;
+      if (ad != null && bd != null) return ad.compareTo(bd);
+      if (ad != null) return -1;
+      if (bd != null) return 1;
+      return a.id.compareTo(b.id);
+    });
+    return rows;
+  }
+
+  List<SoloTask> get completedTasks {
+    final rows = tasks
+        .where((t) => t.status == taskSettled || t.status == taskDeclined)
+        .toList();
+    rows.sort((a, b) {
+      final ad = a.paidAt ?? a.deliveredAt ?? _clock();
+      final bd = b.paidAt ?? b.deliveredAt ?? _clock();
+      return bd.compareTo(ad);
+    });
+    return rows;
+  }
+
+  List<SoloReminder> get sortedReminders =>
+      [...reminders]..sort((a, b) => a.at.compareTo(b.at));
+
+  // ---- task state transitions ---------------------------------------------
+  SoloTask? confirmTask(String id) {
+    final t = taskById(id);
+    if (t == null || t.status != taskPendingConfirm) return null;
+    t.status = taskScheduled;
+    _persist();
+    notifyListeners();
+    return t;
+  }
+
+  SoloTask? declineTask(String id) {
+    final t = taskById(id);
+    if (t == null || t.status != taskPendingConfirm) return null;
+    t.status = taskDeclined;
+    _persist();
+    notifyListeners();
+    return t;
+  }
+
+  bool markDelivered(String id) {
+    final t = taskById(id);
+    if (t == null ||
+        (t.status != taskScheduled && t.status != taskInProgress)) {
+      return false;
+    }
+    t.status = taskAwaitingSettlement;
+    t.deliveredAt = _clock();
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  bool markArrearsReceived(String id) {
+    final t = taskById(id);
+    if (t == null || t.status != taskAwaitingSettlement) return false;
+    t.status = taskSettled;
+    t.paidAt = _clock();
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  // ---- helpers for schedule labels ----------------------------------------
+  String dayLabel(DateTime d) {
+    final now = _clock();
+    final a = DateTime(now.year, now.month, now.day);
+    final b = DateTime(d.year, d.month, d.day);
+    final diff = b.difference(a).inDays;
+    if (diff == 0) return '今天';
+    if (diff == 1) return '明天';
+    if (diff == -1) return '昨天';
+    return '${d.month} 月 ${d.day} 日';
+  }
+
+  String taskWhen(SoloTask t) {
+    if (t.start != null) {
+      final end =
+          t.end ?? t.start!.add(Duration(minutes: (t.hours * 60).round()));
+      return '${dayLabel(t.start!)} ${_hhmm(t.start!)}–${_hhmm(end)}';
+    }
+    if (t.status == taskAwaitingSettlement && t.deliveredAt != null) {
+      return _billTimeLabel(t);
+    }
+    if (t.status == taskSettled && t.paidAt != null) {
+      return _billTimeLabel(t);
+    }
+    return '时间待定';
+  }
+
+  String get minRateText => '¥${minHourlyRate.round()}/h';
+
+  // ---- chat ----------------------------------------------------------------
+  String _fmtHours(double h) =>
+      h == h.roundToDouble() ? '${h.toInt()}' : h.toStringAsFixed(1);
+
+  String _fmtMoney(num v) {
+    final s = v.toStringAsFixed(2);
+    final parts = s.split('.');
+    final whole = parts[0];
+    final out = StringBuffer();
+    for (var i = 0; i < whole.length; i++) {
+      if (i > 0 && (whole.length - i) % 3 == 0) out.write(',');
+      out.write(whole[i]);
+    }
+    return '¥$out.${parts[1]}';
+  }
+
+  String _timeRange(DateTime a, DateTime b) => '${_hhmm(a)}–${_hhmm(b)}';
+
+  DateTime? _cardDate(SoloChatMessage m, String key) =>
+      _date(m.data[key] as String?);
+
+  String _arrearsScript(SoloTask task) =>
+      '您好，${task.title}已经按约定交付完成。想跟您确认一下 ${_fmtMoney(task.price)} 的尾款今天方便安排吗？'
+      '合同和发票我都准备好了，款项到账后我会把最终源文件与使用规范一起发您。谢谢～';
+
+  SoloChatMessage _addUser(String text) {
+    final m = SoloChatMessage(id: _nextId('u'), kind: 'user', text: text);
+    chat.add(m);
+    return m;
+  }
+
+  SoloChatMessage _addAssistant(String text) {
+    final m = SoloChatMessage(id: _nextId('a'), kind: 'assistant', text: text);
+    chat.add(m);
+    return m;
+  }
+
+  SoloChatMessage _addCard(String kind, Map<String, dynamic> data) {
+    final m = SoloChatMessage(id: _nextId('card'), kind: kind, data: data);
+    chat.add(m);
+    return m;
+  }
+
+  /// Sleep overlays in the UI read `chatBusy`; landing prompts are queued in
+  /// the shell and only drain while this is false. The Store itself rejects
+  /// re-entrant sends, so a double tap cannot interleave two replies.
+  Future<void> submitText(String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty || chatBusy) return;
+    chatBusy = true;
+    _addUser(text);
+    _persist();
+    notifyListeners();
+    await Future<void>.delayed(const Duration(milliseconds: 420));
+    try {
+      await _answer(text);
+    } finally {
+      chatBusy = false;
+      _persist();
+      notifyListeners();
+    }
+  }
+
+  bool _looksArrears(String t) =>
+      t.contains('尾款') ||
+      t.contains('待收') ||
+      t.contains('催收') ||
+      t.contains('催款') ||
+      (t.contains('1800') && t.toLowerCase().contains('logo'));
+
+  bool _looksGuardrail(String t) =>
+      t.contains('加急海报') ||
+      (t.contains('600') && t.contains('周六')) ||
+      (t.contains('撞期') && t.contains('600'));
+
+  bool _looksOpportunity(String t) {
+    if (t.contains('详情页') && (t.contains('1200') || t.contains('1,200'))) {
+      return true;
+    }
+    return _parseQuote(t) != null;
+  }
+
+  ({double price, double baseHours, double revisions, String title})?
+  _parseQuote(String t) {
+    final pm = RegExp(r'(\d[\d,]*)\s*(?:元|块)').firstMatch(t);
+    if (pm == null) return null;
+    final price = double.tryParse(pm.group(1)!.replaceAll(',', ''));
+    if (price == null || price <= 0) return null;
+    if (t.contains('海报')) return null; // poster requests are guardrail cases
+    final hm = RegExp(r'(\d+(?:\.\d+)?)\s*(?:个)?\s*(?:小时|h)').firstMatch(t);
+    if (hm == null) return null;
+    final hours = double.tryParse(hm.group(1)!) ?? 0;
+    if (hours <= 0) return null;
+    final rm = RegExp(r'(\d+)\s*轮').firstMatch(t);
+    final rounds = rm == null ? 1.0 : double.parse(rm.group(1)!);
+    var title = '新报价';
+    if (t.contains('详情页')) title = '电商详情页改版';
+    if (t.contains('Logo') || t.contains('logo')) title = '品牌 Logo 设计';
+    if (t.contains('独立站')) title = '独立站 UI 设计';
+    return (price: price, baseHours: hours, revisions: rounds, title: title);
+  }
+
+  Future<void> _answer(String text) async {
+    final t = text.replaceAll(RegExp(r'\s+'), '');
+    if (_looksArrears(t)) {
+      _answerArrears();
+      return;
+    }
+    if (_looksGuardrail(t)) {
+      _answerGuardrail();
+      return;
+    }
+    if (_looksOpportunity(t)) {
+      _answerOpportunity(text);
+      return;
+    }
+    if (t.contains('看看本周排期') || t.contains('本周排期')) {
+      _answerSchedule();
+      return;
+    }
+    if (t.contains('本月赚了多少') || t.contains('这个月赚了多少')) {
+      _answerIncome();
+      return;
+    }
+    if (t.contains('帮我体检一个报价')) {
+      _addAssistant(
+        '把你的报价、预计基础工时和改稿轮数发我，我按你的底线 $minRateText 帮你折算真实有效时薪。'
+        '比如「1200 元、3 小时、2 轮改稿」——我会把隐性改稿耗时、底线差距和可用档期一起算给你。',
+      );
+      return;
+    }
+    await _answerLlm(text);
+  }
+
+  void _answerSchedule() {
+    final upcoming = upcomingTasks;
+    final remindersNow = sortedReminders.where((r) => !r.done).toList();
+    final b = StringBuffer(
+      '每周可接 ${_fmtHours(delegatedHours)} 小时，已安排 ${_fmtHours(assignedHours)} 小时，'
+      '待安排 ${_fmtHours(unassignedHours)} 小时。',
+    );
+    if (upcoming.isEmpty) {
+      b.write('\n接下来还没有已确认的排期，可以把报价发我，我帮你找个合适档期。');
+    } else {
+      b.write('\n');
+      for (final t in upcoming) {
+        b.write(
+          '\n· ${taskWhen(t)}｜${t.title}｜${t.source} · 折算 ¥${t.hourlyRate.round()}/h',
+        );
+      }
+    }
+    for (final r in remindersNow) {
+      b.write('\n· 提醒：${dayLabel(r.at)} ${_hhmm(r.at)}｜${r.title}');
+    }
+    _addAssistant(b.toString());
+  }
+
+  void _answerIncome() {
+    final pending = pendingBalance;
+    _addAssistant(
+      '本月已到账 ${_fmtMoney(availableBalance)}，目标 ${_fmtMoney(monthlyGoal).replaceAll('.00', '')}，完成 $goalProgress%。'
+      '${pending > 0 ? '另有待收尾款 ${_fmtMoney(pending)}，本月预计总计 ${_fmtMoney(expectedTotal)}。' : '目前没有待收尾款，本月预计总计 ${_fmtMoney(expectedTotal)}。'}'
+      '每笔流水都在「钱包」里，明细 $billsCount 笔。',
+    );
+  }
+
+  void _answerArrears() {
+    if (pendingArrears.isEmpty) {
+      _addAssistant(
+        '现在没有待收尾款了。已到账 ${_fmtMoney(availableBalance)}，本月目标完成 $goalProgress%。',
+      );
+      return;
+    }
+    final task = pendingArrears.first;
+    _addAssistant(
+      '我查到这笔待收：${task.title}（${task.client}）尾款 ${_fmtMoney(task.price)}，${_billTimeLabel(task)}。'
+      '催款话术和提醒我都放在下面的行动卡里，确认后就能一键设置。',
+    );
+    _addCard('arrears', _arrearsData(task));
+  }
+
+  Map<String, dynamic> _arrearsData(SoloTask task) => {
+    'title': '尾款催收行动卡',
+    'state': task.reminderAt != null ? 'reminded' : 'open',
+    'taskId': task.id,
+    'amount': task.price,
+    'project': task.title,
+    'client': task.client,
+    'source': task.source,
+    'dueLabel': _billTimeLabel(task),
+    'script': _arrearsScript(task),
+    'reminderAt': _iso(task.reminderAt),
+    'reminderLabel': task.reminderAt == null
+        ? ''
+        : '${dayLabel(task.reminderAt!)} ${_hhmm(task.reminderAt!)}',
+  };
+
+  void _answerGuardrail({double price = 600, double? totalHours}) {
+    final total = totalHours ?? 5.0;
+    final rate = total <= 0 ? 0.0 : price / total;
+    final min = minHourlyRate;
+    final gap = min <= 0 ? 0 : ((min - rate) / min * 100).round();
+    final requested = _nextSlot(DateTime.saturday, '15:00', '17:00');
+    final requestedEnd = requested.add(const Duration(hours: 2));
+    final conflict = _conflictAt(requested, requestedEnd);
+    final pendingProp = _pendingOpportunityOverlap(requested, requestedEnd);
+    final String second;
+    if (conflict != null) {
+      second =
+          '周六 15:00–17:00 与已写入的「${conflict.title}」'
+          '${_timeRange(conflict.start!, conflict.end!)} 撞期';
+    } else if (pendingProp != null) {
+      second =
+          '周六 15:00–17:00 与待确认的「${pendingProp.data['taskTitle'] ?? '电商详情页改版'}」提案 '
+          '${pendingProp.data['slotLabel'] ?? '周六 14:00–18:30'} 重叠';
+    } else {
+      second = '周六 15:00–17:00 会挤占你留给深度工作的整块时段，周六 14:00–18:30 的完整档期会被切碎';
+    }
+    final reasons = [
+      '含 2 轮改稿预计 ${_fmtHours(total)}h，折算真实时薪约 ¥${rate.round()}/h，'
+          '低于你的 ¥${min.round()}/h 底线 $gap%',
+      second,
+    ];
+    final raise = (total * min).round();
+    final script =
+        '您好，特别感谢您第一时间想到我！这单周六下午 3 点要交付，时间上我这边已经排了整块客户交付，确实挪不开；'
+        '另外 ${price.round()} 元含两轮改稿折算约 ¥${rate.round()}/h，也低于我的接单底线。'
+        '如果交期能放到下周一，或预算能调整到 ${_fmtMoney(raise).replaceAll('.00', '')}，我很愿意优先帮您安排。您看哪种更合适？';
+    _addAssistant(
+      '先别排，这单我建议拦下：含改稿折算只有 ¥${rate.round()}/h，跌破你的 ¥${min.round()}/h 底线，'
+      '而且和周六的整块档期也有冲突。原排期我一笔都没动。',
+    );
+    _addCard('guardrail', {
+      'title': '护栏已拦截',
+      'state': 'blocked',
+      'price': price,
+      'totalHours': total,
+      'hourlyRate': rate.round(),
+      'minRate': min,
+      'gapPct': gap,
+      'quoteTitle': '${price.round()} 元加急海报单',
+      'requestedLabel': '周六 15:00–17:00',
+      'reasons': reasons,
+      'script': script,
+      'scriptShown': false,
+    });
+  }
+
+  /// A free weekly slot that can hold [hours] and does not overlap any
+  /// scheduled work or a still-pending proposal. Returns null if none fits.
+  ({DateTime start, DateTime end})? _freeSlotFor(double hours) {
+    final need = Duration(minutes: (hours * 60).round());
+    for (final slot in sortedWeeklySlots) {
+      if (slot.hours + 1e-9 < hours) continue;
+      final start = _nextOccurrence(slot);
+      final end = start.add(need);
+      if (_conflictAt(start, end) != null) continue;
+      if (_pendingOpportunityOverlap(start, end) != null) continue;
+      return (start: start, end: end);
+    }
+    return null;
+  }
+
+  SoloTask? _conflictAt(DateTime start, DateTime end) {
+    for (final t in tasks) {
+      if (t.status != taskScheduled &&
+          t.status != taskInProgress &&
+          t.status != taskPendingConfirm) {
+        continue;
+      }
+      // A pending-confirm task is only a proposed slot; it still counts when
+      // its time is being checked for overlap. Declined/delivered do not.
+      if (t.start == null || t.end == null) continue;
+      if (t.start!.isBefore(end) && start.isBefore(t.end!)) return t;
+    }
+    return null;
+  }
+
+  SoloChatMessage? _pendingOpportunityOverlap(DateTime start, DateTime end) {
+    for (final m in chat.reversed) {
+      if (m.kind != 'opportunity' || m.data['state'] != 'pending') continue;
+      final d = _cardDate(m, 'slotDate');
+      if (d == null) continue;
+      final s = _at(d, '${m.data['slotStart'] ?? '00:00'}');
+      final e = _at(d, '${m.data['slotEnd'] ?? '00:00'}');
+      if (s.isBefore(end) && start.isBefore(e)) return m;
+    }
+    return null;
+  }
+
+  void _answerOpportunity(String text) {
+    double price = 1200;
+    double base = 3;
+    double rounds = 2;
+    var title = '电商详情页改版';
+    var client = '小红书客户';
+    var source = '小红书新客';
+    var description = '电商详情页视觉改版，含 2 轮改稿；按 4.5 小时真实投入折算。';
+    final parsed = _parseQuote(text.replaceAll(RegExp(r'\s+'), ''));
+    if (parsed != null) {
+      price = parsed.price;
+      base = parsed.baseHours;
+      rounds = parsed.revisions;
+      title = parsed.title;
+      client = '新客户';
+      source = '新客咨询';
+      if (text.contains('小红书')) {
+        client = '小红书客户';
+        source = '小红书新客';
+      }
+      description = '按报价、基础工时与改稿轮数折算，待你确认是否写入排期。';
+    }
+    final revisionHours = rounds * 0.75;
+    final total = base + revisionHours;
+    final rate = total <= 0 ? 0.0 : price / total;
+    if (rate + 1e-9 < minHourlyRate) {
+      _answerGuardrail(price: price, totalHours: total);
+      return;
+    }
+    final slot = _freeSlotFor(total);
+    if (slot == null) {
+      _addAssistant(
+        '按你的 $minRateText 底线，这单折算约 ¥${rate.round()}/h，是值得接的；但接下来一周的可接时段排不下 '
+        '${_fmtHours(total)} 小时的完整档期。可以调整可接时段，或者告诉我一个更宽的交期。',
+      );
+      return;
+    }
+    final rateRounded = rate.round();
+    final delta = ((rate - minHourlyRate) / minHourlyRate * 100).round();
+    final slotLabel =
+        '${weekDayNames[slot.start.weekday]} ${_timeRange(slot.start, slot.end)}';
+    _addAssistant(
+      '先算一笔明白账：${_fmtMoney(price).replaceAll('.00', '')} ÷ ${_fmtHours(total)}h ≈ ¥$rateRounded/h，'
+      '比你的 ¥${minHourlyRate.round()}/h 底线高 $delta%。$slotLabel 目前空闲，刚好放得下。'
+      '要不要我写进排期？',
+    );
+    _addCard('opportunity', {
+      'title': '机会体检与排期提案',
+      'state': 'pending',
+      'price': price,
+      'baseHours': base,
+      'revisions': rounds.round(),
+      'revisionHours': revisionHours,
+      'totalHours': total,
+      'hourlyRate': rateRounded,
+      'deltaPct': delta,
+      'minRate': minHourlyRate,
+      'slotDate': _iso(slot.start),
+      'slotStart': _hhmm(slot.start),
+      'slotEnd': _hhmm(slot.end),
+      'slotLabel': slotLabel,
+      'taskTitle': title,
+      'client': client,
+      'source': source,
+      'description': description,
+      'taskId': '',
+    });
+  }
+
+  Future<void> _answerLlm(String text) async {
+    final history = <Map<String, String>>[];
+    for (final m in chat) {
+      if (m.kind != 'user' && m.kind != 'assistant') continue;
+      final c = (m.kind == 'user' ? textForUser(m) : m.text).trim();
+      if (c.isEmpty) continue;
+      history.add({
+        'role': m.kind == 'user' ? 'user' : 'assistant',
+        'content': c,
+      });
+    }
+    if (history.length > 10) history.removeRange(0, history.length - 10);
+    final client = llm;
+    final result = client == null
+        ? null
+        : await client.reply(history, context: llmContext);
+    if (result == null) {
+      _addAssistant(
+        '这个问题我暂时没连上模型服务。你可以直接问我「看看本周排期」「本月赚了多少」「有哪笔尾款待收」，'
+        '或者把报价、工时和改稿轮数发我，我马上帮你体检。',
+      );
+      return;
+    }
+    _addAssistant(result.reply);
+    final card = result.card;
+    if (card != null) {
+      final kind = card['type'];
+      if (kind == 'opportunity') {
+        _appendLlmOpportunity(card);
+      } else if (kind == 'arrears' && pendingArrears.isNotEmpty) {
+        _addCard('arrears', _arrearsData(pendingArrears.first));
+      } else if (kind == 'guardrail') {
+        _answerGuardrail(
+          price: (card['price'] as num?)?.toDouble() ?? 600,
+          totalHours: (card['totalHours'] as num?)?.toDouble() ?? 5,
+        );
+      }
+    }
+  }
+
+  String textForUser(SoloChatMessage m) {
+    if (m.fromUser) return m.text;
+    return m.text;
+  }
+
+  void _appendLlmOpportunity(Map<String, dynamic> card) {
+    final price = (card['price'] as num?)?.toDouble();
+    final total = (card['totalHours'] as num?)?.toDouble();
+    if (price == null || total == null || price <= 0 || total <= 0) return;
+    final rate = price / total;
+    if (rate + 1e-9 < minHourlyRate) return;
+    final slot = _freeSlotFor(total);
+    if (slot == null) return;
+    final title = '${card['taskTitle'] ?? '新报价'}';
+    _addCard('opportunity', {
+      'title': '机会体检与排期提案',
+      'state': 'pending',
+      'price': price,
+      'baseHours': (card['baseHours'] as num?)?.toDouble() ?? total,
+      'revisions': (card['revisions'] as num?)?.toInt() ?? 0,
+      'revisionHours': (card['revisionHours'] as num?)?.toDouble() ?? 0,
+      'totalHours': total,
+      'hourlyRate': rate.round(),
+      'deltaPct': ((rate - minHourlyRate) / minHourlyRate * 100).round(),
+      'minRate': minHourlyRate,
+      'slotDate': _iso(slot.start),
+      'slotStart': _hhmm(slot.start),
+      'slotEnd': _hhmm(slot.end),
+      'slotLabel':
+          '${weekDayNames[slot.start.weekday]} ${_timeRange(slot.start, slot.end)}',
+      'taskTitle': title,
+      'client': '${card['client'] ?? '新客户'}',
+      'source': '${card['source'] ?? '新客咨询'}',
+      'description': '${card['description'] ?? '自由问答生成的机会提案，确认后写入排期。'}',
+      'taskId': '',
+    });
+  }
+
+  // ---- card actions --------------------------------------------------------
+  SoloChatMessage? _messageById(String id) {
+    for (final m in chat) {
+      if (m.id == id) return m;
+    }
+    return null;
+  }
+
+  /// Writes the proposed Saturday slot into the real task list. The card
+  /// flips to 已写入周六排期, and 日程/任务 immediately contain the new task.
+  bool confirmOpportunity(String messageId) {
+    final m = _messageById(messageId);
+    if (m == null || m.kind != 'opportunity') return false;
+    if (m.data['state'] != 'pending') return false;
+    final d = _cardDate(m, 'slotDate');
+    if (d == null) return false;
+    final start = _at(d, '${m.data['slotStart'] ?? '00:00'}');
+    final end = _at(d, '${m.data['slotEnd'] ?? '00:00'}');
+    if (!start.isAfter(_clock())) return false;
+    if (_conflictAt(start, end) != null) return false;
+    final total = (m.data['totalHours'] as num?)?.toDouble() ?? 4.5;
+    final price = (m.data['price'] as num?)?.toDouble() ?? 1200;
+    final task = SoloTask(
+      id: _nextId('task'),
+      title: '${m.data['taskTitle'] ?? '电商详情页改版'}',
+      client: '${m.data['client'] ?? '小红书客户'}',
+      source: '${m.data['source'] ?? '小红书新客'}',
+      description: '${m.data['description'] ?? ''}',
+      price: price,
+      hours: total,
+      hourlyRate: (price / total).roundToDouble(),
+      status: taskScheduled,
+      start: start,
+      end: end,
+    );
+    tasks.add(task);
+    m.data['state'] = 'confirmed';
+    m.data['taskId'] = task.id;
+    _addAssistant(
+      '好，已写入周六排期：${m.data['slotLabel']} · ${task.title}。'
+      '日程和任务两边都同步了，点「查看详情」就能看到这一单。',
+    );
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  bool dismissOpportunity(String messageId) {
+    final m = _messageById(messageId);
+    if (m == null || m.kind != 'opportunity' || m.data['state'] != 'pending') {
+      return false;
+    }
+    m.data['state'] = 'dismissed';
+    _addAssistant('好，这单先不安排，你的原排期保持不变。');
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  bool showGuardrailScript(String messageId) {
+    final m = _messageById(messageId);
+    if (m == null || m.kind != 'guardrail') return false;
+    if (m.data['scriptShown'] == true) return false;
+    m.data['scriptShown'] = true;
+    m.data['state'] = 'script';
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  bool keepGuardrail(String messageId) {
+    final m = _messageById(messageId);
+    if (m == null || m.kind != 'guardrail') return false;
+    if (m.data['state'] == 'kept') return false;
+    m.data['state'] = 'kept';
+    _addAssistant('好，原排期保持不变，这单没有写入日程，也没有动你的周六档期。');
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  /// Adds a real reminder at tomorrow 10:00 for the Logo tail (or the first
+  /// pending arrear) and marks the card as 已设提醒.
+  bool addArrearsReminder(String messageId) {
+    final m = _messageById(messageId);
+    if (m == null || m.kind != 'arrears') return false;
+    final task =
+        taskById(m.data['taskId'] as String?) ??
+        (pendingArrears.isNotEmpty ? pendingArrears.first : null);
+    if (task == null) return false;
+    if (task.status == taskSettled) {
+      m.data['state'] = 'paid';
+      _persist();
+      notifyListeners();
+      return false;
+    }
+    if (task.reminderAt != null) {
+      m.data['state'] = 'reminded';
+      _persist();
+      notifyListeners();
+      return true;
+    }
+    final at = _tomorrowAt(10);
+    task.reminderAt = at;
+    reminders.removeWhere((r) => r.taskId == task.id);
+    reminders.add(
+      SoloReminder(
+        id: _nextId('rem'),
+        taskId: task.id,
+        title: '催收提醒 · ${task.billName}',
+        detail: '${task.client} · ${_fmtMoney(task.price)} 尾款',
+        at: at,
+      ),
+    );
+    m.data['state'] = 'reminded';
+    m.data['reminderAt'] = _iso(at);
+    m.data['reminderLabel'] = '${dayLabel(at)} ${_hhmm(at)}';
+    _addAssistant(
+      '好，已设提醒：${dayLabel(at)} ${_hhmm(at)}，催收「${task.billName}」'
+      '${_fmtMoney(task.price)}。提醒会出现在日程里，到点我也记着。',
+    );
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  /// Snapshot sent to the DeepSeek proxy on every free-form request. The
+  /// prompt quotes these exact figures instead of inventing numbers.
+  Map<String, dynamic> get llmContext => {
+    'user': {'name': name, 'role': role, 'credit': '$credit/$creditMax'},
+    'baseline': {
+      'minHourlyRate': minHourlyRate,
+      'redLines': redLines,
+      'skills': skills,
+    },
+    'weeklyCapacity': {
+      'delegatedHours': delegatedHours,
+      'assignedHours': assignedHours,
+      'unassignedHours': unassignedHours,
+      'slots': [
+        for (final s in sortedWeeklySlots) {'label': s.label, 'hours': s.hours},
+      ],
+    },
+    'ledger': {
+      'monthlyGoal': monthlyGoal,
+      'monthlyReceived': availableBalance,
+      'pendingBalance': pendingBalance,
+      'expectedTotal': expectedTotal,
+      'progressPct': goalProgress,
+      'bills': [
+        for (final b in bills)
+          {
+            'title': b.title,
+            'amount': b.amount,
+            'status': b.status,
+            'timeLabel': b.timeLabel,
+          },
+      ],
+    },
+    'pendingArrears': [
+      for (final t in pendingArrears)
+        {
+          'taskId': t.id,
+          'project': t.title,
+          'client': t.client,
+          'amount': t.price,
+          'status': '待结算',
+          'delivered': _billTimeLabel(t),
+        },
+    ],
+    'upcoming': [
+      for (final t in upcomingTasks)
+        {
+          'taskId': t.id,
+          'title': t.title,
+          'time': taskWhen(t),
+          'client': t.client,
+          'source': t.source,
+          'hourlyRate': t.hourlyRate,
+          'price': t.price,
+          'status': taskStatusLabel(t.status),
+        },
+    ],
+    'reminders': [
+      for (final r in sortedReminders)
+        {'title': r.title, 'at': _iso(r.at), 'done': r.done},
+    ],
+  };
+}
+
+/// The app-wide singleton. Constructed at import time; on web it restores
+/// synchronously from localStorage before the first widget is built.
+final SoloStore soloStore = SoloStore();

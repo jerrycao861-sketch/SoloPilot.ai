@@ -1,0 +1,281 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zhuanqiandazi/data/solo_store.dart';
+import 'package:zhuanqiandazi/data/solo_store_storage.dart';
+
+SoloStore fresh() {
+  clearSoloStore();
+  return SoloStore(restore: false, clock: () => DateTime(2026, 12, 30, 9, 30));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('P0 seed: 林小满 / 12h / 4150 + 1800 / 4 bills / 69%', () {
+    final s = fresh();
+    expect(s.name, '林小满');
+    expect(s.role, '独立视觉 & 电商设计师');
+    expect(s.credit, 100);
+    expect(s.creditMax, 120);
+    expect(s.monthlyGoal, 6000);
+    expect(s.minHourlyRate, 200);
+    expect(s.skills, ['电商详情页设计', '品牌 Logo / VI', '独立站 UI']);
+    expect(s.redLines, ['无定金', '无限改稿', '撞期急单']);
+    expect(s.delegatedHours, 12);
+    expect(s.assignedHours, 5);
+    expect(s.unassignedHours, 7);
+    expect(s.sortedWeeklySlots.map((x) => x.label).toList(), [
+      '周二 20:00–22:30',
+      '周四 20:00–22:30',
+      '周六 14:00–18:30',
+      '周日 09:30–12:00',
+    ]);
+    expect(s.availableBalance, 4150);
+    expect(s.pendingBalance, 1800);
+    expect(s.expectedTotal, 5950);
+    expect(s.goalProgress, 69);
+    expect(s.billsCount, 4);
+    expect(s.bills.map((b) => b.title).toList(), [
+      '电商首页视觉改版',
+      '独立站落地页 UI 设计',
+      '老客季度素材维护包',
+      '品牌 Logo 升级尾款',
+    ]);
+    expect(s.bills.map((b) => b.amount).toList(), [1600, 1550, 1000, 1800]);
+    expect(s.bills.map((b) => b.status).toList(), [
+      '已到账',
+      '已到账',
+      '已到账',
+      '待结算（到期催收）',
+    ]);
+    expect(s.bills.last.timeLabel, '上周交付');
+    expect(s.upcomingTasks.map((t) => t.title).toList(), [
+      '独立站 UI 组件走查',
+      '电商详情页模板整理',
+    ]);
+    expect(
+      s.upcomingTasks.map((t) => t.start!).toList(),
+      orderedEquals([...s.upcomingTasks.map((t) => t.start!)]..sort()),
+    );
+    expect(s.bills.length, s.billsCount);
+  });
+
+  test('script ① 机会体检 -> 确认写入周六排期 -> 日程/任务/小时同步', () async {
+    final s = fresh();
+    await s.submitText(
+      '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
+    );
+    final card = s.chat.last;
+    expect(card.kind, 'opportunity');
+    expect(card.data['hourlyRate'], 267);
+    expect(card.data['totalHours'], 4.5);
+    expect(card.data['deltaPct'], 33);
+    expect(card.data['slotLabel'], '周六 14:00–18:30');
+    expect(card.data['state'], 'pending');
+    expect(s.tasks.length, 7);
+
+    expect(s.confirmOpportunity(card.id), isTrue);
+    expect(card.data['state'], 'confirmed');
+    expect(card.data['taskId'], isNotEmpty);
+    final t = s.taskById(card.data['taskId'] as String)!;
+    expect(t.title, '电商详情页改版');
+    expect(t.status, taskScheduled);
+    expect(t.hours, 4.5);
+    expect(t.start!.weekday, DateTime.saturday);
+    expect(t.start!.hour, 14);
+    expect(t.end!.hour, 18);
+    expect(t.end!.minute, 30);
+    expect(s.delegatedHours, 12);
+    expect(s.assignedHours, 9.5);
+    expect(s.unassignedHours, 2.5);
+    expect(s.upcomingTasks.map((x) => x.title).toList(), [
+      '独立站 UI 组件走查',
+      '电商详情页改版',
+      '电商详情页模板整理',
+    ]);
+    expect(
+      s.upcomingTasks.map((x) => x.start!.millisecondsSinceEpoch).toList(),
+      orderedEquals(
+        [...s.upcomingTasks.map((x) => x.start!.millisecondsSinceEpoch)]
+          ..sort(),
+      ),
+    );
+    expect(s.activeTasks.any((x) => x.id == t.id), isTrue);
+  });
+
+  test('script ② 护栏 2 条原因 + 拒单话术 + 不写入排期', () async {
+    final s = fresh();
+    await s.submitText(
+      '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
+    );
+    s.confirmOpportunity(s.chat.last.id);
+    final before = s.tasks.length;
+    await s.submitText('顺便把周六下午 3 点一个 600 元加急海报单也塞进我排期里吧');
+    final card = s.chat.last;
+    expect(card.kind, 'guardrail');
+    expect(card.data['hourlyRate'], 120);
+    expect(card.data['totalHours'], 5);
+    final reasons = (card.data['reasons'] as List).cast<String>();
+    expect(reasons.length, 2);
+    expect(reasons[0], contains('¥120/h'));
+    expect(reasons[0], contains('¥200/h'));
+    expect(reasons[1], contains('电商详情页改版'));
+    expect(reasons[1], contains('撞期'));
+    expect(s.tasks.length, before);
+    expect(s.showGuardrailScript(card.id), isTrue);
+    expect(card.data['scriptShown'], true);
+    expect('${card.data['script']}', contains('¥1,000'));
+    expect(card.data['scriptShown'], true);
+    expect(s.keepGuardrail(card.id), isTrue);
+    expect(card.data['state'], 'kept');
+    expect(s.tasks.length, before);
+  });
+
+  test('script ③ 尾款 1800 + 明日 10:00 提醒 + 已设提醒', () async {
+    final s = fresh();
+    await s.submitText('帮我把上周那个 1800 元的 Logo 项目尾款记个催收提醒，顺便起草一段礼貌催款话术');
+    final card = s.chat.last;
+    expect(card.kind, 'arrears');
+    expect(card.data['amount'], 1800);
+    expect(card.data['taskId'], 'task-logo-tail');
+    expect('${card.data['script']}', contains('¥1,800.00'));
+    expect(s.reminders, isEmpty);
+    expect(s.addArrearsReminder(card.id), isTrue);
+    expect(s.reminders.length, 1);
+    final rem = s.reminders.first;
+    expect(rem.at.day, 31);
+    expect(rem.at.hour, 10);
+    expect(rem.title, contains('品牌 Logo 升级尾款'));
+    expect(card.data['state'], 'reminded');
+    expect(s.taskById('task-logo-tail')!.reminderAt, rem.at);
+    expect(s.addArrearsReminder(card.id), isTrue);
+    expect(s.reminders.length, 1);
+  });
+
+  test('quick prompts use live Store figures', () async {
+    final s = fresh();
+    await s.submitText('看看本周排期');
+    expect(s.chat.last.text, contains('12 小时'));
+    expect(s.chat.last.text, contains('已安排 5 小时'));
+    await s.submitText('本月赚了多少');
+    expect(s.chat.last.text, contains('¥4,150.00'));
+    expect(s.chat.last.text, contains('¥1,800.00'));
+    expect(s.chat.last.text, contains('69%'));
+    await s.submitText('有哪笔尾款待收');
+    expect(s.chat.last.kind, 'arrears');
+    await s.submitText('帮我体检一个报价');
+    expect(s.chat.last.kind, 'assistant');
+    expect(s.chat.last.text, contains('¥200/h'));
+  });
+
+  test(
+    'task detail transitions keep ledger / bills / hours in lockstep',
+    () async {
+      final s = fresh();
+      // pending -> confirm: 1.5h occupied, schedule includes it.
+      expect(s.confirmTask('task-xhs-template')!.status, taskScheduled);
+      expect(s.assignedHours, 6.5);
+      expect(s.unassignedHours, 5.5);
+      expect(s.upcomingTasks.any((t) => t.id == 'task-xhs-template'), isTrue);
+
+      // scheduled -> delivered: pending bill appears, count becomes 5.
+      expect(s.markDelivered('task-xhs-template'), isTrue);
+      expect(s.taskById('task-xhs-template')!.status, taskAwaitingSettlement);
+      expect(s.pendingBalance, 2250);
+      expect(s.availableBalance, 4150);
+      expect(s.billsCount, 5);
+      expect(s.bills.any((b) => b.title == '小红书账号视觉模板'), isTrue);
+      // -> received: cash moves to available.
+      expect(s.markArrearsReceived('task-xhs-template'), isTrue);
+      expect(s.availableBalance, 4600);
+      expect(s.pendingBalance, 1800);
+      expect(s.billsCount, 5);
+
+      // Logo tail -> received: all cash from the seeded ledger is now settled.
+      expect(s.markArrearsReceived('task-logo-tail'), isTrue);
+      expect(s.availableBalance, 6400);
+      expect(s.pendingBalance, 0);
+      expect(s.billsCount, 5);
+      expect(s.goalProgress, 107);
+
+      // Fresh ledger: paying just the Logo tail lands exactly on 5950 / 99%.
+      final t = fresh();
+      expect(t.markArrearsReceived('task-logo-tail'), isTrue);
+      expect(t.availableBalance, 5950);
+      expect(t.pendingBalance, 0);
+      expect(t.billsCount, 4);
+      expect(t.bills.last.status, '已到账');
+      expect(t.goalProgress, 99);
+    },
+  );
+
+  test('declining a pending task never touches schedule or ledger', () {
+    final s = fresh();
+    final before = s.tasks.length;
+    expect(s.declineTask('task-xhs-template')!.status, taskDeclined);
+    expect(s.upcomingTasks.any((t) => t.id == 'task-xhs-template'), isFalse);
+    expect(s.assignedHours, 5);
+    expect(s.tasks.length, before);
+    expect(s.availableBalance, 4150);
+    expect(s.billsCount, 4);
+  });
+
+  test('weekly slots are the only source of delegation hours and onboarding writes Store', () {
+    final s = fresh();
+    final slots = [
+      ...s.weeklySlots.where((x) => x.weekday != DateTime.saturday),
+    ];
+    expect(s.updateWeeklySlots(slots), isTrue);
+    expect(s.delegatedHours, 7.5);
+    expect(s.assignedHours, 5);
+    expect(s.unassignedHours, 2.5);
+    // Can't shrink below the hours already committed.
+    expect(
+      s.updateWeeklySlots([
+        WeeklySlot(weekday: DateTime.sunday, start: '09:30', end: '12:00'),
+      ]),
+      isFalse,
+    );
+
+    s.completeOnboarding(
+      selectedSkills: ['电商详情页设计', '品牌 Logo / VI', '独立站 UI'],
+      slots: [
+        WeeklySlot(weekday: DateTime.tuesday, start: '20:00', end: '22:30'),
+        WeeklySlot(weekday: DateTime.thursday, start: '20:00', end: '22:30'),
+        WeeklySlot(weekday: DateTime.saturday, start: '14:00', end: '18:30'),
+        WeeklySlot(weekday: DateTime.sunday, start: '09:30', end: '12:00'),
+      ],
+      minRate: 200,
+      reds: ['无定金', '无限改稿', '撞期急单'],
+    );
+    expect(s.onboarded, isTrue);
+    expect(s.delegatedHours, 12);
+    expect(s.chat.last.text, contains('每周可接 12 小时'));
+    expect(s.llmContext['weeklyCapacity']['delegatedHours'], 12);
+    expect(s.llmContext['ledger']['monthlyReceived'], 4150);
+    expect(s.llmContext['pendingArrears'][0]['amount'], 1800);
+  });
+
+  test(
+    'persistence round-trips tasks/cards/onboarding and reset restores seed',
+    () async {
+      clearSoloStore();
+      final s = SoloStore(
+        restore: false,
+        clock: () => DateTime(2026, 12, 30, 9),
+      );
+      await s.submitText('看看本周排期');
+      s.updateWeeklySlots([
+        ...s.weeklySlots.where((x) => x.weekday != DateTime.tuesday),
+      ]);
+      final restored = SoloStore(restore: true);
+      expect(restored.chat.last.text, contains('12 小时'));
+      expect(restored.delegatedHours, 9.5);
+      expect(restored.availableBalance, 4150);
+      restored.reset();
+      expect(restored.delegatedHours, 12);
+      expect(restored.chat.length, 1);
+      expect(restored.onboarded, isFalse);
+      expect(restored.availableBalance, 4150);
+    },
+  );
+}

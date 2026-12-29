@@ -2,11 +2,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/rpx.dart';
-import '../../../core/pa_icon.dart';
-import '../../../core/page_kit.dart';
+import '../../solo/solo_ui.dart';
 import '../../../core/solo_pilot_mascot.dart';
-import '../../../../routing/zhuanle_routes.dart' show homePath;
 import '../../conversation/views/cards/card_style.dart';
+import '../../../../routing/zhuanle_routes.dart' show homePath;
 import 'splash_screen.dart';
 
 /// 启动页和关于页：不登录也能看。
@@ -34,17 +33,14 @@ class SplashPage extends StatelessWidget {
   );
 }
 
+/// 关于这个作品：P0 版文案与底部留白 96px，固定「开始体验」按钮不会再盖住
+/// 最后一张卡片。内容已改为自由职业者个人经营副驾的定位。
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 
-  static const _orders = [
-    ('餐厅迎宾', 'onsite-host', '今天 10:00–11:00 · 1 小时', 75),
-    ('门店陈列支持', 'onsite-retail', '明天 20:00–22:00 · 2 小时', 186),
-  ];
-
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xfff6f3ff),
+    backgroundColor: const Color(0xfffdfbf8),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -54,16 +50,17 @@ class AboutPage extends StatelessWidget {
               _topBar(context),
               Expanded(
                 child: SingleChildScrollView(
+                  // 96px 底部留白，避免固定按钮覆盖卡片底边。
                   padding: EdgeInsets.fromLTRB(
                     rpx(38),
                     rpx(6),
                     rpx(38),
-                    rpx(30),
+                    rpx(96),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: rpx(34),
-                    children: [_brand, _head, _stage, _points, _about],
+                    spacing: rpx(30),
+                    children: [_brand, _head, _valueCards, _howItWorks, _about],
                   ),
                 ),
               ),
@@ -76,9 +73,10 @@ class AboutPage extends StatelessWidget {
                 ),
                 child: SizedBox(
                   width: double.infinity,
-                  child: PaButton(
+                  child: SoloButton(
                     label: '开始体验',
-                    height: rpx(94),
+                    height: 50,
+                    fontSize: 28,
                     onPressed: () => context.go(homePath),
                   ),
                 ),
@@ -90,14 +88,23 @@ class AboutPage extends StatelessWidget {
     ),
   );
 
+  void _back(BuildContext context) {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      context.go(homePath);
+    }
+  }
+
   Widget _topBar(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(rpx(16), rpx(8), rpx(26), 0),
     child: Row(
       children: [
         IconButton(
           tooltip: '返回',
-          onPressed: () => goBack(context),
-          icon: PaIcon(Icons.arrow_back_ios_new, size: rpx(28)),
+          onPressed: () => _back(context),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: rpx(28)),
           style: IconButton.styleFrom(
             foregroundColor: Pa.text,
             minimumSize: const Size.square(40),
@@ -132,11 +139,11 @@ class AboutPage extends StatelessWidget {
     children: [
       Text.rich(
         TextSpan(
-          text: '把找活、接活、履约、结算\n',
+          text: '把时间卖个好价钱，\n',
           children: [
-            const TextSpan(text: '交给一个 '),
+            const TextSpan(text: '把经营交给 '),
             TextSpan(
-              text: 'AI个人赚钱助手',
+              text: 'AI 个人经营副驾',
               style: TextStyle(color: Pa.primary),
             ),
           ],
@@ -148,156 +155,179 @@ class AboutPage extends StatelessWidget {
           color: Pa.text,
         ),
       ),
-      PaNote(
-        '这是一个 AI个人赚钱助手产品演示：你说说会什么、哪天有空，它帮你匹配任务、讲清履约要求、提醒到场，并把结算带回来。',
-        size: rpx(26),
-        color: Pa.secondary,
+      Text(
+        'SoloPilot · 有余，是面向自由职业者、副业白领与独立技能者的独立第三方个人经营副驾。'
+        '帮你算清每一单的真实有效时薪，排好黄金空闲档期，拦住隐性低薪与撞期坑单。',
+        style: TextStyle(fontSize: rpx(26), height: 1.65, color: Pa.secondary),
       ),
     ],
   );
 
-  static final _stage = Column(
+  static final _valueCards = Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: rpx(22),
+    spacing: rpx(14),
     children: [
-      Align(
-        alignment: Alignment.centerRight,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: rpx(26), vertical: rpx(18)),
+      _card(
+        Icons.insights_rounded,
+        '算清真实有效时薪',
+        '把改稿、沟通与隐性工时算进去。¥1,200 的 3 小时改稿单，加上 2 轮改稿约 4.5 小时，'
+            '真实时薪约 ¥267/h——高于 ¥200/h 底线 33%，再决定接不接。',
+      ),
+      _card(
+        Icons.shield_outlined,
+        '守住底线与排期',
+        '含改稿时薪跌到约 ¥120/h、又和周六整块档期撞车的 600 元加急海报单，'
+            '会被护栏拦住并给出委婉拒单/抬价话术；不点确认，绝不动你的排期。',
+      ),
+      _card(
+        Icons.request_quote_outlined,
+        '把尾款记成可执行提醒',
+        '已交付的「品牌 Logo 升级项目」¥1,800.00 尾款在账本里待收；'
+            '一句话就能生成礼貌催款话术，并把明日 10:00 的提醒写进日程。',
+      ),
+    ],
+  );
+
+  static Widget _card(IconData icon, String title, String body) => Container(
+    padding: EdgeInsets.all(rpx(22)),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(rpx(22)),
+      border: Border.all(color: const Color(0xffefece6)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: rpx(46),
+          height: rpx(46),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Pa.primary,
-            borderRadius: BorderRadius.circular(rpx(30)),
+            color: const Color(0xfffaf8f4),
+            borderRadius: BorderRadius.circular(rpx(14)),
           ),
-          child: Text(
-            '我做过餐厅服务和门店导购，这周末都有空',
-            style: TextStyle(fontSize: rpx(26), color: Colors.white),
-          ),
+          child: Icon(icon, size: rpx(24), color: Pa.text),
         ),
-      ),
-      PaBox(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: rpx(22),
-          children: [
-            Row(
-              spacing: rpx(14),
-              children: [
-                SoloPilotMascot(
-                  variant: MascotVariant.icon,
-                  mood: MascotMood.celebrating,
-                  size: rpx(62),
-                  interactive: false,
+        SizedBox(width: rpx(14)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: rpx(6),
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: rpx(25),
+                  fontWeight: FontWeight.w700,
+                  color: Pa.text,
                 ),
-                Text(
-                  'AI 已为你锁定 2 单',
-                  style: TextStyle(
-                    fontSize: rpx(24),
-                    fontWeight: FontWeight.w600,
-                    color: Pa.text,
-                  ),
-                ),
-              ],
-            ),
-            for (final (title, cover, slot, income) in _orders)
-              Row(
-                spacing: rpx(18),
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(rpx(18)),
-                    child: Image.asset(
-                      'assets/covers/$cover.jpg',
-                      width: rpx(82),
-                      height: rpx(82),
-                      fit: BoxFit.cover,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: rpx(24),
-                            fontWeight: FontWeight.w600,
-                            color: Pa.text,
-                          ),
-                        ),
-                        PaNote(slot),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    '+${money(income)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: Pa.primary,
-                    ),
-                  ),
-                ],
               ),
-            const Divider(height: 1, color: Pa.divider),
-            Row(
-              children: [
-                Expanded(child: PaNote('预计收入', size: rpx(24))),
-                Text(
-                  money(_orders.fold<num>(0, (sum, o) => sum + o.$4)),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Pa.text,
-                  ),
+              Text(
+                body,
+                style: TextStyle(
+                  fontSize: rpx(22),
+                  height: 1.6,
+                  color: Pa.secondary,
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 
-  static const _points = Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      PaNote('✦ 对话式委托', color: Pa.secondary),
-      PaNote('✦ 卡片化决策', color: Pa.secondary),
-      PaNote('✦ 履约可追踪', color: Pa.secondary),
-    ],
-  );
-
-  static final _about = PaBox(
+  static final _howItWorks = Container(
+    padding: EdgeInsets.all(rpx(22)),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(rpx(22)),
+      border: Border.all(color: const Color(0xffefece6)),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: rpx(18),
+      spacing: rpx(12),
+      children: [
+        Text(
+          '它是怎么工作的',
+          style: TextStyle(
+            fontSize: rpx(28),
+            fontWeight: FontWeight.w700,
+            color: Pa.text,
+          ),
+        ),
+        _bullet('先建档：技能方向 → 每周可接时段 → 底线时薪与拒接红线，三步写进同一份经营档案。'),
+        _bullet('再对话：日程、任务、钱包、我的与对话共用一份 Store；你点下确认，排期和账本才真的改变。'),
+        _bullet('自由输入会带上当前经营快照，交给 DeepSeek 生成简短建议；三个常用脚本走本地规则引擎，稳定出卡片。'),
+      ],
+    ),
+  );
+
+  static Widget _bullet(String text) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: EdgeInsets.only(top: rpx(9)),
+        child: Container(
+          width: rpx(6),
+          height: rpx(6),
+          decoration: const BoxDecoration(
+            color: Pa.primary,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+      SizedBox(width: rpx(10)),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(fontSize: rpx(23), height: 1.6, color: Pa.secondary),
+        ),
+      ),
+    ],
+  );
+
+  static Widget _paragraph(String text) => Text(
+    text,
+    style: TextStyle(fontSize: rpx(24), height: 1.75, color: Pa.secondary),
+  );
+
+  static final _about = Container(
+    padding: EdgeInsets.all(rpx(22)),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(rpx(22)),
+      border: Border.all(color: const Color(0xffefece6)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: rpx(16),
       children: [
         Text(
           '关于这个作品',
           style: TextStyle(
-            fontSize: rpx(32),
+            fontSize: rpx(28),
             fontWeight: FontWeight.w700,
             color: Pa.text,
           ),
         ),
         _paragraph(
-          '这是一个由我独立设计和推进的 AI个人赚钱助手产品演示：把零工任务的全流程放进一段对话里。从表达接单意愿、挑选任务、确认履约承诺，到出发、到场、交付、验收和结算，每一步都有对应的卡片和状态。',
+          '这是一个由我独立设计和推进的个人经营副驾产品演示。'
+          '它不帮你「多接单」，而是站在个体真实时薪与时间价值一边：'
+          '先算清一单值不值，再决定要不要写进排期。',
         ),
         _paragraph(
-          '我负责产品设计、交互与演示数据，并主导了这个 Flutter H5 版本的实现；前端和 LLM 代理部分借助 AI 编程工具完成。固定场景、卡片和任务数据由本地脚本回放；自由问答通过服务端代理调用 DeepSeek，API key 不进入 H5。演示数据是专门重构的虚构数据。',
+          '我负责产品设计、交互与经营数据，并主导了 Flutter H5 的实现；'
+          'DeepSeek 只用于三个固定脚本之外的自由问答，API key 不进入 H5。'
+          '所有任务、金额、日程、尾款与提醒都是虚构数据，保存在当前浏览器本地，'
+          '「重置演示」会恢复到初始预置状态。',
         ),
         _paragraph(
-          '工程上，客户端用 Flutter 构建，同一套代码可以输出 H5 和移动端；会话采用 AG-UI 事件流，任务与履约信息由 A2UI 卡片协议驱动。固定场景可以纯前端离线运行，自由问答通过一个轻量服务端代理接入 DeepSeek；我还让日期、履约承诺倒计时和任务标题按访问当天刷新。',
-        ),
-        Container(height: 1, color: Pa.divider),
-        _paragraph(
-          '演示中的「林小满」、任务、门店、金额、地址、保险和客服信息均为虚构；任务、日程和结算数据都在浏览器本地。固定场景和固定问答由脚本回放，自由输入会经服务端代理发送给模型服务用于生成回复，请不要输入真实个人信息。演示不会发送真实短信、调用真实支付。',
+          '演示中的林小满、客户名称、任务与金额均为虚构；'
+          '不会真实接单、收款、发送消息或联系客户。请不要输入真实的姓名、手机号、证件号、银行卡号或密码。',
         ),
         _paragraph('如果你对产品设计、AI 交互或实现细节感兴趣，欢迎交流。'),
       ],
     ),
-  );
-
-  static Widget _paragraph(String text) => Text(
-    text,
-    style: TextStyle(fontSize: rpx(25), height: 1.75, color: Pa.secondary),
   );
 }

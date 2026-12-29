@@ -4,19 +4,21 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'app.dart';
 import 'data/demo/demo_backend.dart';
-import 'data/demo/llm_client.dart';
 import 'data/repositories/pa_repository.dart';
 import 'data/services/gateway.dart';
 import 'data/services/gateway_uri.dart';
 import 'data/services/native_storage.dart'
     if (dart.library.js_interop) 'data/services/web_storage.dart';
+import 'data/solo_llm.dart';
+import 'data/solo_store.dart';
 import 'ui/features/session/view_models/pa_view_model.dart';
 
 Widget createApp({String? fontFamily}) {
+  // Free-form DeepSeek calls get the live Store snapshot as context.
+  soloStore.llm ??= SoloLlmClient(http.Client());
   // 必须在 ScreenUtilInit 之外创建：ScreenUtilInit 会在尺寸/MediaQuery 变化时重建，
-  // builder 会被再次调用；若在这里 new PaViewModel，会得到第二个实例，
-  // 而 _PaAppState 的监听（_syncBusinessSession）还挂在旧实例上，导致登录态同步失效。
-  final backend = DemoBackend(llm: LlmClient(http.Client()));
+  // builder 会被再次调用；若在这里 new PaViewModel，会得到第二个实例。
+  final backend = DemoBackend();
   final model = PaViewModel(
     PaRepository(
       Gateway(

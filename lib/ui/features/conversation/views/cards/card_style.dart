@@ -84,7 +84,7 @@ class PaButton extends StatelessWidget {
   }) : height = null,
        _size = (96, 48, 32);
 
-  /// 履约步骤卡里的动作：64rpx 高、26rpx 字。
+  /// 大按钮动作：64rpx 高、26rpx 字。
   const PaButton.compact({
     super.key,
     required this.label,

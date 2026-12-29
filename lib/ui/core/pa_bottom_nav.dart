@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/conversation/views/conversation_style.dart';
-import 'red_dots.dart';
 import 'rpx.dart';
 
 /// 底部常驻导航：AI 助理、日程、任务、钱包、我的。
@@ -9,31 +8,15 @@ import 'rpx.dart';
 /// 图标是这组页面的专属矢量稿：未选中为圆角细线，选中为同形实底。
 /// 与常见 Material 图标区分开，和对话流的留白、发线、墨色保持一致。
 class PaBottomNav extends StatelessWidget {
-  const PaBottomNav({
-    super.key,
-    required this.index,
-    required this.onTap,
-    this.dots,
-  });
+  const PaBottomNav({super.key, required this.index, required this.onTap});
 
   final int index;
   final ValueChanged<int> onTap;
-  final RedDots? dots;
 
   static const _labels = ['有余', '日程', '任务', '钱包', '我的'];
 
   @override
   Widget build(BuildContext context) {
-    final d = dots;
-    if (d == null) return _bar(context);
-    return ListenableBuilder(
-      listenable: d,
-      builder: (context, _) => _bar(context),
-    );
-  }
-
-  Widget _bar(BuildContext context) {
-    final dots = this.dots;
     final style = ConversationStyle.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -58,11 +41,6 @@ class PaBottomNav extends StatelessWidget {
                     i,
                     active: i == index,
                     style: style,
-                    dot: switch (i) {
-                      2 => dots?.lit(RedDot.orders) ?? false,
-                      3 => dots?.lit(RedDot.wallet) ?? false,
-                      _ => false,
-                    },
                   ),
                 ),
             ],
@@ -75,7 +53,6 @@ class PaBottomNav extends StatelessWidget {
   Widget _item(
     int i, {
     required bool active,
-    required bool dot,
     required ConversationStyle style,
   }) {
     final color = active ? style.ink : style.secondary;
@@ -91,24 +68,13 @@ class PaBottomNav extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _TabIcon(
-                  key: ValueKey('bottom-nav-icon-$i'),
-                  kind: _TabKind.values[i],
-                  active: active,
-                  color: color,
-                  size: rpx(40),
-                  background: style.canvas,
-                ),
-                if (dot)
-                  Positioned(
-                    top: -rpx(3),
-                    right: -rpx(5),
-                    child: const RedDotMark(),
-                  ),
-              ],
+            _TabIcon(
+              key: ValueKey('bottom-nav-icon-$i'),
+              kind: _TabKind.values[i],
+              active: active,
+              color: color,
+              size: rpx(40),
+              background: style.canvas,
             ),
             SizedBox(height: rpx(5)),
             Text(

@@ -40,12 +40,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/demo/
-    - assets/demo/scenes/
-    - assets/a2ui/
-    - assets/onboarding/
-    - assets/covers/
-    - assets/credit/credit-hex-logo.png
+    - assets/fonts/
   fonts:
     - family: PaNumber
       fonts:

@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/solo_pilot_mascot.dart';
-import '../../../../routing/panel_transitions.dart' show slidePageFromLeft;
 import '../../../../routing/zhuanle_routes.dart' show homePath, splashPath;
 import '../view_models/pa_view_model.dart';
 import 'login_agreement.dart';
@@ -16,7 +15,7 @@ import 'login_agreement.dart';
 /// 登录页：直接进入手机号登录，不再经过三屏介绍。
 ///
 /// 手机号 —「发送验证码」— 验证码 —「登录」。底部保留「演示账号一键登录」，
-/// 不需要手机号/验证码，直接进入旧演示账号。
+/// 不需要手机号/验证码，直接进入体验账号。
 class LoginForm extends StatefulWidget {
   const LoginForm(this.vm, {super.key});
   final PaViewModel vm;
@@ -169,11 +168,20 @@ class _LoginFormState extends State<LoginForm> {
     FocusScope.of(context).unfocus();
     Navigator.of(context, rootNavigator: true).push<void>(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 360),
-        reverseTransitionDuration: const Duration(milliseconds: 360),
+        transitionDuration: const Duration(milliseconds: 320),
+        reverseTransitionDuration: const Duration(milliseconds: 320),
         pageBuilder: (_, _, _) => agreement,
         transitionsBuilder: (context, animation, secondary, child) =>
-            slidePageFromLeft(context, animation, secondary, child),
+            SlideTransition(
+              position: Tween(begin: const Offset(-1, 0), end: Offset.zero)
+                  .animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ),
+              child: child,
+            ),
       ),
     );
   }

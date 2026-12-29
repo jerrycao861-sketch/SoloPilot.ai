@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SYSTEM_PROMPT } from './prompt.mjs';
+import { buildSystemPrompt, parseModelContent, sanitizeContext } from './p0-prompt.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 try {
@@ -184,9 +184,11 @@ const server = createServer(async (req, res) => {
       return;
     }
     let messages;
+    let context = null;
     try {
       const body = JSON.parse(await readBody(req));
       messages = sanitizeMessages(body?.messages);
+      context = sanitizeContext(body?.context);
     } catch (_) {
       sendJson(res, 400, { error: 'bad_request' }, origin);
       return;
@@ -204,9 +206,13 @@ const server = createServer(async (req, res) => {
         },
         body: JSON.stringify({
           model: MODEL,
-          messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-          temperature: 0.6,
-          max_tokens: 500,
+          messages: [
+            { role: 'system', content: buildSystemPrompt(context) },
+            ...messages,
+          ],
+          response_format: { type: 'json_object' },
+          temperature: 0.5,
+          max_tokens: 650,
           stream: false,
         }),
         signal: AbortSignal.timeout(25_000),
@@ -217,12 +223,12 @@ const server = createServer(async (req, res) => {
         return;
       }
       const data = await upstream.json();
-      const reply = data?.choices?.[0]?.message?.content;
-      if (typeof reply !== 'string' || !reply.trim()) {
+      const parsed = parseModelContent(data?.choices?.[0]?.message?.content);
+      if (!parsed?.reply) {
         sendJson(res, 502, { error: 'empty_reply' }, origin);
         return;
       }
-      sendJson(res, 200, { reply: reply.trim() }, origin);
+      sendJson(res, 200, parsed, origin);
     } catch (error) {
       console.warn('[llm-proxy] upstream error', error?.name ?? 'unknown');
       sendJson(res, 502, { error: 'upstream_failed' }, origin);

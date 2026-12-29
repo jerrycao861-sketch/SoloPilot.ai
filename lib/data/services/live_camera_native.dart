@@ -31,7 +31,7 @@ class LiveCamera {
           (c) => c.lensDirection == CameraLensDirection.back,
           orElse: () => all.first,
         ),
-        // 720p：看得清门店招牌，照片也不会太大。
+        // 720p：画面清晰，照片也不会太大。
         ResolutionPreset.high,
         enableAudio: false,
       );

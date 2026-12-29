@@ -116,7 +116,6 @@ class PaRepository {
 
   Future<void> forgetSession() => storage.write('$_base/login', null);
 
-  /// 这个用户在本机的红点（见 ui/core/red_dots.dart）。
   Future<String?> redDots(LoginSession session) =>
       storage.read('${_userKey(session)}/redDots');
   Future<void> saveRedDots(LoginSession session, String value) =>

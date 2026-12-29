@@ -1,190 +1,122 @@
-# SoloPilot--有余
+# SoloPilot · 有余
 
 <p align="center">
-  <img src="docs/brand/wordmark.png" width="720" alt="SoloPilot--有余">
+  <img src="docs/brand/wordmark.png" width="720" alt="SoloPilot · 有余">
 </p>
 
-**一个会帮你找活、讲清履约要求、提醒到场、跟到结算的 AI个人赚钱助手。**
+**自由职业者 / 副业技能者的个人经营副驾。**
+算清每一单的真实有效时薪，排好空闲档期，守住底线时薪与拒接红线，把尾款记成可执行提醒。
 
-个人作品演示 · Flutter H5 · AG-UI + A2UI · 脚本场景 + DeepSeek 自由问答
-
-底部是常驻五栏导航（有余 / 日程 / 任务 / 钱包 / 我的）；顶部消息提醒可下拉展开「工作台」，查看正在处理的委托、系统消息和全部消息。
+个人作品演示 · Flutter H5 · 同一份 Store 驱动 5 个 Tab + PC 官网三个 30 秒示例
 
 > **在线体验：** [jerrycao861-sketch.github.io/SoloPilot.ai](https://jerrycao861-sketch.github.io/SoloPilot.ai/)
 >
-> 演示里的人物、任务、门店、金额、地址和联系方式都是虚构的。固定场景、卡片和固定问答由本地脚本回放；脚本没有覆盖的自由输入会经服务端代理调用 DeepSeek。任务、日程和履约数据都在浏览器本地；只有自由问答文本会发送给模型服务用于生成回复，请不要输入真实个人信息。
+> 演示人物「林小满」、客户、项目、金额与提醒均为虚构；任务、日程、钱包与聊天记录保存在当前浏览器本地。只有自由问答文本与当前经营快照会经服务端代理发送给 DeepSeek；请不要输入真实个人信息。
 
-根地址是一站式双端入口：**桌面端**展示 PC 产品官网（含右侧同源 iPhone 在线体验台），**手机端**（宽度 < 768px 或 Mobile UA）自动进入 `./app/` 的移动 H5。**网页端默认免登**：官网真机框、二维码、手机裸链与主屏 `start_url` 都直接进入体验账号的对话页，不再经过「开启有余」欢迎开屏；想查看欢迎开屏 → 登录流程，显式加 `?guest=0`。官网真机框支持三个推荐剧本一键复制 + `postMessage` 自动发送。
+## P0：全链路一致性
 
-强制入口：`?view=landing` 强制看 PC 官网（手机也生效）；`?embed=1` 强制看移动 App；`?guest=0` 保留开屏/登录流程。
+### 1. 一份唯一数据源
 
-![SoloPilot 有余 PC 产品官网](docs/screenshots/landing-desktop.png)
+`lib/data/solo_store.dart` 里的 `soloStore` 是全站唯一响应式 Store（Web 持久化到 `localStorage`，`?reset=1` 或 PC 官网「重置演示」一键恢复初始预置态）。五个 Tab、任务详情、引导、聊天卡片、钱包与 LLM 快照都直接读它：
 
-### 对话流色系 v2.1
+- **档案**：林小满 · 独立视觉 & 电商设计师 · 信用分 `100 / 120`
+- **底线**：真实有效时薪 `¥200/h`；拒接红线：无定金 / 无限改稿 / 撞期急单
+- **每周可接 12 小时**：周二 20:00–22:30、周四 20:00–22:30、周六 14:00–18:30、周日 09:30–12:00
+- **本月目标 ¥6,000**：已到账/可提现 `¥4,150.00`（69%），待结算尾款 `¥1,800.00`，本月预计 `¥5,950.00`
+- **收支明细 4 笔**：电商首页视觉改版 +¥1,600.00、独立站落地页 UI 设计 +¥1,550.00、老客季度素材维护包 +¥1,000.00、品牌 Logo 升级尾款 +¥1,800.00（待结算 · 到期催收）
 
-主对话流改为纯白画廊画布（深色 `#141519`）、AI 回复无气泡直出、用户气泡无色相浅暖灰 `#F4F2EE`（深色 `#252831`）；顶部领航员头像为无框纯白圆像 + 轻弥散阴影；顶部胶囊与底部语音条使用 1px 暖灰细边 + 柔和浮影。
+**推导关系，不写死数字**：
 
-PC 官网的真机框按真实手机屏幕 **390 × 844**（约 `0.462`）比例由高度反推宽度（`--phone-ratio`）：1440×900 / 1440×768 / 1280×800 实测比例均为 `0.462`，不再随矮屏被压扁；≤980px 改用 `aspect-ratio: 390 / 844`。深色可跟随系统，也可用 `?theme=dark` 查看（`?theme=light` 强制浅色）。按补充要求，本轮 A2UI 决策卡/快捷建议卡保持原样。 同一轮还移除了主对话流首页的「演示场景」模块：演示账户现在直接从「新用户首次委托」开场，并串联到确认履约、完单提交与首单到账。
+- 钱包可提现 = 已结算任务金额之和；待结算 = 待结算任务金额之和；`收支明细 N 笔` = 派生流水条数 = 钱包明细页条数。
+- 日程顶栏、我的委托、引导汇总、调整时段弹窗都从 `weeklySlots` 计算小时数；`已安排`（待开始 + 进行中任务） + `待安排` = `每周可接`。
+- 任务详情始终按同一个 `taskId` 从 Store 读取；列表状态、详情状态与钱包余额同步更新。
+- 任务状态机：`待确认 → 确认接单/暂不接单`；`待开始/进行中 → 标记已交付`（新增待结算流水）；`待结算 → 标记尾款已到账`（可提现余额实时增加）。
 
-| 浅色主对话流 | 深色主对话流 |
-| --- | --- |
-| <img src="docs/screenshots/conversation-v21-light.png" width="300" alt="v2.1 浅色主对话流"> | <img src="docs/screenshots/conversation-v21-dark.png" width="300" alt="v2.1 深色主对话流"> |
+### 2. 新用户 3 步建档
 
-手机端首次进入后仍是方案 A 极致留白品牌开屏：只保留 mascot、`SoloPilot · 有余`、Slogan「时间归自己，收入更有余」与 **开启有余** 按钮，点击后进入登录页；自动闪屏只显示品牌与进度条，默认 1.6 秒。
+聊天气泡下方是一张 3 步引导卡：**① 技能方向 → ② 每周可接时段（精确汇总小时数）→ ③ 底线时薪与拒接红线**。支持「一键默认预设」10 秒完成；步骤切换有 `_busy` 状态锁，快速连点不会跳步或重复写入。完成后写入 Store 的 `skills / weeklySlots / minHourlyRate / redLines / onboarded`，并追加一条确认消息。
 
----
+### 3. PC 官网三个 30 秒示例 → 结构化卡片 → 真写入
 
-## 为什么做这个
+`landing/index.html` 的 3 个示例按钮会把话术复制并通过 `postMessage` 送进右侧 iframe。`SoloStore` 的本地规则引擎稳定命中三条：
 
-找兼职赚钱/利用空闲时间增收，难的不是“找一个活”，而是从表达意愿到拿到钱之间的一长串不确定：说自己会什么、在哪里、什么时候有空；看懂这单到底要做什么；确认“现在能去”；到场、交付、等验收；最后确认钱有没有到。
+| 示例 | 输出卡片 | 真实写入 |
+| --- | --- | --- |
+| ① 小红书电商详情页改版 ¥1,200 / 3h + 2 轮改稿 | 纯白「机会体检与排期提案」：`4.5h`、`¥267/h`（青绿）、`+¥1,200`（珊瑚红），双按钮「暂不安排 / 确认写入周六排期」 | 确认后新增「电商详情页改版」周六 14:00–18:30，卡片切到 `已写入周六排期`，日程/任务/详情同步可见 |
+| ② 周六 15:00 的 600 元加急海报单 | 左侧 `3.5px #CF3E32` 红竖条「护栏已拦截」卡：`¥120/h < ¥200/h` + 与周六排期撞期两条原因；「生成委婉拒单话术 / 保持原排期」 | 不写入任何日程或账本；可一键复制拒单/抬价话术 |
+| ③ 上周 1800 元 Logo 尾款催收 | 纯白「尾款催收行动卡」：读取 Store 的 `品牌 Logo 升级尾款 ¥1,800.00`，内置可复制话术与「加入明日 10:00 催收提醒」 | 写入真实提醒，标记 `已设提醒`；日程出现催收提醒 |
 
-我把这些环节放进了一段对话：
+输入框右侧「快捷对话」4 条：`看看本周排期`、`本月赚了多少`、`有哪笔尾款待收`、`帮我体检一个报价`；全部读取 Store 的真实数字。
 
-- **对话是入口。** 用户不必先学一套复杂的任务广场，像跟一个靠谱的朋友说话一样，就能表达条件、追问、改条件、挑活。
-- **卡片是决策单元。** 匹配结果、履约承诺、任务安排、到账回执都以卡片呈现；每张卡只回答一个当下要决定的问题。
-- **Agent 负责跟进。** 找活条件会被记住，履约节点和结算状态会回到对话里；用户不需要自己盯着多个页面。
-- **把承诺显性化。** 接单前必须先读履约承诺并确认；这不是装饰，而是后续日程、倒计时和任务开放逻辑的起点。
+### 4. DeepSeek Prompt 与结构化闭环
 
-## 可以体验什么
+- 新 Prompt 位于 `server/p0-prompt.mjs`：身份固定为「SoloPilot · 有余」个人经营副驾；每次请求把当前 Store 的实时 JSON 快照（姓名、底线时薪、可接时段、已安排小时、本月已到账、待收尾款、任务与提醒）注入 system prompt；禁止推诿到不存在的入口或说“改不了日程”。
+- 要求模型只返回 JSON：`{"reply":"...", "card": null | {...}}`；`opportunity / guardrail / arrears` 三种受控卡片由客户端解析，卡片按钮再写回 Store。三个官网固定示例走本地规则，不依赖模型是否稳定。
+- `server/cloudflare-worker.mjs` 与 `server/llm-proxy.mjs` 都接 `context` 并返回 `{reply, card?}`。Worker 需重新部署后生效（见下）。
 
-进入登录页后，可以输入手机号和验证码登录，也可以点击 **演示账号一键登录**，不需要注册，也不需要短信验证码。首次进入会先显示「处理中」，随后逐字出现新用户开场白和找活三问卡片。
+### 5. 其它 P0 修正
 
-**演示账户默认直接走「新用户首次委托」全流程，不再展示旧版「演示场景」目录：**
+- PC 官网 `#mobile` 标题错字修正；示例 ① 的有效时薪改为 `¥267/h`，与卡片/Store 一致。
+- 登录页手机号问句为全角 `你的手机号码是？`。
+- 「快捷对话」改成对话内的面板，不再用悬浮 Tooltip 盖住底部导航「我的」。
+- 「关于这个作品」页重写文案、底部留白 `96px`，固定「开始体验」按钮不再盖住卡片；旧业务配图已全部移除。
+- 数据改动后刷新页面仍在；网关「重置演示」→ `?reset=<时间戳>` → Store 恢复初始预置态并从 URL 清掉 reset 参数。
+- 首屏加载沿用 v2.3：字体子集 0.82 MB、静态资源 SW 只缓存带 hash 的 main/assets/CanvasKit/字体，`index.html` 与 `version.json` 永远网络（no-store）。网页端默认免登，`?guest=0` 才走开屏 → 登录。
 
-> 演示链路不设置时间窗/定位距离校验：提前点「确认出发」、到店后「确认到场」、结束提交均直接生效；「距任务开始还有 30 分钟」等只是提示文案，不拦截操作。
+## 工程结构
 
-1. **找活三问**：选择或说出擅长技能、常用出发地、可接单时间，最后核对找活条件。
-2. **匹配任务 · 确认履约**：找到并锁定 3 单，查看第 1 单履约承诺并确认。
-3. **履约进行中**：出发准备 → 到达现场 → 提交完单凭证。
-4. **首单到账**：验收通过，¥120 足额到账，同时获得信用分并开放后续任务。
-
-旧版分场景脚本仍保留在 `assets/demo/scenes/` 作为数据资产，但主界面已不再提供场景目录或「切换场景」入口。页面底部的“快捷对话”保留固定问答：**我明天有什么单 / 这周赚了多少 / 后续安排 / 天气**，也可以直接打字追问；输入「重新开始」可重走新用户委托。
-
-脚本没有覆盖的自由输入会交给 DeepSeek 生成回复（例如「你能帮我做什么？」「履约规则怎么理解？」）；涉及具体任务、金额、收入、日程或订单状态的问题，仍由固定问答提供精确答案。PC 官网的三条推荐话术使用较长文本，会走自由问答，不会误推进正在进行的技能填写步骤。
-
-## 产品设计
-
-这个演示虽然用了虚构数据，但尽量保留了真实产品的关键状态：
-
-- **找活条件**：技能、常用出发地、可用时间；条件确认前后有不同的下一步。
-- **锁定与确认**：匹配到任务后会进入承诺确认；承诺有倒计时，确认后任务才真正开始。
-- **履约状态机**：待开始 → 待出发 → 待到场 → 待交付 → 已结算，每一步都有对应的任务卡和详情页。
-- **任务运营**：锁定、开放、完成、挂起、再次进入都有单独的场景，覆盖用户从新手到回头客的路径。
-- **信任与规则**：履约承诺、履约规则、托管协议、隐私与用户协议都有可查看的入口。
-- **演示数据也是产品的一部分**：日程、账单、钱包、合同、信用分、评价、保单等数据共同支撑“这个任务真的发生过”的感觉。
-
-## 工程实现
-
-- **Flutter H5**：`lib/main_web.dart` 是 H5 入口；同一套业务代码保留了移动端的结构，但这个仓库以 H5 为交付形态。
-- **AG-UI 事件流**：会话按 `RUN_STARTED`、`TEXT_MESSAGE_*`、`CUSTOM pa.*`、`STATE_SNAPSHOT`、`RUN_FINISHED` 回放与渲染，保留“正在执行/正在打字”的过程感。
-- **A2UI 卡片协议**：`assets/a2ui/zhuanle-catalog-v1.json` 定义任务匹配、履约、报价、到账等卡片；服务端下发事实，客户端只负责按协议渲染。
-- **脚本 + 本地演示后端**：`lib/data/demo/demo_backend.dart` 在客户端内响应 `/api/auth/*`、`/api/biz/*`、`/agent/*`，固定场景、卡片、QA 和业务页面不依赖网络；`http.Client` 由 `MockClient` 提供。
-- **LLM 自由问答**：`lib/data/demo/llm_client.dart` 把脚本未覆盖的自由输入 POST 到 `/api/llm/chat`；代理追加系统提示词、限制长度与频率后调用 `deepseek-flash`（可换 `deepseek-v4-pro`）。API key 只在 `server/` 的 `.env` 或托管平台 secret 里，不进入 H5。
-- **可部署代理**：`server/llm-proxy.mjs` 同时托管 H5 和本地代理；`server/cloudflare-worker.mjs` 可作为 GitHub Pages 的跨域后端。
-- **日期与倒计时刷新**：录制数据的“今天”是 2026-12-02；加载时会把日期、时间、周几和毫秒时间戳平移到访问当天，履约承诺截止时间会刷新为进入时刻后 10 分钟。
-- **缺失详情生成**：录制的卡片能打开的任务比录制的订单详情多；`lib/data/demo/demo_orders.dart` 会从任务行和订单摘要生成缺失的详情，避免点进任务后出现 404。
-- **更新与加载策略（v2.3）**：构建启用 `--web-content-hash`（main/assets 带内容 hash，`flutter_bootstrap.js` 也由 `generate_pwa` 做内容 hash）；`node tool/generate_pwa.mjs` 每次生成 `version.json` 与 `solopilot-version` meta，`version-check.js` 在切回前台时请求 `./version.json?t=时间戳`，发现新版本顶部显示“发现新版本，点此立即生效”。**静态资源缓存 SW** 只缓存带 hash 的 main/assets、CanvasKit 和字体；**导航 HTML 与 version.json 永远网络优先（no-store）**，不会把旧页面锁住。旧 `zhuanqiandazi-*` 缓存会在激活时清掉；二维码/主屏入口不带 `?v`（`manifest.start_url: "."` -> `/app/`，默认免登）。
-- **移动首屏瘦身**：`web/fonts/NotoSansCJKsc-Regular.otf` 从“GB2312 全 6763 字（1.59 MB）”缩到“项目用字 + GB2312 一级常用字 + ASCII（约 0.82 MB，3894 字）”，脚本 `tool/subset_web_font.py` 可复现；重复打开时 main/CanvasKit/字体由静态资源 SW 直接命中缓存。
-
-代码里的内部模块还沿用原型阶段的命名（例如 `zhuanle/v1` 卡片目录和 `zhuanle_*` 文件），公开品牌统一为 **SoloPilot--有余**。
-
-## 品牌形象
-
-`lib/ui/core/solo_pilot_mascot.dart` 的 `SoloPilotMascot` 是 SoloPilot · 有余的品牌形象组件：圆润暖金奶霜团子、复古飞行员护目镜、珊瑚红领巾，支持六种 Agent 状态和 `mascot` / `icon` / `lockup` 三种形态。
-
-![SoloPilot · 有余品牌形象预览](docs/brand/solopilot-brand-preview.png)
-
-```dart
-// 顶部品牌横向 Lockup（light / dark）
-SoloPilotMascot(
-  variant: MascotVariant.lockup,
-  size: 44,
-  theme: MascotTheme.light,
-  interactive: false,
-)
-
-// 对话气泡里的实时状态头像
-SoloPilotMascot(
-  variant: MascotVariant.icon,
-  mood: MascotMood.thinking,
-  size: 36,
-)
-
-// 欢迎页 / 空状态大形象：点击 Q 弹
-SoloPilotMascot(
-  variant: MascotVariant.mascot,
-  mood: MascotMood.proposing,
-  size: 140,
-)
 ```
-
-浏览器与 PWA 图标、启动页、登录页、关于页、会话头像和空状态均已切换为新形象。开屏由 `lib/ui/features/session/views/splash_screen.dart` 的 `SplashScreen` 实现：`SplashMode.welcome` 用于首次进入，`SplashMode.launch` 配合 `durationMs` 自动结束。
-
-## 目录
-
-```text
-assets/
-  a2ui/                 卡片协议目录
-  demo/                 虚构的页面数据、Agent 记录与场景脚本
-  onboarding/           品牌图与登录页插画
-lib/
-  data/demo/            演示数据、演示后端、日期刷新、任务详情生成
-  data/repositories/    业务仓储与演示账号
-  services/             网关、语音等基础服务
-  ui/features/          会话、登录、履约、业务页面与卡片渲染
-  routing/              页面清单与路由
-landing/                PC 产品官网（纯静态 HTML/CSS/JS + 动态二维码 + 同源真机 iframe）
-  assets/               领航员品牌图、随包二维码库
-  sw.js                 旧根路径 PWA 的退场开关（避免旧缓存拦截官网）
-server/                 本地代理、Cloudflare Worker、系统提示词
-test/                   数据与交互测试
-tool/                   PWA 生成、站点组装、字体子集脚本
-web/                    H5 外壳、PWA 资源、静态素材
-docs/                   品牌图与 README 截图
-.env.example            本地代理配置示例（真实 key 只放 .env，不提交）
+lib/data/solo_store.dart         唯一 Store：档案/任务/钱包/时段/提醒/聊天/规则引擎/LLM 快照
+lib/data/solo_llm.dart           DeepSeek 代理客户端：带 context、解析 {reply, card}
+lib/ui/features/solo/            新 P0 界面：SoloChatPage / 三张卡片 / 3 步引导 / 五 Tab / 详情
+lib/ui/features/session/         开屏、登录、协议、关于（沿用视觉外壳）
+lib/ui/core/                     底部导航、Toast、Mascot 等通用组件
+landing/                         PC 官网 + 三个示例话术 + 同源 iframe + 重置演示
+server/p0-prompt.mjs             P0 System Prompt / context 清洗 / JSON 解析
+server/cloudflare-worker.mjs     DeepSeek 跨域 Worker（需重新部署）
+server/llm-proxy.mjs             本地静态服务 + LLM 代理
+tool/generate_pwa.mjs            版本 meta / version.json / 静态资源缓存 SW
+tool/subset_web_font.py          Web 字体子集（0.82 MB）
 ```
 
 ## 本地运行
 
-需要 Flutter 3.50.1 和 Node.js 20+。
+需要 Flutter 3.50.1 与 Node.js 20+。
 
 ```sh
 flutter pub get
 flutter analyze --no-pub
 flutter test --no-pub
+node --test tool/generate_pwa.test.mjs
 
-# 构建移动 H5（放在 GitHub Pages 子路径 /SoloPilot.ai/app/ 下）
-# --web-content-hash：入口与静态资源带内容 hash，入口链接无需 ?v
+# 构建移动 H5（GitHub Pages 子路径 /SoloPilot.ai/app/）
 flutter build web --target lib/main_web.dart --no-web-resources-cdn \
-  --web-content-hash \
-  --base-href "/SoloPilot.ai/app/" \
+  --web-content-hash --base-href "/SoloPilot.ai/app/" \
   --dart-define=LLM_PROXY_URL=https://zhuanqiandazi-llm.jerrycao861.workers.dev/api/llm/chat
-# 写 version.json / 版本 meta；写入静态资源缓存 sw.js（HTML/version 始终网络）
-# CI 会自动用 GITHUB_RUN_NUMBER 生成 20261229-01 式版本，本地默认 date-HHmm。
 node tool/generate_pwa.mjs
-
-# 组装站点：build/site = landing/（PC 官网）+ build/site/app/（原移动 H5）
-# 会把同一版本写入官网 meta 与根 version.json
 node tool/assemble_site.mjs
-
-# 本地按 GitHub Pages 真实子路径预览：
-# 建一个临时目录，把 build/site 软链为 SoloPilot.ai/ 后静态托管即可
-# （不要用 127.0.0.1:8781/ 根路径访问，否则 /SoloPilot.ai/app/ 的 base 会 404）
-
-# 本地 LLM 代理：.env 已被 .gitignore 忽略
-cp .env.example .env
-# 在 .env 里填 DEEPSEEK_API_KEY；可选 DEEPSEEK_MODEL=deepseek-flash / deepseek-v4-pro
-node server/llm-proxy.mjs
 ```
 
-打开 `http://127.0.0.1:8766/`。不启动代理时，固定场景、固定问答和业务页面仍然可用；自由输入会回到固定提示。
+本地按 GitHub Pages 子路径预览时，把 `build/site` 映射为 `SoloPilot.ai/` 再静态托管（例如 `http://127.0.0.1:8787/SoloPilot.ai/`），不要直接访问根路径，否则 `base href` 会 404。
 
-只调试 Flutter 时，可以另开一个代理进程，把 `LLM_PROXY_URL` 指向它：
+### DeepSeek 代理
+
+本地：`cp .env.example .env`，填 `DEEPSEEK_API_KEY`，然后 `node server/llm-proxy.mjs`（默认 `127.0.0.1:8766`，静态目录 `build/web`）。
+
+线上 Worker（改 Prompt 后必须重新部署）：
 
 ```sh
-node server/llm-proxy.mjs
-flutter run -d chrome --target lib/main_web.dart --dart-define=LLM_PROXY_URL=http://127.0.0.1:8766/api/llm/chat
+wrangler deploy server/cloudflare-worker.mjs --name zhuanqiandazi-llm \
+  --compatibility-date 2026-12-26 --var ALLOWED_ORIGIN:https://jerrycao861-sketch.github.io
+# secret 只需配置一次：wrangler secret put DEEPSEEK_API_KEY --name zhuanqiandazi-llm
 ```
 
-如果 `flutter run` 的地址不在 `.env` 的 `ALLOWED_ORIGIN` 里，把启动后的本地地址加进去再重启代理。
+Worker 现在导入 `server/p0-prompt.mjs`（wrangler 会打包）。`ALLOWED_ORIGIN` 需含线上站点 origin；本地调试把本地 origin 一起写进 `.env` 的 `ALLOWED_ORIGIN`（逗号分隔）。
 
+## 关键验收
+
+- 全局禁用词清零（源码、数据、Prompt、展示文案）。
+- PC 官网 1440×900：依次点 ① ② ③，右侧分别出现机会体检卡 / 红竖条护栏卡 / 尾款催收卡；不出现推诿话术。
+- 任务卡「确认写入周六排期」→ 日程/任务出现「电商详情页改版」并保持时间正序；详情页状态与列表一致，按钮可推进；尾款到账后钱包余额实时变化。
+- 我的（林小满 · 100/120）、日程、我的委托、调整时段四处小时数一致；钱包 `收支明细 4 笔` 与明细页 4 条一致。
+- 视觉：纯白 `#FFFFFF` 画布、AI 无气泡直出、用户气泡 `#F4F2EE`；快捷面板与关于页无压盖；控制台零报错。

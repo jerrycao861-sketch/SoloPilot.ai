@@ -45,7 +45,7 @@ class TencentWebService {
     }
   }
 
-  /// 静态地图图片 URL（履约详情里展示的地图图片）。
+  /// 静态地图图片 URL。
   /// 对齐 demo tencentMap.ts 的 staticMapSrc：size 用 x、markers 需编码、带 scale。
   static String staticMapUrl({
     required double latitude,
