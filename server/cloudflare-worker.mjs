@@ -12,6 +12,12 @@ import {
   parseBochaMcpText,
   sanitizeMarketRequest,
 } from './market-quote.mjs';
+import {
+  cachedBochaSearch,
+  normalizeExternalSources,
+  planExternalSearch,
+  renumberCitations,
+} from './external-search.mjs';
 
 const API = 'https://api.deepseek.com/chat/completions';
 const MAX_BODY = 32 * 1024;
@@ -168,6 +174,36 @@ export default {
       return sendJson({ error: 'bad_messages' }, 400, origin, env);
     }
     const context = sanitizeContext(raw?.context);
+    // Code-side gate: local schedule/ledger/arrears/preference questions never
+    // reach Bocha; only the four outside-world categories do. A failed or slow
+    // search degrades silently to an honest estimate-based answer.
+    const latestUser =
+      [...messages].reverse().find((item) => item.role === 'user')?.content || '';
+    const plan = planExternalSearch(latestUser, context || {});
+    let externalSearch = null;
+    if (plan.search) {
+      try {
+        const found = await cachedBochaSearch(plan.query, env, {
+          freshness: plan.freshness,
+          count: 5,
+          timeoutMs: 6000,
+        });
+        if (found.ok) {
+          const sources = normalizeExternalSources(found.text, { max: 5 });
+          if (sources.length) {
+            externalSearch = {
+              query: plan.query,
+              category: plan.category,
+              fetchedAt: found.fetchedAt || new Date().toISOString(),
+              cached: Boolean(found.cached),
+              sources,
+            };
+          }
+        }
+      } catch (_) {
+        externalSearch = null;
+      }
+    }
     try {
       const upstream = await fetch(API, {
         method: 'POST',
@@ -178,12 +214,18 @@ export default {
         body: JSON.stringify({
           model: env.DEEPSEEK_MODEL || 'deepseek-flash',
           messages: [
-            { role: 'system', content: buildSystemPrompt(context) },
+            {
+              role: 'system',
+              content: buildSystemPrompt(context, {
+                externalSearch,
+                searchAttempted: plan.search,
+              }),
+            },
             ...messages,
           ],
           response_format: { type: 'json_object' },
           temperature: 0.5,
-          max_tokens: 650,
+          max_tokens: 1400,
           stream: false,
         }),
         signal: AbortSignal.timeout(25000),
@@ -192,9 +234,22 @@ export default {
         return sendJson({ error: 'upstream_failed' }, 502, origin, env);
       }
       const data = await upstream.json();
-      const parsed = parseModelContent(data?.choices?.[0]?.message?.content);
+      const rawContent = data?.choices?.[0]?.message?.content;
+      const parsed = parseModelContent(rawContent);
       if (!parsed?.reply) return sendJson({ error: 'empty_reply' }, 502, origin, env);
-      return sendJson(parsed, 200, origin, env);
+      const response = { ...parsed };
+      if (externalSearch) {
+        const cited = renumberCitations(parsed.reply, externalSearch.sources);
+        response.reply = cited.reply;
+        response.sources = cited.sources;
+        response.search = {
+          query: externalSearch.query,
+          category: externalSearch.category,
+          fetchedAt: externalSearch.fetchedAt,
+          cached: externalSearch.cached,
+        };
+      }
+      return sendJson(response, 200, origin, env);
     } catch (_) {
       return sendJson({ error: 'upstream_failed' }, 502, origin, env);
     }

@@ -105,6 +105,8 @@ export async function bochaMcpWebSearch(query, env, options = {}) {
   };
   const freshness = options.freshness || 'oneYear';
   const count = Math.max(1, Math.min(Number(options.count) || 10, 20));
+  const budgetMs = Math.max(1500, Math.min(Number(options.timeoutMs) || 28000, 60000));
+  const budgetSignal = timeoutSignal(budgetMs);
 
   try {
     const init = await fetch(endpoint, {
@@ -120,7 +122,7 @@ export async function bochaMcpWebSearch(query, env, options = {}) {
           clientInfo: { name: 'solopilot-market-tool', version: '1.0' },
         },
       }),
-      signal: timeoutSignal(7000),
+      signal: budgetSignal,
     });
     const initText = await init.text();
     if (!init.ok) return classifyFailure(init.status, initText);
@@ -135,7 +137,7 @@ export async function bochaMcpWebSearch(query, env, options = {}) {
       method: 'POST',
       headers,
       body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
-      signal: timeoutSignal(4000),
+      signal: budgetSignal,
     });
     await ack.text();
     if (!ack.ok && ack.status !== 202) return classifyFailure(ack.status, '');
@@ -152,7 +154,7 @@ export async function bochaMcpWebSearch(query, env, options = {}) {
           arguments: { query, freshness, count },
         },
       }),
-      signal: timeoutSignal(18000),
+      signal: budgetSignal,
     });
     const callText = await call.text();
     const messages = parseMcpPayload(callText);

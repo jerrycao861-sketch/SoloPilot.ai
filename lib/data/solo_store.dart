@@ -246,7 +246,7 @@ class SoloChatMessage {
     'id': id,
     'kind': kind,
     'text': text,
-    if (isCard) 'data': data,
+    if (isCard || data.isNotEmpty) 'data': data,
   };
 
   factory SoloChatMessage.fromJson(Map<String, dynamic> j) => SoloChatMessage(
@@ -258,6 +258,44 @@ class SoloChatMessage {
         : <String, dynamic>{},
   );
 }
+
+/// A dynamic preference/skill the assistant has learned about this user.
+///
+/// `category` is skill (adjacent directions), habit (implicit working habit) or
+/// avoid (things to keep away from). `content` is shown verbatim in chat hints
+/// and in the "有余越用越懂你" card.
+class SoloMemory {
+  SoloMemory({required this.id, required this.category, required this.content});
+
+  final String id;
+  final String category;
+  final String content;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'category': category,
+    'content': content,
+  };
+
+  factory SoloMemory.fromJson(Map<String, dynamic> j) => SoloMemory(
+    id: '${j['id'] ?? ''}',
+    category: '${j['category'] ?? 'habit'}',
+    content: '${j['content'] ?? ''}',
+  );
+}
+
+List<SoloMemory> _seedLearnedMemory() => [
+  SoloMemory(
+    id: 'mem-skill-1',
+    category: 'skill',
+    content: '独立站首屏视觉（相似匹配 88%）',
+  ),
+  SoloMemory(id: 'mem-skill-2', category: 'skill', content: '小红书商拍套图（匹配 82%）'),
+  SoloMemory(id: 'mem-habit-1', category: 'habit', content: '详情页通常含 1.5h 隐性改稿'),
+];
+
+/// The three optional reasons offered after "暂不安排".
+const dismissMemoryReasons = ['时薪偏低', '改稿太多', '时段不合适'];
 
 /// The one persistent source of truth for the whole P0 web demo.
 ///
@@ -295,6 +333,7 @@ class SoloStore extends ChangeNotifier {
   List<SoloTask> tasks = [];
   List<SoloReminder> reminders = [];
   List<SoloChatMessage> chat = [];
+  List<SoloMemory> learnedMemory = [];
   int _seq = 0;
   bool chatBusy = false;
 
@@ -415,6 +454,7 @@ class SoloStore extends ChangeNotifier {
       ),
     ];
     reminders = [];
+    learnedMemory = _seedLearnedMemory();
     chat = [
       SoloChatMessage(
         id: 'welcome',
@@ -440,6 +480,14 @@ class SoloStore extends ChangeNotifier {
       minHourlyRate = (j['minHourlyRate'] as num?)?.toDouble() ?? minHourlyRate;
       redLines = [for (final s in (j['redLines'] as List? ?? const [])) '$s'];
       onboarded = j['onboarded'] == true;
+      if (j['learnedMemory'] is List) {
+        learnedMemory = [
+          for (final m in (j['learnedMemory'] as List))
+            if (m is Map) SoloMemory.fromJson(Map<String, dynamic>.from(m)),
+        ].where((m) => m.content.trim().isNotEmpty).toList();
+      } else {
+        learnedMemory = _seedLearnedMemory();
+      }
       weeklySlots = [
         for (final s in (j['weeklySlots'] as List? ?? const []))
           if (s is Map) WeeklySlot.fromJson(Map<String, dynamic>.from(s)),
@@ -508,6 +556,7 @@ class SoloStore extends ChangeNotifier {
           'tasks': [for (final t in tasks) t.toJson()],
           'reminders': [for (final r in reminders) r.toJson()],
           'chat': [for (final m in chat) m.toJson()],
+          'learnedMemory': [for (final m in learnedMemory) m.toJson()],
           'seq': _seq,
         }),
       );
@@ -607,6 +656,24 @@ class SoloStore extends ChangeNotifier {
       .fold(0.0, (sum, t) => sum + t.price);
 
   double get expectedTotal => availableBalance + pendingBalance;
+
+  /// Settled money received in the current calendar week (Monday–Sunday).
+  /// Used by the local-only “本周赚了多少” query; never triggers a web search.
+  double get weekReceived {
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    final monday = today.subtract(Duration(days: now.weekday - 1));
+    final end = monday.add(const Duration(days: 7));
+    return tasks
+        .where(
+          (t) =>
+              t.status == taskSettled &&
+              t.paidAt != null &&
+              !t.paidAt!.isBefore(monday) &&
+              t.paidAt!.isBefore(end),
+        )
+        .fold(0.0, (sum, t) => sum + t.price);
+  }
 
   int get goalProgress => monthlyGoal <= 0
       ? 0
@@ -859,7 +926,12 @@ class SoloStore extends ChangeNotifier {
     _addUser(text);
     _persist();
     notifyListeners();
-    await Future<void>.delayed(const Duration(milliseconds: 420));
+    // Local schedule/ledger/quote answers are deterministic: skip the typing
+    // delay and reply immediately without any network call. Only free-form or
+    // web-assisted turns get the 420ms thinking beat.
+    if (!_hasFastLocalIntent(text)) {
+      await Future<void>.delayed(const Duration(milliseconds: 420));
+    }
     try {
       await _answer(text);
     } finally {
@@ -886,6 +958,60 @@ class SoloStore extends ChangeNotifier {
       return true;
     }
     return _parseQuote(t) != null;
+  }
+
+  bool _looksScheduleQuery(String t) {
+    final time =
+        t.contains('本周') ||
+        t.contains('这周') ||
+        t.contains('下周') ||
+        t.contains('明天') ||
+        t.contains('今天') ||
+        t.contains('后天') ||
+        t.contains('接下来') ||
+        t.contains('我的');
+    final topic =
+        t.contains('排期') ||
+        t.contains('日程') ||
+        t.contains('安排') ||
+        t.contains('空档') ||
+        t.contains('可接时间') ||
+        t.contains('可接时段') ||
+        t.contains('提醒');
+    return time && topic;
+  }
+
+  bool _looksIncomeQuery(String t) {
+    final scope =
+        t.contains('本周') ||
+        t.contains('这周') ||
+        t.contains('本月') ||
+        t.contains('这个月') ||
+        t.contains('这月') ||
+        t.contains('今天') ||
+        t.contains('最近') ||
+        t.contains('我的') ||
+        t.contains('我');
+    final topic =
+        t.contains('赚了多少') ||
+        t.contains('赚多少') ||
+        t.contains('收入') ||
+        t.contains('到账') ||
+        t.contains('进账') ||
+        t.contains('可提现') ||
+        t.contains('预计');
+    return scope && topic;
+  }
+
+  /// True for the deterministic local intents: no LLM, no Bocha, no delay.
+  bool _hasFastLocalIntent(String raw) {
+    final t = raw.trim().replaceAll(RegExp(r'\s+'), '');
+    return _looksArrears(t) ||
+        _looksGuardrail(t) ||
+        _looksOpportunity(t) ||
+        _looksScheduleQuery(t) ||
+        _looksIncomeQuery(t) ||
+        t.contains('帮我体检一个报价');
   }
 
   ({double price, double baseHours, double revisions, String title})?
@@ -922,25 +1048,29 @@ class SoloStore extends ChangeNotifier {
       _answerOpportunity(text);
       return;
     }
-    if (t.contains('看看本周排期') || t.contains('本周排期')) {
-      _answerSchedule();
+    if (_looksScheduleQuery(t)) {
+      _answerSchedule(t);
       return;
     }
-    if (t.contains('本月赚了多少') || t.contains('这个月赚了多少')) {
-      _answerIncome();
+    if (_looksIncomeQuery(t)) {
+      _answerIncome(t);
       return;
     }
     if (t.contains('帮我体检一个报价')) {
       _addAssistant(
         '把你的报价、预计基础工时和改稿轮数发我，我按你的底线 $minRateText 帮你折算真实有效时薪。'
-        '比如「1200 元、3 小时、2 轮改稿」——我会把隐性改稿耗时、底线差距和可用档期一起算给你。',
+        '比如“1200 元、3 小时、2 轮改稿”——我会把隐性改稿耗时、底线差距和可用档期一起算给你。',
       );
       return;
     }
     await _answerLlm(text);
   }
 
-  void _answerSchedule() {
+  void _answerSchedule(String query) {
+    if (query.contains('明天')) {
+      _answerTomorrow();
+      return;
+    }
     final upcoming = upcomingTasks;
     final remindersNow = sortedReminders.where((r) => !r.done).toList();
     final b = StringBuffer(
@@ -963,12 +1093,66 @@ class SoloStore extends ChangeNotifier {
     _addAssistant(b.toString());
   }
 
-  void _answerIncome() {
+  void _answerTomorrow() {
+    final now = _clock();
+    final day = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).add(const Duration(days: 1));
+    final next = day.add(const Duration(days: 1));
+    final rows = tasks.where((t) {
+      final start = t.start;
+      if (start == null) return false;
+      if (t.status != taskScheduled &&
+          t.status != taskInProgress &&
+          t.status != taskPendingConfirm) {
+        return false;
+      }
+      return !start.isBefore(day) && start.isBefore(next);
+    }).toList()..sort((a, b) => a.start!.compareTo(b.start!));
+    final reminders = sortedReminders
+        .where((r) => !r.done && !r.at.isBefore(day) && r.at.isBefore(next))
+        .toList();
+    final slots = weeklySlots.where((s) => s.weekday == day.weekday).toList();
+    final b = StringBuffer('明天（${day.month} 月 ${day.day} 日）');
+    if (rows.isEmpty && reminders.isEmpty) {
+      b.write('没有已确认的排期。');
+    } else {
+      b.write('的安排：');
+      for (final t in rows) {
+        final end =
+            t.end ?? t.start!.add(Duration(minutes: (t.hours * 60).round()));
+        final pending = t.status == taskPendingConfirm ? '（待你确认）' : '';
+        b.write(
+          '\n· ${_timeRange(t.start!, end)} ${t.title}｜${t.source} · 折算 ¥${t.hourlyRate.round()}/h$pending',
+        );
+      }
+      for (final r in reminders) {
+        b.write('\n· 提醒：${_hhmm(r.at)}｜${r.title}');
+      }
+    }
+    if (slots.isNotEmpty) {
+      b.write('\n可接时段：${slots.map((s) => s.range).join('、')}');
+    }
+    _addAssistant(b.toString());
+  }
+
+  void _answerIncome(String query) {
     final pending = pendingBalance;
+    if (query.contains('本周') || query.contains('这周')) {
+      final received = weekReceived;
+      final head = received > 0 ? '本周已到账 ${_fmtMoney(received)}。' : '本周还没有新到账。';
+      _addAssistant(
+        '$head 本月已到账 ${_fmtMoney(availableBalance)}，目标 ${_fmtMoney(monthlyGoal).replaceAll('.00', '')}，完成 $goalProgress%。'
+        '${pending > 0 ? '另有待收尾款 ${_fmtMoney(pending)}，本月预计总计 ${_fmtMoney(expectedTotal)}。' : '目前没有待收尾款，本月预计总计 ${_fmtMoney(expectedTotal)}。'}',
+      );
+      return;
+    }
     _addAssistant(
       '本月已到账 ${_fmtMoney(availableBalance)}，目标 ${_fmtMoney(monthlyGoal).replaceAll('.00', '')}，完成 $goalProgress%。'
       '${pending > 0 ? '另有待收尾款 ${_fmtMoney(pending)}，本月预计总计 ${_fmtMoney(expectedTotal)}。' : '目前没有待收尾款，本月预计总计 ${_fmtMoney(expectedTotal)}。'}'
-      '每笔流水都在「钱包」里，明细 $billsCount 笔。',
+      '每笔流水都在钱包里，明细 $billsCount 笔。',
     );
   }
 
@@ -1174,7 +1358,9 @@ class SoloStore extends ChangeNotifier {
       if (c.isEmpty) continue;
       history.add({
         'role': m.kind == 'user' ? 'user' : 'assistant',
-        'content': c,
+        'content': m.kind == 'assistant'
+            ? jsonEncode({'reply': c, 'card': null, 'memoryAdd': null})
+            : c,
       });
     }
     if (history.length > 10) history.removeRange(0, history.length - 10);
@@ -1184,12 +1370,34 @@ class SoloStore extends ChangeNotifier {
         : await client.reply(history, context: llmContext);
     if (result == null) {
       _addAssistant(
-        '这个问题我暂时没连上模型服务。你可以直接问我「看看本周排期」「本月赚了多少」「有哪笔尾款待收」，'
+        '这个问题我暂时没连上模型服务。你可以直接问我：看看本周排期、本月赚了多少、有哪笔尾款待收；'
         '或者把报价、工时和改稿轮数发我，我马上帮你体检。',
       );
       return;
     }
-    _addAssistant(result.reply);
+    final assistant = _addAssistant(result.reply);
+    final memoryAdd = result.memoryAdd;
+    if (memoryAdd != null) {
+      final memory = _rememberMemory(
+        '${memoryAdd['category'] ?? ''}',
+        '${memoryAdd['content'] ?? ''}',
+      );
+      if (memory != null) {
+        assistant.data['memoryAdded'] = {
+          'id': memory.id,
+          'content': memory.content,
+        };
+      }
+    }
+    if (result.sources.isNotEmpty) {
+      final cited = _citedIndexes(result.reply);
+      final kept = [
+        for (final source in result.sources)
+          if (cited.contains(source['index'])) source,
+      ];
+      if (kept.isNotEmpty) assistant.data['sources'] = kept;
+    }
+    if (result.search != null) assistant.data['search'] = result.search;
     final card = result.card;
     if (card != null) {
       final kind = card['type'];
@@ -1299,6 +1507,102 @@ class SoloStore extends ChangeNotifier {
     }
     _persist();
     notifyListeners();
+  }
+
+  // ---- dynamic leaning memory ---------------------------------------------
+  Set<int> _citedIndexes(String reply) => {
+    for (final m in RegExp(r'\[(\d{1,2})\]').allMatches(reply))
+      if (int.tryParse(m.group(1)!) case final n? when n > 0) n,
+  };
+
+  /// Add one memory (from memoryAdd or a dismissal reason). Deduplicates on
+  /// normalized content and clamps content to 28 characters.
+  SoloMemory? _rememberMemory(String category, String content) {
+    if (category != 'skill' && category != 'habit' && category != 'avoid') {
+      return null;
+    }
+    var text = content.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (text.isEmpty) return null;
+    if (text.runes.length > 28) {
+      text = String.fromCharCodes(text.runes.take(28));
+    }
+    final key = text.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+    for (final existing in learnedMemory) {
+      if (existing.content.replaceAll(RegExp(r'\s+'), '').toLowerCase() ==
+          key) {
+        return existing;
+      }
+    }
+    final memory = SoloMemory(
+      id: _nextId('mem'),
+      category: category,
+      content: text,
+    );
+    learnedMemory.add(memory);
+    return memory;
+  }
+
+  /// Undo the memory hint shown under one AI reply.
+  bool undoMemoryAdded(String messageId) {
+    final m = _messageById(messageId);
+    if (m == null) return false;
+    final added = m.data['memoryAdded'];
+    if (added is! Map) return false;
+    final id = '${added['id'] ?? ''}';
+    learnedMemory.removeWhere((memory) => memory.id == id);
+    m.data.remove('memoryAdded');
+    m.data['memoryUndone'] = true;
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  /// Delete a memory from the "我的委托" card (× button); also hide any hint
+  /// referencing it in chat.
+  bool removeLearnedMemory(String id) {
+    final index = learnedMemory.indexWhere((memory) => memory.id == id);
+    if (index < 0) return false;
+    learnedMemory.removeAt(index);
+    for (final m in chat) {
+      final added = m.data['memoryAdded'];
+      if (added is Map && '${added['id']}' == id) {
+        m.data.remove('memoryAdded');
+        m.data['memoryUndone'] = true;
+      }
+      if ('${m.data['dismissMemoryId'] ?? ''}' == id) {
+        m.data.remove('dismissReason');
+        m.data.remove('dismissMemoryId');
+        m.data.remove('dismissMemoryContent');
+      }
+    }
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  /// Optional reason after tapping 暂不安排. Picking one writes an avoid memory
+  /// (deduplicated) and leaves the original dismissal intact.
+  bool addDismissReason(String messageId, String reason) {
+    if (!dismissMemoryReasons.contains(reason)) return false;
+    final m = _messageById(messageId);
+    if (m == null ||
+        m.kind != 'opportunity' ||
+        m.data['state'] != 'dismissed') {
+      return false;
+    }
+    if (m.data['dismissReason'] == reason) return false;
+    final previous = '${m.data['dismissMemoryId'] ?? ''}';
+    if (previous.isNotEmpty) {
+      learnedMemory.removeWhere((memory) => memory.id == previous);
+    }
+    final memory = _rememberMemory('avoid', reason);
+    if (memory == null) return false;
+    m.data['dismissReason'] = reason;
+    m.data['dismissMemoryId'] = memory.id;
+    m.data['dismissMemoryContent'] = memory.content;
+    _persist();
+    notifyListeners();
+    return true;
   }
 
   // ---- card actions --------------------------------------------------------
@@ -1487,6 +1791,10 @@ class SoloStore extends ChangeNotifier {
     'reminders': [
       for (final r in sortedReminders)
         {'title': r.title, 'at': _iso(r.at), 'done': r.done},
+    ],
+    'learnedMemory': [
+      for (final m in learnedMemory)
+        {'category': m.category, 'content': m.content},
     ],
   };
 }

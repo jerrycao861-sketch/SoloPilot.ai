@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/rpx.dart';
+import '../../../data/services/open_url.dart';
 import '../../../data/services/platform_speech.dart';
 import '../../core/solo_pilot_mascot.dart';
 import '../../../data/solo_store.dart';
@@ -236,6 +237,173 @@ class _SoloChatPageState extends State<SoloChatPage> {
     );
   }
 
+  List<Map<String, dynamic>> _sourcesOf(SoloChatMessage m) {
+    final raw = m.data['sources'];
+    if (raw is! List) return const [];
+    final out = <Map<String, dynamic>>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final map = Map<String, dynamic>.from(item);
+      final index = map['index'] is num ? (map['index'] as num).toInt() : 0;
+      final url = '${map['url'] ?? ''}';
+      final uri = Uri.tryParse(url);
+      if (index <= 0 ||
+          uri == null ||
+          !(uri.scheme == 'http' || uri.scheme == 'https')) {
+        continue;
+      }
+      out.add(map);
+    }
+    out.sort((a, b) => (a['index'] as int).compareTo(b['index'] as int));
+    return out;
+  }
+
+  SoloMemory? _memoryById(String id) {
+    for (final memory in store.learnedMemory) {
+      if (memory.id == id) return memory;
+    }
+    return null;
+  }
+
+  String _shortSourceTitle(String raw) {
+    final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final runes = text.runes.toList();
+    if (runes.length <= 10) return text;
+    return '${String.fromCharCodes(runes.take(10))}…';
+  }
+
+  Widget _sourcesStrip(List<Map<String, dynamic>> sources) => Padding(
+    padding: EdgeInsets.only(top: rpx(8)),
+    child: Container(
+      padding: EdgeInsets.symmetric(horizontal: rpx(10), vertical: rpx(7)),
+      decoration: BoxDecoration(
+        color: SoloColor.soft,
+        borderRadius: BorderRadius.circular(rpx(10)),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: rpx(2),
+        runSpacing: rpx(2),
+        children: [
+          Text(
+            '参考：',
+            style: TextStyle(fontSize: rpx(21), color: SoloColor.muted),
+          ),
+          for (var i = 0; i < sources.length; i++) ...[
+            if (i > 0)
+              Text(
+                '·',
+                style: TextStyle(fontSize: rpx(21), color: SoloColor.muted),
+              ),
+            Semantics(
+              button: true,
+              label: '参考来源：${sources[i]['title'] ?? ''}',
+              child: InkWell(
+                onTap: () => openExternal('${sources[i]['url']}'),
+                child: Text(
+                  '[${sources[i]['index']}] ${_shortSourceTitle('${sources[i]['title'] ?? ''}')}',
+                  style: TextStyle(
+                    fontSize: rpx(21),
+                    height: 1.25,
+                    color: SoloColor.secondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  Widget _memoryHint(SoloChatMessage m, SoloMemory memory) => Padding(
+    padding: EdgeInsets.only(top: rpx(8)),
+    child: Container(
+      padding: EdgeInsets.fromLTRB(rpx(11), rpx(5), rpx(6), rpx(5)),
+      decoration: BoxDecoration(
+        color: SoloColor.tealSoft,
+        borderRadius: BorderRadius.circular(rpx(10)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              label: '✦ 已记住：${memory.content}',
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: rpx(17),
+                    color: SoloColor.teal,
+                  ),
+                  SizedBox(width: rpx(5)),
+                  Expanded(
+                    child: Text(
+                      '已记住：${memory.content}',
+                      style: TextStyle(
+                        fontSize: rpx(21),
+                        height: 1.35,
+                        color: SoloColor.teal,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: '撤销已记住：${memory.content}',
+            child: InkWell(
+              onTap: () => store.undoMemoryAdded(m.id),
+              borderRadius: BorderRadius.circular(rpx(8)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: rpx(10),
+                  vertical: rpx(5),
+                ),
+                child: Text(
+                  '撤销',
+                  style: TextStyle(
+                    fontSize: rpx(21),
+                    fontWeight: FontWeight.w700,
+                    color: SoloColor.teal,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _assistantMessage(SoloChatMessage m) {
+    final sources = _sourcesOf(m);
+    SoloMemory? remembered;
+    final added = m.data['memoryAdded'];
+    if (added is Map) {
+      remembered = _memoryById('${added['id'] ?? ''}');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          m.text,
+          style: const TextStyle(
+            fontSize: 15,
+            height: 1.62,
+            color: SoloColor.ink,
+          ),
+        ),
+        if (sources.isNotEmpty) _sourcesStrip(sources),
+        if (remembered != null) _memoryHint(m, remembered),
+      ],
+    );
+  }
+
   Widget _message(SoloChatMessage m) {
     if (m.fromUser) {
       return Padding(
@@ -276,14 +444,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
     if (m.kind == 'assistant') {
       return Padding(
         padding: EdgeInsets.only(bottom: rpx(22)),
-        child: Text(
-          m.text,
-          style: const TextStyle(
-            fontSize: 15,
-            height: 1.62,
-            color: SoloColor.ink,
-          ),
-        ),
+        child: _assistantMessage(m),
       );
     }
     final taskId = '${m.data['taskId'] ?? ''}';
@@ -297,6 +458,9 @@ class _SoloChatPageState extends State<SoloChatPage> {
         },
         onDismiss: () {
           store.dismissOpportunity(m.id);
+        },
+        onDismissReason: (reason) {
+          store.addDismissReason(m.id, reason);
         },
         onOpenTask: () {
           if (taskId.isNotEmpty) widget.onOpenTask(taskId);

@@ -83,6 +83,7 @@ class OpportunityCard extends StatelessWidget {
     required this.message,
     required this.onConfirm,
     required this.onDismiss,
+    required this.onDismissReason,
     required this.onOpenTask,
     required this.onRefreshMarket,
   });
@@ -90,6 +91,7 @@ class OpportunityCard extends StatelessWidget {
   final SoloChatMessage message;
   final VoidCallback onConfirm;
   final VoidCallback onDismiss;
+  final ValueChanged<String> onDismissReason;
   final VoidCallback onOpenTask;
   final VoidCallback onRefreshMarket;
 
@@ -289,20 +291,30 @@ class OpportunityCard extends StatelessWidget {
               ],
             )
           else
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  Icons.remove_circle_outline,
-                  size: rpx(22),
-                  color: SoloColor.muted,
+                Row(
+                  children: [
+                    Icon(
+                      Icons.remove_circle_outline,
+                      size: rpx(22),
+                      color: SoloColor.muted,
+                    ),
+                    SizedBox(width: rpx(6)),
+                    Text(
+                      '已暂不安排 · 未写入排期',
+                      style: TextStyle(
+                        fontSize: rpx(22),
+                        color: SoloColor.secondary,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(width: rpx(6)),
-                Text(
-                  '已暂不安排 · 未写入排期',
-                  style: TextStyle(
-                    fontSize: rpx(22),
-                    color: SoloColor.secondary,
-                  ),
+                SizedBox(height: rpx(12)),
+                _DismissReasonPicker(
+                  chosen: '${d['dismissReason'] ?? ''}',
+                  onPick: onDismissReason,
                 ),
               ],
             ),
@@ -326,6 +338,93 @@ bool _safeSourceUrl(String url) {
   return uri != null &&
       (uri.scheme == 'https' || uri.scheme == 'http') &&
       uri.host.isNotEmpty;
+}
+
+/// A light, optional row of reasons after “暂不安排”. Tapping one writes an
+/// avoid memory (via SoloStore.addDismissReason); skipping it changes nothing.
+class _DismissReasonPicker extends StatelessWidget {
+  const _DismissReasonPicker({required this.chosen, required this.onPick});
+
+  final String chosen;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '顺手说一句原因？不选也没关系',
+        style: TextStyle(fontSize: rpx(20), color: SoloColor.muted),
+      ),
+      SizedBox(height: rpx(8)),
+      Wrap(
+        spacing: rpx(8),
+        runSpacing: rpx(8),
+        children: [
+          for (final reason in dismissMemoryReasons)
+            Semantics(
+              button: true,
+              selected: chosen == reason,
+              label: '暂不安排原因：$reason',
+              child: InkWell(
+                onTap: () => onPick(reason),
+                borderRadius: BorderRadius.circular(rpx(999)),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: rpx(16),
+                    vertical: rpx(9),
+                  ),
+                  decoration: BoxDecoration(
+                    color: chosen == reason
+                        ? SoloColor.tealSoft
+                        : SoloColor.soft,
+                    borderRadius: BorderRadius.circular(rpx(999)),
+                    border: Border.all(
+                      color: chosen == reason
+                          ? SoloColor.teal
+                          : SoloColor.hairline,
+                    ),
+                  ),
+                  child: Text(
+                    reason,
+                    style: TextStyle(
+                      fontSize: rpx(21),
+                      fontWeight: FontWeight.w600,
+                      color: chosen == reason ? SoloColor.teal : SoloColor.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      if (chosen.isNotEmpty) ...[
+        SizedBox(height: rpx(9)),
+        Semantics(
+          label: '✦ 已记住：$chosen',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.auto_awesome_rounded,
+                size: rpx(16),
+                color: SoloColor.teal,
+              ),
+              SizedBox(width: rpx(5)),
+              Text(
+                '已记住：$chosen',
+                style: TextStyle(
+                  fontSize: rpx(20),
+                  fontWeight: FontWeight.w600,
+                  color: SoloColor.teal,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
 }
 
 /// A live, source-backed Bocha market benchmark inside the opportunity card.
@@ -421,7 +520,7 @@ class _MarketQuotePanel extends StatelessWidget {
                 SizedBox(width: rpx(10)),
                 Expanded(
                   child: Text(
-                    '正在查近期公开报价，给你的 ¥${_marketMoney((market['price'] as num?) ?? 0).replaceAll('¥', '')} 报价找个市场参照…',
+                    '正在查近期公开报价，给你这单找个市场参照…',
                     style: TextStyle(
                       fontSize: rpx(20),
                       height: 1.5,

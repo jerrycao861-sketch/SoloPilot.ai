@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:zhuanqiandazi/data/solo_llm.dart';
 import 'package:zhuanqiandazi/data/solo_market.dart';
 import 'package:zhuanqiandazi/data/solo_store.dart';
 import 'package:zhuanqiandazi/domain/models/availability.dart';
@@ -60,6 +63,154 @@ void main() {
       orderedEquals([...s.upcomingTasks.map((t) => t.start!)]..sort()),
     );
     expect(s.bills.length, s.billsCount);
+    expect(s.learnedMemory.map((m) => m.content).toList(), [
+      '独立站首屏视觉（相似匹配 88%）',
+      '小红书商拍套图（匹配 82%）',
+      '详情页通常含 1.5h 隐性改稿',
+    ]);
+    expect(s.learnedMemory.map((m) => m.category).toList(), [
+      'skill',
+      'skill',
+      'habit',
+    ]);
+  });
+
+  test(
+    '本周赚了多少 / 明天什么排期 answer locally, with zero LLM or market calls',
+    () async {
+      final s = fresh();
+      final llm = _FakeLlm([]);
+      final market = _FakeMarket([]);
+      s.llm = llm;
+      s.market = market;
+      await s.submitText('本周赚了多少');
+      expect(llm.calls, isEmpty);
+      expect(market.requests, isEmpty);
+      expect(s.chat.last.kind, 'assistant');
+      expect(s.chat.last.text, contains('本周还没有新到账'));
+      expect(s.chat.last.text, contains('¥4,150.00'));
+      expect(s.chat.last.text, contains('69%'));
+      await s.submitText('明天什么排期');
+      expect(llm.calls, isEmpty);
+      expect(market.requests, isEmpty);
+      expect(s.chat.last.text, contains('明天（12 月 31 日）'));
+      expect(s.chat.last.text, contains('独立站 UI 组件走查'));
+      expect(s.chat.last.text, contains('20:00–22:30'));
+    },
+  );
+
+  test(
+    'memoryAdd from a reply is deduped, hinted under the message and undoable',
+    () async {
+      final s = fresh();
+      final llm = _FakeLlm([
+        SoloLlmReply(
+          '记下了，后面排期会避开这种急单。',
+          memoryAdd: {'category': 'avoid', 'content': '周五晚不接急单'},
+        ),
+        SoloLlmReply(
+          '这个已经记住了。',
+          memoryAdd: {'category': 'avoid', 'content': '周五晚不接急单'},
+        ),
+      ]);
+      s.llm = llm;
+      await s.submitText('我最近刚学了 Figma 原型，周五晚上太累不想接急单');
+      expect(s.learnedMemory.length, 4);
+      expect(s.learnedMemory.last.category, 'avoid');
+      expect(s.learnedMemory.last.content, '周五晚不接急单');
+      final firstReply = s.chat.lastWhere(
+        (m) => m.kind == 'assistant' && m.data['memoryAdded'] != null,
+      );
+      expect((firstReply.data['memoryAdded'] as Map)['content'], '周五晚不接急单');
+      expect(llm.contexts.first['learnedMemory'], hasLength(3));
+      final sentHistory = llm.calls.first;
+      expect(sentHistory.last['role'], 'user');
+      final encodedAssistant = [
+        for (final item in sentHistory)
+          if (item['role'] == 'assistant')
+            jsonDecode(item['content']!) as Map<String, dynamic>,
+      ];
+      expect(encodedAssistant, isNotEmpty);
+      expect(encodedAssistant.first['reply'], isA<String>());
+      expect(encodedAssistant.first['card'], isNull);
+
+      await s.submitText('以后别给我排周五晚上的急单');
+      expect(s.learnedMemory.length, 4, reason: 'same content is deduped');
+      expect(llm.contexts.last['learnedMemory'], hasLength(4));
+      final secondReply = s.chat.lastWhere(
+        (m) => m.kind == 'assistant' && m.data['memoryAdded'] != null,
+      );
+      expect(s.undoMemoryAdded(secondReply.id), isTrue);
+      expect(s.learnedMemory.length, 3);
+      expect(secondReply.data.containsKey('memoryAdded'), isFalse);
+      expect(secondReply.data['memoryUndone'], isTrue);
+
+      final restored = SoloStore(restore: true);
+      expect(
+        restored.learnedMemory.any((m) => m.content == '周五晚不接急单'),
+        isFalse,
+      );
+    },
+  );
+
+  test('cited sources attach to the assistant reply and persist; cleanup via × works', () async {
+    final s = fresh();
+    s.llm = _FakeLlm([
+      SoloLlmReply(
+        '按页报价大致在 ¥100–¥3000 [1][2]，先按你的底线折算。',
+        sources: [
+          {'index': 1, 'title': '来源一', 'url': 'https://example.com/a'},
+          {'index': 2, 'title': '来源二', 'url': 'https://example.com/b'},
+          {'index': 3, 'title': '未被引用', 'url': 'https://example.com/c'},
+        ],
+        search: {'query': '小红书 详情页 报价 2026', 'category': 'market'},
+      ),
+    ]);
+    await s.submitText('最近小红书详情页一般报价多少');
+    final reply = s.chat.last;
+    expect(reply.kind, 'assistant');
+    final sources = (reply.data['sources'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(sources.map((x) => x['index']).toList(), [1, 2]);
+    expect(sources.map((x) => x['title']).toList(), ['来源一', '来源二']);
+    expect((reply.data['search'] as Map)['category'], 'market');
+
+    final restored = SoloStore(restore: true);
+    expect((restored.chat.last.data['sources'] as List), hasLength(2));
+
+    expect(s.removeLearnedMemory('mem-skill-1'), isTrue);
+    expect(s.learnedMemory.any((m) => m.id == 'mem-skill-1'), isFalse);
+    expect(s.removeLearnedMemory('mem-skill-1'), isFalse);
+  });
+
+  test('暂不安排 offers optional reasons that write an avoid memory', () async {
+    final s = fresh();
+    await s.submitText(
+      '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
+    );
+    final card = s.chat.last;
+    expect(s.dismissOpportunity(card.id), isTrue);
+    expect(card.data['state'], 'dismissed');
+    expect(s.learnedMemory.length, 3);
+    expect(s.addDismissReason(card.id, '改稿太多'), isTrue);
+    expect(s.learnedMemory.length, 4);
+    expect(
+      s.learnedMemory.any((m) => m.category == 'avoid' && m.content == '改稿太多'),
+      isTrue,
+    );
+    expect(card.data['dismissReason'], '改稿太多');
+    expect(s.addDismissReason(card.id, '改稿太多'), isFalse);
+    expect(s.addDismissReason(card.id, '时段不合适'), isTrue);
+    expect(s.learnedMemory.length, 4);
+    expect(
+      s.learnedMemory.any((m) => m.category == 'avoid' && m.content == '改稿太多'),
+      isFalse,
+    );
+    final avoidId = '${card.data['dismissMemoryId']}';
+    expect(s.removeLearnedMemory(avoidId), isTrue);
+    expect(card.data['dismissReason'], isNull);
+    expect(s.learnedMemory.length, 3);
+    expect(s.llm, isNull, reason: 'all of this stays local, no LLM needed');
   });
 
   test('script ① 机会体检 -> 确认写入周六排期 -> 日程/任务/小时同步', () async {
@@ -465,6 +616,27 @@ void main() {
       expect(restored.availableBalance, 4150);
     },
   );
+}
+
+class _FakeLlm extends SoloLlmClient {
+  _FakeLlm(this._replies) : super(http.Client());
+  final List<SoloLlmReply> _replies;
+  final calls = <List<Map<String, String>>>[];
+  final contexts = <Map<String, dynamic>>[];
+
+  @override
+  Future<SoloLlmReply?> reply(
+    List<Map<String, String>> history, {
+    Map<String, dynamic>? context,
+  }) async {
+    calls.add([
+      for (final m in history)
+        {'role': '${m['role']}', 'content': '${m['content']}'},
+    ]);
+    contexts.add(Map<String, dynamic>.from(context ?? const {}));
+    if (_replies.isEmpty) return null;
+    return _replies.removeAt(0);
+  }
 }
 
 class _FakeMarket extends SoloMarketClient {

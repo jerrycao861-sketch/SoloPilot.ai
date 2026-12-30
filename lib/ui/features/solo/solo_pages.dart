@@ -1512,12 +1512,208 @@ class SoloDelegationPage extends StatelessWidget {
                         SoloPill(r, fg: SoloColor.red, bg: SoloColor.redSoft),
                     ],
                   ),
+                  SizedBox(height: rpx(26)),
+                  _LearnedMemoryCard(store: store),
                 ],
               ),
             ),
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// “有余越用越懂你”: two layers of memory that keep growing from chat and
+/// from optional “暂不安排” reasons. Lives inside 我的委托 — no extra menu.
+class _LearnedMemoryCard extends StatelessWidget {
+  const _LearnedMemoryCard({required this.store});
+
+  final SoloStore store;
+
+  Widget _section({
+    required String title,
+    required IconData icon,
+    required List<SoloMemory> items,
+    required String emptyHint,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Icon(icon, size: rpx(19), color: SoloColor.teal),
+          SizedBox(width: rpx(6)),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: rpx(22),
+              fontWeight: FontWeight.w800,
+              color: SoloColor.ink,
+            ),
+          ),
+          SizedBox(width: rpx(8)),
+          Expanded(
+            child: Text(
+              '${items.length} 条',
+              style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
+            ),
+          ),
+        ],
+      ),
+      SizedBox(height: rpx(4)),
+      if (items.isEmpty)
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: rpx(10)),
+          child: Text(
+            emptyHint,
+            style: TextStyle(fontSize: rpx(21), color: SoloColor.muted),
+          ),
+        )
+      else
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) Divider(height: 1, color: SoloColor.hairline),
+          _MemoryRow(
+            key: ValueKey('memory-${items[i].id}'),
+            memory: items[i],
+            onDelete: () => store.removeLearnedMemory(items[i].id),
+          ),
+        ],
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final skill = [
+      for (final m in store.learnedMemory)
+        if (m.category == 'skill') m,
+    ];
+    final habits = [
+      for (final m in store.learnedMemory)
+        if (m.category == 'habit' || m.category == 'avoid') m,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.auto_awesome_rounded,
+              size: rpx(21),
+              color: SoloColor.teal,
+            ),
+            SizedBox(width: rpx(7)),
+            Expanded(
+              child: Text(
+                '有余越用越懂你',
+                style: TextStyle(
+                  fontSize: rpx(26),
+                  fontWeight: FontWeight.w800,
+                  color: SoloColor.ink,
+                ),
+              ),
+            ),
+            Text(
+              '动态记忆 · ${store.learnedMemory.length} 条',
+              style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
+            ),
+          ],
+        ),
+        SizedBox(height: rpx(10)),
+        Container(
+          decoration: soloCard(radius: 22),
+          padding: EdgeInsets.fromLTRB(rpx(18), rpx(16), rpx(14), rpx(12)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _section(
+                title: '相似可拓展方向',
+                icon: Icons.explore_outlined,
+                items: skill,
+                emptyHint: '再多聊几句，这里会长出新的方向。',
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: rpx(12)),
+                child: Divider(height: 1, color: SoloColor.hairline),
+              ),
+              _section(
+                title: '聊出来的隐性习惯',
+                icon: Icons.psychology_alt_outlined,
+                items: habits,
+                emptyHint: '聊出你的习惯或避雷偏好后，我会记在这里。',
+              ),
+              SizedBox(height: rpx(6)),
+              Text(
+                '点击 × 可删掉；不想让我记的，随时告诉我。',
+                style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MemoryRow extends StatelessWidget {
+  const _MemoryRow({super.key, required this.memory, required this.onDelete});
+
+  final SoloMemory memory;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(vertical: rpx(8)),
+    child: Row(
+      children: [
+        if (memory.category == 'avoid') ...[
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: rpx(8), vertical: rpx(3)),
+            decoration: BoxDecoration(
+              color: SoloColor.redSoft,
+              borderRadius: BorderRadius.circular(rpx(7)),
+            ),
+            child: Text(
+              '避雷',
+              style: TextStyle(
+                fontSize: rpx(18),
+                fontWeight: FontWeight.w700,
+                color: SoloColor.red,
+              ),
+            ),
+          ),
+          SizedBox(width: rpx(7)),
+        ],
+        Expanded(
+          child: Text(
+            memory.content,
+            style: TextStyle(
+              fontSize: rpx(22),
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: SoloColor.ink,
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          label: '删除记忆：${memory.content}',
+          child: InkWell(
+            onTap: onDelete,
+            borderRadius: BorderRadius.circular(rpx(10)),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(rpx(12), rpx(4), rpx(6), rpx(4)),
+              child: Text(
+                '×',
+                style: TextStyle(
+                  fontSize: rpx(30),
+                  height: 1,
+                  color: SoloColor.muted,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

@@ -8,9 +8,61 @@ import 'package:http/http.dart' as http;
 /// The model is asked to return JSON: `{"reply": "...", "card": {...}?}`.
 /// `card` is optional and only used for the three controlled P0 card kinds.
 class SoloLlmReply {
-  const SoloLlmReply(this.reply, {this.card});
+  const SoloLlmReply(
+    this.reply, {
+    this.card,
+    this.memoryAdd,
+    this.sources = const [],
+    this.search,
+  });
+
   final String reply;
   final Map<String, dynamic>? card;
+  final Map<String, dynamic>? memoryAdd;
+
+  /// Only the sources cited by the reply (`[1]`, `[2]` …), already filtered by
+  /// the Worker. Each item: {index, title, url, site?}.
+  final List<Map<String, dynamic>> sources;
+  final Map<String, dynamic>? search;
+}
+
+List<Map<String, dynamic>> _parseSources(Object? raw) {
+  if (raw is! List) return const [];
+  final out = <Map<String, dynamic>>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    final m = Map<String, dynamic>.from(item);
+    final url = '${m['url'] ?? ''}';
+    final uri = Uri.tryParse(url);
+    if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http')) {
+      continue;
+    }
+    final index = m['index'] is num ? (m['index'] as num).toInt() : 0;
+    if (index <= 0) continue;
+    out.add({
+      'index': index,
+      'title': '${m['title'] ?? ''}',
+      'url': url,
+      'site': '${m['site'] ?? ''}',
+    });
+  }
+  out.sort((a, b) => (a['index'] as int).compareTo(b['index'] as int));
+  return out;
+}
+
+Map<String, dynamic>? _parseMemoryAdd(Object? raw) {
+  if (raw is! Map) return null;
+  final category = '${raw['category'] ?? ''}';
+  if (category != 'skill' && category != 'habit' && category != 'avoid') {
+    return null;
+  }
+  var content = '${raw['content'] ?? ''}'
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (content.isEmpty) return null;
+  final runes = content.runes.toList();
+  if (runes.length > 28) content = String.fromCharCodes(runes.take(28));
+  return {'category': category, 'content': content};
 }
 
 /// Free-form replies go through the small proxy in `server/`. It owns the
@@ -44,7 +96,7 @@ class SoloLlmClient {
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode({'messages': history, 'context': ?context}),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 45));
       if (response.statusCode != 200) return null;
       final body = jsonDecode(utf8.decode(response.bodyBytes));
       if (body is! Map) return null;
@@ -53,6 +105,11 @@ class SoloLlmClient {
       final text = rawReply.trim();
       var card = body['card'] is Map
           ? Map<String, dynamic>.from(body['card'] as Map)
+          : null;
+      var memoryAdd = _parseMemoryAdd(body['memoryAdd']);
+      var sources = _parseSources(body['sources']);
+      final search = body['search'] is Map
+          ? Map<String, dynamic>.from(body['search'] as Map)
           : null;
       // Tolerate a model that returns one JSON object in the reply field.
       if (text.startsWith('{') && text.endsWith('}')) {
@@ -64,13 +121,29 @@ class SoloLlmClient {
             card = inner['card'] is Map
                 ? Map<String, dynamic>.from(inner['card'] as Map)
                 : card;
-            return SoloLlmReply((inner['reply'] as String).trim(), card: card);
+            memoryAdd = _parseMemoryAdd(inner['memoryAdd']) ?? memoryAdd;
+            sources = _parseSources(inner['sources']).isNotEmpty
+                ? _parseSources(inner['sources'])
+                : sources;
+            return SoloLlmReply(
+              (inner['reply'] as String).trim(),
+              card: card,
+              memoryAdd: memoryAdd,
+              sources: sources,
+              search: search,
+            );
           }
         } catch (_) {
           // Plain text that happens to start with a brace is still a reply.
         }
       }
-      return SoloLlmReply(text, card: card);
+      return SoloLlmReply(
+        text,
+        card: card,
+        memoryAdd: memoryAdd,
+        sources: sources,
+        search: search,
+      );
     } catch (_) {
       return null;
     }
