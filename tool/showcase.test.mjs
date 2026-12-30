@@ -12,11 +12,39 @@ const size = (...parts) => statSync(join(ROOT, ...parts)).size;
 
 const showcase = read('landing/index.html');
 
+function inlineScripts(html) {
+  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+}
+
+function migrationScriptOf(html) {
+  const script = inlineScripts(html).find((body) =>
+    body.includes("location.hostname.endsWith('github.io')"),
+  );
+  assert.ok(script, 'head migration script should exist');
+  return script;
+}
+
 function routerOf(html) {
-  const start = html.indexOf('<script>');
-  const end = html.indexOf('</script>', start);
-  assert.ok(start >= 0 && end > start, 'root inline router should exist');
-  return html.slice(start + '<script>'.length, end);
+  const script = inlineScripts(html).find((body) =>
+    body.includes("window.location.replace('./home.html'"),
+  );
+  assert.ok(script, 'root inline router should exist');
+  return script;
+}
+
+function runMigration(file, href) {
+  const html = read(file);
+  const parsed = new URL(href);
+  const calls = [];
+  const location = {
+    hostname: parsed.hostname,
+    pathname: parsed.pathname,
+    search: parsed.search,
+    hash: parsed.hash,
+    replace: (target) => calls.push(target),
+  };
+  vm.runInNewContext(migrationScriptOf(html), { location });
+  return calls;
 }
 
 function runRouter({ href, mobile = true, embedded = false, ua }) {
@@ -24,6 +52,7 @@ function runRouter({ href, mobile = true, embedded = false, ua }) {
   const parsed = new URL(href);
   const location = {
     href,
+    hostname: parsed.hostname,
     search: parsed.search,
     hash: parsed.hash,
     replace: (target) => calls.push(target),
@@ -39,6 +68,7 @@ function runRouter({ href, mobile = true, embedded = false, ua }) {
   const context = {
     window,
     navigator: { userAgent: ua ?? (mobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148' : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)') },
+    location,
     URL,
     URLSearchParams,
   };
@@ -63,6 +93,51 @@ test('mobile root stays on the lightweight showcase; only an explicit view=landi
   assert.match(embedded[0], /\/SoloPilot\.ai\/app\/\?embed=1#\/pages\/splash\/splash$/);
 });
 
+test('github.io entry heads migrate to solopilot-ai.top before any link/script; target never loops', () => {
+  for (const file of ['landing/index.html', 'landing/home.html', 'web/index.html']) {
+    const html = read(file);
+    const marker = html.indexOf("location.hostname.endsWith('github.io')");
+    assert.ok(marker > 0, `${file} should contain the migration script`);
+    const scriptStart = html.lastIndexOf('<script>', marker);
+    const before = html.slice(0, scriptStart);
+    assert.equal(
+      /<(?:link|script)\b/i.test(before),
+      false,
+      `${file}: migration script must precede every <link>/<script>`,
+    );
+    assert.ok(html.slice(html.indexOf('</script>', marker)).includes('<link'), `${file}: resources follow migration`);
+    assert.ok(migrationScriptOf(html).includes("var prefix = '/SoloPilot.' + 'ai';"));
+    assert.ok(migrationScriptOf(html).includes("location.replace('https://solopilot-ai.top' + p + location.search + location.hash);"));
+
+    const origin = 'https://jerrycao861-sketch.github.io';
+    assert.deepEqual(runMigration(file, origin + '/SoloPilot.ai/'), ['https://solopilot-ai.top/']);
+    assert.deepEqual(runMigration(file, origin + '/SoloPilot.ai'), ['https://solopilot-ai.top/']);
+    assert.deepEqual(
+      runMigration(file, origin + '/SoloPilot.ai/home.html?view=landing#mobile'),
+      ['https://solopilot-ai.top/home.html?view=landing#mobile'],
+    );
+    assert.deepEqual(
+      runMigration(file, origin + '/SoloPilot.ai/app/?guest=1&flow=login#/pages/splash/splash'),
+      ['https://solopilot-ai.top/app/?guest=1&flow=login#/pages/splash/splash'],
+    );
+    assert.deepEqual(runMigration(file, 'https://solopilot-ai.top/app/'), []);
+    assert.deepEqual(runMigration(file, 'https://www.solopilot-ai.top/home.html'), []);
+    assert.deepEqual(runMigration(file, 'http://127.0.0.1:8790/SoloPilot.ai/'), []);
+  }
+  // Root router must also bail out on github.io so it cannot overwrite the
+  // cross-origin migration with a relative ./home.html redirect.
+  assert.ok(routerOf(showcase).includes("if (location.hostname.endsWith('github.io')) return;"));
+  assert.deepEqual(
+    runRouter({ href: 'https://jerrycao861-sketch.github.io/SoloPilot.ai/', mobile: false }),
+    [],
+  );
+  // On the target domain the normal showcase/PC router still works.
+  assert.equal(
+    runRouter({ href: 'https://solopilot-ai.top/?view=landing', mobile: false }).length,
+    1,
+  );
+});
+
 test('mobile root showcase has the brand hero, CTA and 3 previews within 200 KB', () => {
   assert.ok(showcase.includes('进入在线交互体验（首次加载约 3–4 MB）'));
   assert.ok(showcase.includes('href="./app/?guest=1#/pages/splash/splash"'));
@@ -85,7 +160,7 @@ test('mobile root showcase has the brand hero, CTA and 3 previews within 200 KB'
   assert.doesNotMatch(showcase, /app\.js/);
   assert.doesNotMatch(showcase, /qrcode\.js/);
   assert.doesNotMatch(showcase, /<iframe/i);
-  assert.doesNotMatch(showcase, /https?:\/\//);
+  assert.doesNotMatch(showcase.replaceAll('https://solopilot-ai.top', ''), /https?:\/\//);
   assert.doesNotMatch(showcase, /mascot\.png/);
 
   // Real resource budget (unique local files referenced by the page + runtime

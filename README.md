@@ -16,7 +16,7 @@
 ## 移动端首屏急救（2026-12-30）
 
 - **根路径 `/` 不再把手机强跳 4.8 MB 的 `/app/`**：手机访问 `/` 直接看到轻量「产品图解演示」页（`landing/index.html`，单文件内联样式、无 iframe / PC JS / 外部字体）。首屏 = 品牌头图 + 核心价值 + 3 张关键交互预览（建档 / 真实时薪护栏 / 博查核价 × 动态记忆）+ 醒目 CTA「进入在线交互体验（首次加载约 3–4 MB）」。只有用户点 CTA 才进入 `/app/?guest=1#/pages/splash/splash`。
-- **预算硬卡点**：实测展示页首屏资源（HTML + `mascot.webp` + 3 张 WebP 预览 + `version-check.js`）**161.9 KB 解码 / 147 KB 传输**，低于 200 KB；`mascot.webp` 16.6 KB（`mascot.png` 302 KB → WebP，原 PNG 已移除）。`tool/assemble_site.mjs` 每次构建都会复算并拒绝超过 200 KB 的构建。/app/ 加载超时兜底链接跳 `/?view=showcase`。
+- **预算硬卡点**：实测展示页首屏资源（HTML + `mascot.webp` + 3 张 WebP 预览 + `version-check.js`）**162.9 KB 解码 / 约 148 KB 传输**，低于 200 KB；`mascot.webp` 16.6 KB（`mascot.png` 302 KB → WebP，原 PNG 已移除）。`tool/assemble_site.mjs` 每次构建都会复算并拒绝超过 200 KB 的构建。/app/ 加载超时兜底链接跳 `/?view=showcase`。
 - **桌面官网保留**：PC 官网移到同目录 `home.html`；桌面访问 `/` 时由根页轻量脚本分流到 `home.html`（保留 query/hash），视觉与 iframe 真机 / 三剧本不变。`?view=landing` 强制 PC；`?view=showcase` 任意设备都看图解；`?embed=1` / iframe 内嵌沿用旧直入 `/app/`。
 - **字体与首屏下载**：移除 `/app/index.html` 的 `<link rel="preload" href="fonts/NotoSansCJKsc-Regular.otf">`；能走 webparagraph / TextCluster 的浏览器（系统原生 PingFang SC / 无衬线）完全不下载中文字库。CanvasKit 无法直接读取系统字体，因此其余移动端改为**首帧只等 185 KB `NotoSansCJKsc-Mobile.otf`（App 全量字符子集）**；`flutter-first-frame` 后再以独立 `fontFamilyFallback` family 后台补全 821 KB 的 GB2312 全量字库（不阻塞首帧，已验证「龚」等字正常回退，不再豆腐块）。桌面端仍加载完整字库。`fontFallbackBaseUrl` 改为同源 `fonts/fallback/`，**不再请求 Google Fonts CDN**；本地仅自托管 5.5 KB 的 Noto Sans Symbols 2 分片补 `✎ / ✦`，其余远程回退关闭；CJK 子集已从上游恢复 `≈ / ｜ / 渲 / ￥` 等此前缺失字形。
 - **`#boot` 兜底**：28 秒超时提示「加载较慢 · 点此刷新重试」下方常驻 **「或返回查看产品图解演示」**（`../?view=showcase`），加载失败/网络慢时也不会走入死胡同。
@@ -39,7 +39,14 @@
 - `生成委婉拒单话术` 现在先追加一条助手气泡（含可直接复制的拒单话术），气泡结束后卡片再展开话术面板；不再由卡片独自瞬间展开。
 - 建档：`deferOnboardingVisuals` 让对话 `onboardingPatch` 与手动「完成建档」的 handoff 气泡先行；气泡打完后才调用 `commitPendingOnboardingVisuals()` 回填 / 折叠建档卡（Store 单元测试默认仍即时，只有聊天页开启延迟）。用户中途再发消息会先提交 pending 状态，避免下一轮拿到旧档案。
 - 保留上一轮明确要求的特殊交互：`暂不安排` 仍先展开原因胶囊、确保在视口内；点原因 / 跳过 / 下一条消息后才追加确认气泡。
-- 自检（390×844）：手动完成建档：气泡约 0.31s 出现，摘要约 1.05s 才折叠；确认写入：气泡约 0.22s 开始，卡片按钮约 0.70s 才消失切到已写入；生成话术：气泡结束后才出现「可直接复制的委婉拒单 / 抬价话术」；全部 0 报错。**45 项 Flutter + 24 项 Node 测试**全过。
+- 自检（390×844）：手动完成建档：气泡约 0.31s 出现，摘要约 1.05s 才折叠；确认写入：气泡约 0.22s 开始，卡片按钮约 0.70s 才消失切到已写入；生成话术：气泡结束后才出现「可直接复制的委婉拒单 / 抬价话术」；全部 0 报错。**45 项 Flutter + 24 项 Node 测试**全过（迁移补丁后 Node 为 25 项）。
+
+### 旧 github.io 链接无感迁移到 `https://solopilot-ai.top`（2026-12-30）
+
+- 三个入口的 `<head>` 最顶部（`<meta charset>` 之后、所有 `<link>` / `<script>` 之前）都加入同一段迁移脚本：`landing/index.html`（根路径）、`landing/home.html`（PC 官网）、`web/index.html`（构建后为 `app/index.html`）；`meta charset` 已前置，避免中文编码问题。
+- 只要 `location.hostname.endsWith('github.io')`，就剥离 `/SoloPilot.ai` 前缀并保留剩余 path + search + hash，`location.replace('https://solopilot-ai.top' + …)`。`solopilot-ai.top` / `www.solopilot-ai.top` / 本地 host 都不触发，绝无死循环；`github.io` 上的根路径分流脚本会抢先 return，不会再把迁移目标覆盖成相对路径 `./home.html`。
+- 新增回归测试（`tool/showcase.test.mjs`）：三文件迁移脚本必须先于任何 link/script；覆盖 `/`、无尾斜杠、`/home.html?…#…`、`/app/?guest=1&flow=login#…`、目标域不触发、www 不触发、本地不触发、根 router 在 github.io 不再二次跳转。
+- 构建产物 `build/site/index.html`、`build/site/home.html`、`build/site/app/index.html` 已逐个头检查：迁移脚本均在第一个 `<link>`/`<script>` 之前。当前测试 **45 项 Flutter + 25 项 Node**。
 
 ## P0：全链路一致性
 
@@ -123,7 +130,7 @@
 - **收窄 Demo 快捷规则**：只有三句官网固定剧本原句（忽略空白）或显式 `presetId` 才走本地固定卡；其它自由报价统一 `_parseDynamicQuoteText`（优先「一共/总工时」数字，严格 `总价÷总工时`）或模型输出；低于 Store 动态底线渲染动态 `guardrail`（`1000 元详情页 / 8h / 6 轮 → ¥125/h`），达标渲染 `opportunity`，不再套用海报 `12.5h/¥80/h` 或周六话术。
 - **遗忘机制**：`SoloMemory` 增加 `source`（seed/ai/dismiss）；AI 记忆被 `×` 删除（或撤销）时写入 `forgottenMemories`（最近 10 条）；再次主动声明同一内容才移除。快照注入 `forgottenMemories`，Prompt 增加绝不主动提及/引用/推荐的硬约束，并在 Worker 侧用 `filterForgottenHistory` 从旧对话历史中滤掉相关轮次，防止历史复读。
 - **交互细节**：点「暂不安排」先只展开原因胶囊与「跳过」，不追加气泡、不把卡片滚出视口；点原因或跳过（或直接发下一条消息）后才追加确认回复。`本月赚了多少 + 还有哪笔尾款没收` 同时命中收入与尾款时走 `_answerIncomeAndArrears`，一段话合并到账/目标/待收明细并弹尾款卡。
-- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**45 项 Flutter + 24 项 Node 测试**通过。
+- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**45 项 Flutter + 25 项 Node 测试**通过。
 
 ### 5. 其它 P0 修正
 

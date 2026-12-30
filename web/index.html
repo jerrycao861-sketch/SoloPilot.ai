@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <meta charset="UTF-8">
+  <script>
+    (function () {
+      if (location.hostname.endsWith('github.io')) {
+        var prefix = '/SoloPilot.' + 'ai';
+        var p = location.pathname;
+        if (p.indexOf(prefix) === 0) p = p.slice(prefix.length) || '/';
+        location.replace('https://solopilot-ai.top' + p + location.search + location.hash);
+      }
+    })();
+  </script>
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
@@ -15,8 +26,6 @@
     the `--base-href` argument provided to `flutter build`.
   -->
   <base href="$FLUTTER_BASE_HREF">
-
-  <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="SoloPilot--有余 · 你的 AI个人赚钱助手">
 

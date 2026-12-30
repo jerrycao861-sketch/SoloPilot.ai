@@ -2,6 +2,16 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <script>
+    (function () {
+      if (location.hostname.endsWith('github.io')) {
+        var prefix = '/SoloPilot.' + 'ai';
+        var p = location.pathname;
+        if (p.indexOf(prefix) === 0) p = p.slice(prefix.length) || '/';
+        location.replace('https://solopilot-ai.top' + p + location.search + location.hash);
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SoloPilot · 有余 — 1 秒看懂你的 AI 个人经营副驾</title>
   <meta name="description" content="SoloPilot · 有余是面向自由职业者、副业白领与独立技能者的独立第三方 AI 个人经营副驾。1 秒看懂建档、真实时薪护栏与博查核价 × 动态记忆，再决定是否进入在线交互体验。">
@@ -19,6 +29,9 @@
       - 只有 ?embed=1 / iframe 内嵌沿用旧的直入 /app/ 行为。
     */
     (function () {
+      // On github.io the head migration script above already sends us to
+      // solopilot-ai.top; bail out so this router cannot overwrite that target.
+      if (location.hostname.endsWith('github.io')) return;
       var params = new URLSearchParams(window.location.search);
       var view = params.get('view');
       if (view === 'showcase' || view === 'mobile') return;
