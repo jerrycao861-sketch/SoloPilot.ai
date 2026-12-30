@@ -45,7 +45,6 @@
   <meta name="theme-color" content="#fffdf9">
   <meta name="solopilot-version" content="__SOLOPILOT_VERSION__">
   <link rel="manifest" href="manifest.json">
-  <link rel="preload" href="fonts/NotoSansCJKsc-Regular.otf" as="fetch" crossorigin="anonymous">
 
   <style>
     html, body { margin: 0; min-height: 100%; background: #fffdf9; }
@@ -71,6 +70,8 @@
     #boot .boot-progress span { display: block; width: 42%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f09b36, #d45743); animation: boot-slide 1.15s ease-in-out infinite alternate; }
     #boot .boot-hint { margin-top: 14px; min-height: 16px; font-size: 11.5px; color: #9a8d7f; }
     #boot .boot-hint a { color: #b24b38; text-decoration: underline; }
+    #boot .boot-fallback { margin-top: 8px; font-size: 12px; line-height: 1.5; }
+    #boot .boot-fallback a { color: #b24b38; text-decoration: underline; text-underline-offset: 2px; }
     @keyframes boot-slide { from { transform: translateX(-20%); } to { transform: translateX(150%); } }
     @media (prefers-reduced-motion: reduce) { #boot .boot-progress span { animation: none; width: 68%; } }
   </style>
@@ -95,6 +96,9 @@
       <div class="boot-slogan">时间归自己，收入更有余</div>
       <div class="boot-progress" aria-hidden="true"><span></span></div>
       <div class="boot-hint" id="boot-hint">正在加载…</div>
+      <div class="boot-fallback" id="boot-fallback">
+        <a href="../?view=showcase">或返回查看产品图解演示</a>
+      </div>
     </div>
   </div>
   <script>

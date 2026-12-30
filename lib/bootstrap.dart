@@ -14,7 +14,7 @@ import 'data/solo_market.dart';
 import 'data/solo_store.dart';
 import 'ui/features/session/view_models/pa_view_model.dart';
 
-Widget createApp({String? fontFamily}) {
+Widget createApp({String? fontFamily, List<String>? fontFamilyFallback}) {
   // Free-form DeepSeek calls get the live Store snapshot as context.
   soloStore.llm ??= SoloLlmClient(http.Client());
   soloStore.market ??= SoloMarketClient(http.Client());
@@ -33,6 +33,10 @@ Widget createApp({String? fontFamily}) {
   );
   return ScreenUtilInit(
     designSize: const Size(750, 1334),
-    builder: (context, child) => PaApp(model: model, fontFamily: fontFamily),
+    builder: (context, child) => PaApp(
+      model: model,
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
+    ),
   );
 }

@@ -17,9 +17,15 @@ import 'ui/features/solo/solo_home.dart';
 const _tight = TextStyle(letterSpacing: 0);
 
 class PaApp extends StatefulWidget {
-  const PaApp({super.key, required this.model, this.fontFamily});
+  const PaApp({
+    super.key,
+    required this.model,
+    this.fontFamily,
+    this.fontFamilyFallback,
+  });
   final PaViewModel model;
   final String? fontFamily;
+  final List<String>? fontFamilyFallback;
   @override
   State<PaApp> createState() => _PaAppState();
 }
@@ -146,6 +152,7 @@ class _PaAppState extends State<PaApp> {
         primary: const Color(0xff181a1f),
       ),
       fontFamily: widget.fontFamily,
+      fontFamilyFallback: widget.fontFamilyFallback,
       textTheme: const TextTheme(
         titleLarge: _tight,
         titleMedium: _tight,

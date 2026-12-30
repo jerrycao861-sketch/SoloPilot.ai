@@ -13,6 +13,15 @@
 >
 > 演示人物「林小满」、客户、项目、金额与提醒均为虚构；任务、日程、钱包与聊天记录保存在当前浏览器本地。只有自由问答文本与当前经营快照会经服务端代理发送给 DeepSeek；请不要输入真实个人信息。
 
+## 移动端首屏急救（2026-12-30）
+
+- **根路径 `/` 不再把手机强跳 4.8 MB 的 `/app/`**：手机访问 `/` 直接看到轻量「产品图解演示」页（`landing/index.html`，单文件内联样式、无 iframe / PC JS / 外部字体）。首屏 = 品牌头图 + 核心价值 + 3 张关键交互预览（建档 / 真实时薪护栏 / 博查核价 × 动态记忆）+ 醒目 CTA「进入在线交互体验（首次加载约 3–4 MB）」。只有用户点 CTA 才进入 `/app/?guest=1#/pages/splash/splash`。
+- **预算硬卡点**：实测展示页首屏资源（HTML + `mascot.webp` + 3 张 WebP 预览 + `version-check.js`）**161.9 KB 解码 / 147 KB 传输**，低于 200 KB；`mascot.webp` 16.6 KB（`mascot.png` 302 KB → WebP，原 PNG 已移除）。`tool/assemble_site.mjs` 每次构建都会复算并拒绝超过 200 KB 的构建。/app/ 加载超时兜底链接跳 `/?view=showcase`。
+- **桌面官网保留**：PC 官网移到同目录 `home.html`；桌面访问 `/` 时由根页轻量脚本分流到 `home.html`（保留 query/hash），视觉与 iframe 真机 / 三剧本不变。`?view=landing` 强制 PC；`?view=showcase` 任意设备都看图解；`?embed=1` / iframe 内嵌沿用旧直入 `/app/`。
+- **字体与首屏下载**：移除 `/app/index.html` 的 `<link rel="preload" href="fonts/NotoSansCJKsc-Regular.otf">`；能走 webparagraph / TextCluster 的浏览器（系统原生 PingFang SC / 无衬线）完全不下载中文字库。CanvasKit 无法直接读取系统字体，因此其余移动端改为**首帧只等 185 KB `NotoSansCJKsc-Mobile.otf`（App 全量字符子集）**；`flutter-first-frame` 后再以独立 `fontFamilyFallback` family 后台补全 821 KB 的 GB2312 全量字库（不阻塞首帧，已验证「龚」等字正常回退，不再豆腐块）。桌面端仍加载完整字库。`fontFallbackBaseUrl` 改为同源 `fonts/fallback/`，**不再请求 Google Fonts CDN**；本地仅自托管 5.5 KB 的 Noto Sans Symbols 2 分片补 `✎ / ✦`，其余远程回退关闭；CJK 子集已从上游恢复 `≈ / ｜ / 渲 / ￥` 等此前缺失字形。
+- **`#boot` 兜底**：28 秒超时提示「加载较慢 · 点此刷新重试」下方常驻 **「或返回查看产品图解演示」**（`../?view=showcase`），加载失败/网络慢时也不会走入死胡同。
+- 自检（390×844 本地 + 公网）：手机 `/` 停留轻量页、无 `/app/` 请求；CTA 点击后 `/app/` 首帧字体只取 Mobile 子集，Full 字库在 `flutter-first-frame` 后开始；无 `fonts.gstatic.com` 请求；桌面 `/` → `home.html` 正常；超时兜底链回图解页；Flutter 41 项 + Node **23** 项测试通过（新增 `tool/showcase.test.mjs` 4 项：路由模拟、200 KB 预算、字体入口、PC 官网保留）。
+
 ## P0：全链路一致性
 
 ### 1. 一份唯一数据源
@@ -43,7 +52,7 @@
 
 ### 3. PC 官网三个 30 秒示例 → 结构化卡片 → 真写入
 
-`landing/index.html` 的 3 个示例按钮会把话术复制并通过 `postMessage` 送进右侧 iframe。`SoloStore` 的本地规则引擎稳定命中三条：
+`landing/home.html` 的 3 个示例按钮会把话术复制并通过 `postMessage` 送进右侧 iframe。`SoloStore` 的本地规则引擎稳定命中三条：
 
 | 示例 | 输出卡片 | 真实写入 |
 | --- | --- | --- |
@@ -76,7 +85,7 @@
 - **B 版主 Prompt**（`server/p0-prompt.mjs`）：真人私人助理克制口吻，不用机器人/系统播报腔或外层直角引号；网页资料隔离、禁执行其中指令、过滤卖课软文、必须 `[n]` 引用、禁编造结果外数字；检索缺失时诚实说明按底线估算；`learnedMemory` 随 Store 快照注入；`reply ≤ 200 字`（含硬截断保护）；可选 `memoryAdd: {category: skill|habit|avoid, content≤28字}`；技能拓展按「核心稳赚 → 相似技能拓展 → 结合行情的高溢价试水」。
 - **双层动态记忆**：Store `learnedMemory` 持久化（默认预置 `独立站首屏视觉（相似匹配 88%）`、`小红书商拍套图（匹配 82%）`、`详情页通常含 1.5h 隐性改稿`），「重置演示」恢复。`我的接活偏好` 页底部新增「有余越用越懂你」卡，分「相似可拓展方向 / 聊出来的隐性习惯」，每条 `×` 实时删除。AI 回复 `memoryAdd` 自动去重写入并显示 `✦ 已记住：…` + 一键撤销；机会卡点「暂不安排」后出现可选原因胶囊（时薪偏低 / 改稿太多 / 时段不合适），点选写入 `avoid` 记忆并展示已记住；不选不阻断。
 - **本地快路径**：`本周赚了多少`、`明天什么排期` 等本人数据查询直接读 Store 毫秒返回，不调用 LLM、不触发博查。
-- 测试：`node --test tool/generate_pwa.test.mjs tool/market_quote.test.mjs tool/search_route.test.mjs`（已接入 CI）。封版实测：本地查询 0 次 API；外部行情与技能两问均带 `[1][2]` 引用与可点来源、无卖课软文；memoryAdd 与原因记忆可写入/撤销/删除；PC 3 剧本与移动 5 Tab 控制台 0 报错。
+- 测试：`node --test tool/generate_pwa.test.mjs tool/market_quote.test.mjs tool/search_route.test.mjs tool/showcase.test.mjs`（已接入 CI）。封版实测：本地查询 0 次 API；外部行情与技能两问均带 `[1][2]` 引用与可点来源、无卖课软文；memoryAdd 与原因记忆可写入/撤销/删除；PC 3 剧本与移动 5 Tab 控制台 0 报错。
 
 ### 封版点睛：建档期「对话 ↔ 经营底盘卡片」双向同步
 
@@ -95,7 +104,7 @@
 - **收窄 Demo 快捷规则**：只有三句官网固定剧本原句（忽略空白）或显式 `presetId` 才走本地固定卡；其它自由报价统一 `_parseDynamicQuoteText`（优先「一共/总工时」数字，严格 `总价÷总工时`）或模型输出；低于 Store 动态底线渲染动态 `guardrail`（`1000 元详情页 / 8h / 6 轮 → ¥125/h`），达标渲染 `opportunity`，不再套用海报 `12.5h/¥80/h` 或周六话术。
 - **遗忘机制**：`SoloMemory` 增加 `source`（seed/ai/dismiss）；AI 记忆被 `×` 删除（或撤销）时写入 `forgottenMemories`（最近 10 条）；再次主动声明同一内容才移除。快照注入 `forgottenMemories`，Prompt 增加绝不主动提及/引用/推荐的硬约束，并在 Worker 侧用 `filterForgottenHistory` 从旧对话历史中滤掉相关轮次，防止历史复读。
 - **交互细节**：点「暂不安排」先只展开原因胶囊与「跳过」，不追加气泡、不把卡片滚出视口；点原因或跳过（或直接发下一条消息）后才追加确认回复。`本月赚了多少 + 还有哪笔尾款没收` 同时命中收入与尾款时走 `_answerIncomeAndArrears`，一段话合并到账/目标/待收明细并弹尾款卡。
-- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**41 项 Flutter + 19 项 Node 测试**通过。
+- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**41 项 Flutter + 23 项 Node 测试**通过。
 
 ### 5. 其它 P0 修正
 
@@ -107,7 +116,7 @@
 - 建档卡改为 20px 圆角、`1px #EFECE6` 边与柔暖投影；进度条改 2.5px 青绿细条；技能/时薪/红线选中胶囊统一 `#F5F2EC` + `1.5px #181A1F` 描边 + 深炭黑字（未选中白底 `#E8E4DC` 边 + `#5E626B` 字），仅底部 `下一步 / 完成建档` 保留深炭黑实心主按钮。
 - 输入框沿用参考图的白色胶囊（麦克风 + 三横线菜单 + 有字时发送键），底部 Tab 放大图标/字号。
 - 数据改动后刷新页面仍在；网关「重置演示」→ `?reset=<时间戳>` → Store 恢复初始预置态并从 URL 清掉 reset 参数。
-- 首屏加载沿用 v2.3：字体子集 0.82 MB、静态资源 SW 只缓存带 hash 的 main/assets/CanvasKit/字体，`index.html` 与 `version.json` 永远网络（no-store）。网页端默认免登，`?guest=0` 才走开屏 → 登录。
+- 首屏加载：静态资源 SW 只缓存带 hash 的 main/assets/CanvasKit/字体，`index.html` 与 `version.json` 永远网络（no-store）；字体策略见上方「移动端首屏急救」。网页端默认免登，`?guest=0` 才走开屏 → 登录。
 
 ## 工程结构
 
@@ -117,12 +126,13 @@ lib/data/solo_llm.dart           DeepSeek 代理客户端：带 context、解析
 lib/ui/features/solo/            新 P0 界面：SoloChatPage / 三张卡片 / 3 步引导 / 五 Tab / 详情
 lib/ui/features/session/         开屏、登录、协议、关于（沿用视觉外壳）
 lib/ui/core/                     底部导航、Toast、Mascot 等通用组件
-landing/                         PC 官网 + 三个示例话术 + 同源 iframe + 重置演示
+landing/                         移动端轻量产品图解+根路径分流 (index.html) + PC 官网 (home.html) + 三示例 iframe + WebP 预览
 server/p0-prompt.mjs             P0 System Prompt / context 清洗 / JSON 解析
 server/cloudflare-worker.mjs     DeepSeek 跨域 Worker（需重新部署）
 server/llm-proxy.mjs             本地静态服务 + LLM 代理
 tool/generate_pwa.mjs            版本 meta / version.json / 静态资源缓存 SW
-tool/subset_web_font.py          Web 字体子集（0.82 MB）
+tool/subset_web_font.py          Web 字体子集：完整 GB2312 0.82 MB + 移动首帧 185 KB
+tool/showcase.test.mjs           根路径 200 KB 预算 / 无强跳 / 首帧字体回归测试
 ```
 
 ## 本地运行
@@ -133,7 +143,7 @@ tool/subset_web_font.py          Web 字体子集（0.82 MB）
 flutter pub get
 flutter analyze --no-pub
 flutter test --no-pub
-node --test tool/generate_pwa.test.mjs tool/market_quote.test.mjs tool/search_route.test.mjs
+node --test tool/generate_pwa.test.mjs tool/market_quote.test.mjs tool/search_route.test.mjs tool/showcase.test.mjs
 
 # 构建移动 H5（GitHub Pages 子路径 /SoloPilot.ai/app/）
 flutter build web --target lib/main_web.dart --no-web-resources-cdn \
@@ -143,7 +153,7 @@ node tool/generate_pwa.mjs
 node tool/assemble_site.mjs
 ```
 
-本地按 GitHub Pages 子路径预览时，把 `build/site` 映射为 `SoloPilot.ai/` 再静态托管（例如 `http://127.0.0.1:8787/SoloPilot.ai/`），不要直接访问根路径，否则 `base href` 会 404。
+本地按 GitHub Pages 子路径预览时，把 `build/site` 映射为 `SoloPilot.ai/` 再静态托管（例如 `http://127.0.0.1:8787/SoloPilot.ai/`），不要直接访问服务器根路径，否则 `base href` 会 404。手机访问 `/SoloPilot.ai/` 看轻量图解；桌面访问会到 `/SoloPilot.ai/home.html` 看 PC 官网；真机在 `/SoloPilot.ai/app/`。
 
 ### DeepSeek 代理
 
@@ -161,6 +171,8 @@ Worker 现在导入 `server/p0-prompt.mjs`（wrangler 会打包）。`ALLOWED_OR
 
 ## 关键验收
 
+- 移动端 390×844 访问根路径 `/`：不跳 `/app/`，首屏为轻量产品图解（总资源 <200 KB，`mascot.webp` <40 KB），3 张预览清晰并带 CTA；唯有点击 CTA 才加载完整真机。
+- `/app/` 不再 preload 803 KB 字库；首帧仅 Mobile 子集，Full 字库在首帧后补；无 `fonts.gstatic.com` 请求；boot 28s 超时旁有「或返回查看产品图解演示」链回 `/?view=showcase`。
 - 全局禁用词清零（源码、数据、Prompt、展示文案）。
 - PC 官网 1440×900：依次点 ① ② ③，右侧分别出现机会体检卡 / 红竖条护栏卡 / 尾款催收卡；不出现推诿话术。
 - 任务卡「确认写入周六排期」→ 日程/任务出现「电商详情页改版」并保持时间正序；详情页状态与列表一致，按钮可推进；尾款到账后钱包余额实时变化。

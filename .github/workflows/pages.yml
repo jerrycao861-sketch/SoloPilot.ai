@@ -29,10 +29,10 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
-      - run: node --test tool/generate_pwa.test.mjs tool/market_quote.test.mjs tool/search_route.test.mjs
+      - run: node --test tool/generate_pwa.test.mjs tool/market_quote.test.mjs tool/search_route.test.mjs tool/showcase.test.mjs
 
-      # 根路径是 PC 官网；原移动 App 整体放到 /app/，使用 GitHub Pages
-      # 子路径 base href（/<repo>/app/），避免根绝对路径 / 导致资源 404。
+      # 根路径是移动端轻量产品图解 + 分流入口（<200 KB，无自动跳 /app/）；
+      # PC 官网在同目录 home.html，完整移动 App 在 /app/（/<repo>/app/ base href）。
       # --web-content-hash：入口与静态资源带内容 hash；SW 只缓存哈希静态资源，HTML/version 走网络。
       # 自由问答代理地址来自仓库变量 LLM_PROXY_URL；没配置时固定场景仍可运行。
       - run: flutter build web --target lib/main_web.dart --no-web-resources-cdn --web-content-hash --base-href "/${{ github.event.repository.name }}/app/" --dart-define=LLM_PROXY_URL=${{ vars.LLM_PROXY_URL }}

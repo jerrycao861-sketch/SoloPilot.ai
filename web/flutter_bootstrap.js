@@ -1,12 +1,20 @@
 {{flutter_js}}
 {{flutter_build_config}}
-// useColorEmoji：剧本里的 👇 💪 🎉 按彩色显示（旧版 App 用的是系统彩色 emoji）。不开时用单色的 Noto Emoji。
-// 两种 emoji 字体都由引擎按需从 fontFallbackBaseUrl（默认 fonts.gstatic.com）拉分片；上线前改为自托管。
-// 系统字体：浏览器有 TextCluster 时由浏览器排字，直接用系统字体（main_web.dart 读这个标记，不再下载思源黑体）。
-// 条件与 flutter.js 选 webparagraph 引擎的条件一致；Chrome 目前要打开实验开关才有，其余浏览器照旧。
+// 字体策略（移动端首屏急救）：
+// - 能在浏览器里用系统字体排字（webparagraph / TextCluster）时，不下载任何
+//   中文字库，直接走 PingFang SC / 系统无衬线。
+// - 其余移动端 CanvasKit：首帧只取 180 KB 的 Mobile 子集，首帧之后在后台
+//   补全 GB2312 全量字库（同 family，不阻塞首帧）。
+// - 回退分片只指向同源 fonts/fallback/，已关闭默认的 Google Fonts CDN 回退，
+//   页面不会发出任何跨站字体请求。
+// 与 flutter.js 选择 webparagraph 引擎的条件一致：有 TextCluster 就优先系统字体。
 window.paSystemFont =
-  (navigator.vendor === 'Google Inc.' || navigator.userAgent.includes('Edg/')) &&
   'TextCluster' in window && 'ImageDecoder' in window && 'v8BreakIterator' in Intl && 'Segmenter' in Intl;
+window.paMobile =
+  window.matchMedia('(max-width: 767px)').matches ||
+  /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent);
 _flutter.loader.load({config: {
-  canvasKitBaseUrl: 'canvaskit/', useColorEmoji: true, preferWebParagraph: window.paSystemFont,
+  canvasKitBaseUrl: 'canvaskit/',
+  preferWebParagraph: window.paSystemFont,
+  fontFallbackBaseUrl: new URL('fonts/fallback/', document.baseURI).toString(),
 }});

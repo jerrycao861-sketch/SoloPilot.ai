@@ -1,0 +1,152 @@
+/** node --test tool/showcase.test.mjs：移动端根路径轻量产品图解 + /app/ 首屏字体急救。 */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (...parts) => readFileSync(join(ROOT, ...parts), 'utf8');
+const size = (...parts) => statSync(join(ROOT, ...parts)).size;
+
+const showcase = read('landing/index.html');
+
+function routerOf(html) {
+  const start = html.indexOf('<script>');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'root inline router should exist');
+  return html.slice(start + '<script>'.length, end);
+}
+
+function runRouter({ href, mobile = true, embedded = false, ua }) {
+  const calls = [];
+  const parsed = new URL(href);
+  const location = {
+    href,
+    search: parsed.search,
+    hash: parsed.hash,
+    replace: (target) => calls.push(target),
+  };
+  const window = {
+    location,
+    matchMedia: (query) => ({ matches: mobile && /max-width:\s*767px/.test(query) }),
+    self: null,
+    top: null,
+  };
+  window.self = window;
+  window.top = embedded ? {} : window;
+  const context = {
+    window,
+    navigator: { userAgent: ua ?? (mobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148' : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)') },
+    URL,
+    URLSearchParams,
+  };
+  vm.runInNewContext(routerOf(showcase), context);
+  return calls;
+}
+
+test('mobile root stays on the lightweight showcase; only an explicit view=landing/embed leaves it', () => {
+  const base = 'https://example.test/SoloPilot.ai/';
+  assert.deepEqual(runRouter({ href: base, mobile: true }), []);
+  assert.deepEqual(runRouter({ href: base + '?guest=1', mobile: true }), []);
+  assert.deepEqual(runRouter({ href: base + '?view=showcase', mobile: true }), []);
+  assert.deepEqual(runRouter({ href: base + '?view=showcase', mobile: false }), []);
+  const forcePc = runRouter({ href: base + '?view=landing', mobile: true });
+  assert.equal(forcePc.length, 1);
+  assert.ok(forcePc[0].startsWith('./home.html?view=landing'));
+  const desktop = runRouter({ href: base, mobile: false });
+  assert.equal(desktop.length, 1);
+  assert.ok(desktop[0].startsWith('./home.html'));
+  const embedded = runRouter({ href: base + '?embed=1', mobile: true, embedded: true });
+  assert.equal(embedded.length, 1);
+  assert.match(embedded[0], /\/SoloPilot\.ai\/app\/\?embed=1#\/pages\/splash\/splash$/);
+});
+
+test('mobile root showcase has the brand hero, CTA and 3 previews within 200 KB', () => {
+  assert.ok(showcase.includes('进入在线交互体验（首次加载约 3–4 MB）'));
+  assert.ok(showcase.includes('href="./app/?guest=1#/pages/splash/splash"'));
+  assert.ok(showcase.includes('class="hero-art"'));
+  assert.ok(showcase.includes('真实有效时薪'));
+  assert.ok(showcase.includes('拦住<strong>隐性低薪与撞期坑单</strong>'));
+  for (const label of ['建档', '真实时薪护栏', '博查核价', '动态记忆']) {
+    assert.ok(showcase.includes(label), `showcase should mention ${label}`);
+  }
+  for (const preview of ['onboarding.webp', 'guardrail.webp', 'bocha-memory.webp']) {
+    assert.ok(showcase.includes(`./assets/showcase/${preview}`));
+    assert.equal(existsSync(join(ROOT, 'landing/assets/showcase', preview)), true);
+    const buf = readFileSync(join(ROOT, 'landing/assets/showcase', preview));
+    assert.equal(buf.subarray(0, 4).toString(), 'RIFF');
+    assert.equal(buf.subarray(8, 12).toString(), 'WEBP');
+  }
+  // The root page must be a standalone light document: no PC CSS/JS, no iframe,
+  // no app bundle, and no external asset origins.
+  assert.doesNotMatch(showcase, /styles\.css/);
+  assert.doesNotMatch(showcase, /app\.js/);
+  assert.doesNotMatch(showcase, /qrcode\.js/);
+  assert.doesNotMatch(showcase, /<iframe/i);
+  assert.doesNotMatch(showcase, /https?:\/\//);
+  assert.doesNotMatch(showcase, /mascot\.png/);
+
+  // Real resource budget (unique local files referenced by the page + runtime
+  // version file + a 64 B allowance for its JSON wrapper).
+  const files = new Set(['landing/index.html']);
+  for (const match of showcase.matchAll(/(?:src|href)="(\.\/[^"#?]+)"/g)) {
+    const rel = match[1].replace(/^\.\//, '');
+    if (/\.(?:html)$/.test(rel)) continue; // navigation links, not loaded here
+    const full = join(ROOT, 'landing', rel);
+    if (existsSync(full) && statSync(full).isFile()) files.add(full);
+  }
+  const total = [...files].reduce((sum, file) => sum + statSync(file).size, 0) + 64;
+  assert.ok(total < 200 * 1024, `showcase budget is ${(total / 1024).toFixed(1)} KB`);
+  const mascot = 'landing/assets/mascot.webp';
+  assert.equal(existsSync(join(ROOT, mascot)), true);
+  assert.ok(size(mascot) < 40 * 1024, `mascot.webp is ${(size(mascot) / 1024).toFixed(1)} KB`);
+  assert.equal(readFileSync(join(ROOT, mascot)).subarray(8, 12).toString(), 'WEBP');
+});
+
+test('/app/ entry removes the Noto preload, adds the showcase fallback link and local-only fallback base', () => {
+  const app = read('web/index.html');
+  assert.doesNotMatch(app, /<link[^>]+rel=["']preload["'][^>]+NotoSansCJKsc-Regular\.otf/i);
+  assert.doesNotMatch(app, /fonts\.gstatic\.com/);
+  assert.ok(app.includes('或返回查看产品图解演示'));
+  assert.ok(app.includes('href="../?view=showcase"'));
+  assert.ok(app.includes('id="boot-fallback"'));
+  assert.ok(app.includes('加载较慢 · <a href="">点此刷新重试</a>'));
+
+  const bootstrap = read('web/flutter_bootstrap.js');
+  assert.doesNotMatch(bootstrap, /fonts\.gstatic\.com/i);
+  assert.ok(bootstrap.includes('fontFallbackBaseUrl'));
+  assert.ok(bootstrap.includes("new URL('fonts/fallback/', document.baseURI)"));
+  assert.ok(bootstrap.includes('window.paMobile'));
+
+  const main = read('lib/main_web.dart');
+  assert.ok(main.includes('NotoSansCJKsc-Mobile.otf'));
+  assert.ok(main.includes('NotoSansCJKsc-Regular.otf'));
+  assert.ok(main.includes("addEventListener(\n    'flutter-first-frame'") || main.includes("flutter-first-frame"));
+  assert.ok(main.includes('_warmFullFontAfterFirstFrame'));
+  // Background full font must be a separate fallback family — loading two
+  // same-weight fonts under the same family does not create a glyph union.
+  assert.ok(main.includes('_fullFallbackFamily'));
+  assert.ok(main.includes('fontFamilyFallback'));
+  assert.ok(read('lib/app.dart').includes('fontFamilyFallback: widget.fontFamilyFallback'));
+  assert.ok(read('lib/bootstrap.dart').includes('fontFamilyFallback'));
+  assert.ok(read('lib/bootstrap.dart').includes('fontFamilyFallback: fontFamilyFallback'));
+
+  const mobileFont = size('web/fonts/NotoSansCJKsc-Mobile.otf');
+  const fullFont = size('web/fonts/NotoSansCJKsc-Regular.otf');
+  assert.ok(mobileFont > 80 * 1024 && mobileFont < 220 * 1024, `mobile font is ${(mobileFont / 1024).toFixed(1)} KB`);
+  assert.ok(mobileFont < fullFont * 0.35, 'mobile first-frame subset should be far smaller than the full font');
+  assert.ok(existsSync(join(ROOT, 'web/fonts/fallback/README.md')), 'local fallback folder should exist');
+});
+
+test('PC landing still exists at home.html with its own version stamp and iframe demo', () => {
+  const home = read('landing/home.html');
+  assert.ok(home.includes('name="solopilot-version" content="__SOLOPILOT_VERSION__"'));
+  assert.ok(home.includes('version-check.js'));
+  assert.ok(home.includes('id="appFrame"'));
+  assert.ok(home.includes('./app/?embed=1&guest=1'));
+  assert.ok(home.includes('mascot.webp'));
+  assert.doesNotMatch(home, /双端分流/);
+  assert.doesNotMatch(home, /window\.location\.replace\(target/);
+});
