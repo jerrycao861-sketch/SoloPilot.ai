@@ -15,8 +15,8 @@
 
 ## 移动端首屏急救（2026-12-30）
 
-- **根路径 `/` 不再把手机强跳 4.8 MB 的 `/app/`**：手机访问 `/` 直接看到轻量「产品图解演示」页（`landing/index.html`，单文件内联样式、无 iframe / PC JS / 外部字体）。首屏 = 品牌头图 + 核心价值 + 3 张关键交互预览（建档 / 真实时薪护栏 / 博查核价 × 动态记忆）+ 醒目 CTA「进入在线交互体验（首次加载约 3–4 MB）」。只有用户点 CTA 才进入 `/app/?guest=1#/pages/splash/splash`。
-- **预算硬卡点**：实测展示页首屏资源（HTML + `mascot.webp` + 3 张 WebP 预览 + `version-check.js`）**162.9 KB 解码 / 约 148 KB 传输**，低于 200 KB；`mascot.webp` 16.6 KB（`mascot.png` 302 KB → WebP，原 PNG 已移除）。`tool/assemble_site.mjs` 每次构建都会复算并拒绝超过 200 KB 的构建。/app/ 加载超时兜底链接跳 `/?view=showcase`。
+- **根路径 `/` 不再把手机强跳 4.8 MB 的 `/app/`**：手机访问 `/` 直接看到轻量「产品图解演示」页（`landing/index.html`，单文件内联样式、无 iframe / PC JS / 外部字体）。首屏 = 品牌头图 + 核心价值 + 3 张关键交互预览（建档 / 真实时薪护栏 / 博查核价 × 动态记忆）+ 醒目主按钮「进入在线交互体验 →」与按钮下浅灰小字「首次加载约 3–4 MB」。首屏最终文案：角标「个人经营 Agent」/ 主标题「SoloPilot · 有余」/ 副标题「时间归自己，收入更有余」/ 正文「AI 替你全网筛出高时薪好单，自动核对市场行情与空闲档期 ——少花时间刷单算账，把每一份空闲变成高回报。」/ 4 枚胶囊「AI 委托筛单 · 实时行情核价 · 真实有效时薪 · 可控人机审批」（390 宽单行 4 个，≤350 宽自动 2×2）。只有用户点 CTA 才进入 `/app/?guest=1#/pages/splash/splash`。
+- **预算硬卡点**：实测展示页首屏资源（HTML + `mascot.webp` + 3 张 WebP 预览 + `version-check.js`）**162.8 KB 解码 / 约 148 KB 传输**，低于 200 KB；`mascot.webp` 16.6 KB（`mascot.png` 302 KB → WebP，原 PNG 已移除）。`tool/assemble_site.mjs` 每次构建都会复算并拒绝超过 200 KB 的构建。/app/ 加载超时兜底链接跳 `/?view=showcase`。
 - **桌面官网保留**：PC 官网移到同目录 `home.html`；桌面访问 `/` 时由根页轻量脚本分流到 `home.html`（保留 query/hash），视觉与 iframe 真机 / 三剧本不变。`?view=landing` 强制 PC；`?view=showcase` 任意设备都看图解；`?embed=1` / iframe 内嵌沿用旧直入 `/app/`。
 - **字体与首屏下载**：移除 `/app/index.html` 的 `<link rel="preload" href="fonts/NotoSansCJKsc-Regular.otf">`；能走 webparagraph / TextCluster 的浏览器（系统原生 PingFang SC / 无衬线）完全不下载中文字库。CanvasKit 无法直接读取系统字体，因此其余移动端改为**首帧只等 185 KB `NotoSansCJKsc-Mobile.otf`（App 全量字符子集）**；`flutter-first-frame` 后再以独立 `fontFamilyFallback` family 后台补全 821 KB 的 GB2312 全量字库（不阻塞首帧，已验证「龚」等字正常回退，不再豆腐块）。桌面端仍加载完整字库。`fontFallbackBaseUrl` 改为同源 `fonts/fallback/`，**不再请求 Google Fonts CDN**；本地仅自托管 5.5 KB 的 Noto Sans Symbols 2 分片补 `✎ / ✦`，其余远程回退关闭；CJK 子集已从上游恢复 `≈ / ｜ / 渲 / ￥` 等此前缺失字形。
 - **`#boot` 兜底**：28 秒超时提示「加载较慢 · 点此刷新重试」下方常驻 **「或返回查看产品图解演示」**（`../?view=showcase`），加载失败/网络慢时也不会走入死胡同。

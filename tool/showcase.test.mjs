@@ -139,11 +139,35 @@ test('github.io entry heads migrate to solopilot-ai.top before any link/script; 
 });
 
 test('mobile root showcase has the brand hero, CTA and 3 previews within 200 KB', () => {
-  assert.ok(showcase.includes('进入在线交互体验（首次加载约 3–4 MB）'));
   assert.ok(showcase.includes('href="./app/?guest=1#/pages/splash/splash"'));
   assert.ok(showcase.includes('class="hero-art"'));
-  assert.ok(showcase.includes('真实有效时薪'));
-  assert.ok(showcase.includes('拦住<strong>隐性低薪与撞期坑单</strong>'));
+  const heroStart = showcase.indexOf('<section class="hero"');
+  const heroEnd = showcase.indexOf('</section>', heroStart);
+  const hero = showcase.slice(heroStart, heroEnd);
+  const heroText = hero.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  for (const copy of [
+    '个人经营 Agent',
+    'SoloPilot · 有余',
+    '时间归自己，收入更有余',
+    'AI 替你全网筛出高时薪好单，自动核对市场行情与空闲档期 ——少花时间刷单算账，把每一份空闲变成高回报。',
+    'AI 委托筛单',
+    '实时行情核价',
+    '真实有效时薪',
+    '可控人机审批',
+    '进入在线交互体验 →',
+    '首次加载约 3–4 MB',
+  ]) {
+    assert.ok(heroText.includes(copy), `hero should contain new copy: ${copy}`);
+  }
+  const values = [...hero.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
+  assert.deepEqual(values, ['AI 委托筛单', '实时行情核价', '真实有效时薪', '可控人机审批']);
+  assert.equal(
+    showcase.includes('进入在线交互体验（首次加载约 3–4 MB）'),
+    false,
+    'old long CTA label must be replaced everywhere',
+  );
+  assert.equal(heroText.includes('独立第三方 AI 个人经营副驾'), false);
+  assert.equal(heroText.includes('黄金空闲档期'), false);
   for (const label of ['建档', '真实时薪护栏', '博查核价', '动态记忆']) {
     assert.ok(showcase.includes(label), `showcase should mention ${label}`);
   }

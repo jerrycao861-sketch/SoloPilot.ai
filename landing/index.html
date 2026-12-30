@@ -13,8 +13,8 @@
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SoloPilot · 有余 — 1 秒看懂你的 AI 个人经营副驾</title>
-  <meta name="description" content="SoloPilot · 有余是面向自由职业者、副业白领与独立技能者的独立第三方 AI 个人经营副驾。1 秒看懂建档、真实时薪护栏与博查核价 × 动态记忆，再决定是否进入在线交互体验。">
+  <title>SoloPilot · 有余 — 个人经营 Agent · 时间归自己，收入更有余</title>
+  <meta name="description" content="SoloPilot · 有余 — 个人经营 Agent。AI 替你全网筛出高时薪好单，自动核对市场行情与空闲档期——少花时间刷单算账，把每一份空闲变成高回报。">
   <meta name="theme-color" content="#FBF6EE">
   <meta name="solopilot-version" content="__SOLOPILOT_VERSION__">
   <link rel="icon" type="image/webp" href="./assets/mascot.webp">
@@ -149,14 +149,19 @@
     h1 { margin: 0; font-size: clamp(31px, 9.2vw, 42px); line-height: 1.12; letter-spacing: -.035em; font-weight: 900; }
     h1 .en { letter-spacing: -.045em; }
     h1 .cn { color: var(--coral); letter-spacing: .01em; }
-    h1 .mid { color: #c9b6a0; font-weight: 500; padding: 0 2px; }
+    h1 .mid { color: #c9b6a0; font-weight: 500; }
     .slogan { margin: 7px 0 0; font-size: 16px; font-weight: 800; letter-spacing: .04em; color: #4c4033; }
     .lead { margin: 8px auto 0; max-width: 345px; font-size: 13.5px; line-height: 1.7; color: var(--muted); text-wrap: balance; }
     .lead strong { color: var(--ink); font-weight: 800; }
-    .values { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; }
     .values li {
-      padding: 4px 9px; border-radius: 999px; border: 1px solid #eee1cf;
-      background: rgba(255, 253, 249, .78); color: #5e5142; font-size: 11.5px; font-weight: 700;
+      padding: 4px 2px; border-radius: 999px; border: 1px solid #eee1cf; text-align: center;
+      background: rgba(255, 253, 249, .78); color: #5e5142; font-size: 11px; font-weight: 700;
+      white-space: nowrap;
+    }
+    @media (max-width: 350px) {
+      .values { grid-template-columns: repeat(2, auto); justify-content: center; gap: 6px 8px; }
+      .values li { padding: 4px 9px; }
     }
     .cta {
       display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
@@ -245,17 +250,20 @@
         <div class="hero-art">
           <img src="./assets/mascot.webp" width="720" height="720" alt="SoloPilot · 有余 品牌头图：戴护目镜的余越小助手">
         </div>
-        <p class="eyebrow"><i aria-hidden="true"></i>独立第三方 AI 个人经营副驾</p>
-        <h1 id="hero-title"><span class="en">SoloPilot</span><span class="mid" aria-hidden="true">·</span><span class="cn">有余</span></h1>
+        <p class="eyebrow"><i aria-hidden="true"></i>个人经营 Agent</p>
+        <h1 id="hero-title"><span class="en">SoloPilot</span> <span class="mid">·</span> <span class="cn">有余</span></h1>
         <p class="slogan">时间归自己，收入更有余</p>
-        <p class="lead">算清每一单的<strong>真实有效时薪</strong>，排好<strong>黄金空闲档期</strong>，拦住<strong>隐性低薪与撞期坑单</strong>——把每一单接得更值。</p>
+        <p class="lead">AI 替你全网筛出<strong>高时薪好单</strong>，自动核对<strong>市场行情</strong>与<strong>空闲档期</strong> ——少花时间刷单算账，把每一份空闲变成<strong>高回报</strong>。</p>
         <ul class="values" aria-label="核心能力">
-          <li>真实有效时薪</li><li>黄金空闲档期</li><li>护栏拦坑单</li><li>博查实时核价</li>
+          <li>AI 委托筛单</li>
+          <li>实时行情核价</li>
+          <li>真实有效时薪</li>
+          <li>可控人机审批</li>
         </ul>
         <a class="cta" href="./app/?guest=1#/pages/splash/splash" data-cta="enter-app">
-          进入在线交互体验（首次加载约 3–4 MB）<span class="arrow" aria-hidden="true">→</span>
+          进入在线交互体验 <span class="arrow" aria-hidden="true">→</span>
         </a>
-        <p class="cta-note">当前是 <b>轻量产品图解</b>，1 秒先看全貌；<b>点击按钮后</b>才加载完整可交互真机，全程免登录。</p>
+        <p class="cta-note">首次加载约 3–4 MB</p>
       </section>
 
       <section class="quick" aria-label="3 个关键交互速览">
@@ -322,11 +330,11 @@
       <section class="closing" aria-labelledby="closing-title">
         <div class="mark" aria-hidden="true">✦</div>
         <h2 id="closing-title">图解看懂了？进真机试一单</h2>
-        <p>完整版是真正能聊天、建档、算账、排期、记尾款的可交互 Demo。首次加载约 3–4 MB，免登录。</p>
+        <p>完整版是真正能聊天、建档、算账、排期、记尾款的可交互 Demo。</p>
         <a class="cta" href="./app/?guest=1#/pages/splash/splash" data-cta="enter-app">
-          进入在线交互体验（首次加载约 3–4 MB）<span class="arrow" aria-hidden="true">→</span>
+          进入在线交互体验 <span class="arrow" aria-hidden="true">→</span>
         </a>
-        <p class="cta-note">只有点击这里才会加载完整交互应用，不会自动跳转。</p>
+        <p class="cta-note">首次加载约 3–4 MB</p>
       </section>
     </main>
 
