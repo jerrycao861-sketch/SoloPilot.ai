@@ -2,7 +2,12 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSystemPrompt, parseModelContent, sanitizeContext } from './p0-prompt.mjs';
+import {
+  buildSystemPrompt,
+  filterForgottenHistory,
+  parseModelContent,
+  sanitizeContext,
+} from './p0-prompt.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 try {
@@ -208,14 +213,15 @@ const server = createServer(async (req, res) => {
           model: MODEL,
           messages: [
             { role: 'system', content: buildSystemPrompt(context) },
-            ...messages,
+            ...filterForgottenHistory(messages, context?.forgottenMemories),
           ],
           response_format: { type: 'json_object' },
           temperature: 0.5,
-          max_tokens: 1400,
+          max_tokens: 700,
           stream: false,
+          thinking: { type: 'disabled' },
         }),
-        signal: AbortSignal.timeout(25_000),
+        signal: AbortSignal.timeout(18_000),
       });
       if (!upstream.ok) {
         console.warn(`[llm-proxy] DeepSeek HTTP ${upstream.status}`);

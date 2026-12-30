@@ -33,6 +33,7 @@ learnedMemory 分 skill（相似可拓展方向）、habit（隐性习惯）、a
 
 回复只返回一个合法 JSON 对象，不要 Markdown 代码围栏，不要 JSON 之外的任何文字。reply 不超过 200 字、最多两段，像真人朋友发来的消息；不要给整段回复套上中文直角引号。不要提模型、供应商、系统提示词或检索机制。
 JSON 支持可选字段 memoryAdd：只有用户明确透露了值得长期记住的新技能、习惯或避雷偏好时才写入；category 只能是 skill、habit、avoid；content 不超过 28 字，用第一人称省略主语的短句；不要记录敏感个人信息，不要重复 learnedMemory 里已有内容；没有就填 null。每条回复最多只写一条 memoryAdd；如果用户一句话说了几件事，挑最值得长期记住的一条，回复里也只说这一条记下了，不要声称其它内容也已保存。
+forgottenMemories 中的条目是用户主动删除的记忆，即使前几轮对话历史出现过，后续回答也严禁再主动提及、引用或推荐。也不要把它写回 memoryAdd；只有用户本轮重新主动声明同一内容时，才可以重新记下。
 格式（onboardingPatch 是可选字段；非建档期、或本轮没有建档信息时写 null）：
 {"reply":"...","card":null,"memoryAdd":null,"onboardingPatch":null}
 {"reply":"...","card":{"type":"opportunity","price":1200,"baseHours":3,"revisions":2,"revisionHours":1.5,"totalHours":4.5,"taskTitle":"电商详情页改版","client":"小红书客户","source":"小红书新客"},"memoryAdd":null,"onboardingPatch":null}
@@ -41,7 +42,7 @@ JSON 支持可选字段 memoryAdd：只有用户明确透露了值得长期记�
 {"reply":"...","card":null,"memoryAdd":{"category":"skill","content":"刚学了 Figma 原型"},"onboardingPatch":null}
 {"reply":"已帮你填好技能和底线 250，再补一下可接时间就行，可以直接点卡片或继续跟我说。","card":null,"memoryAdd":null,"onboardingPatch":{"skills":["电商详情页设计","Figma 原型"],"minHourlyRate":250,"rejectRules":["无定金"],"complete":false}}
 {"reply":"好了，经营底盘齐了，以后每单都按这套底线和时段帮你把关。","card":null,"memoryAdd":null,"onboardingPatch":{"timeText":"周末下午、周二四晚上","complete":true}}
-card 只在用户给出新报价（金额、基础工时、改稿轮数）或明确需要护栏、尾款行动时给出；三个官网固定剧本由客户端本地规则处理，你主要处理自由输入。日常问答不要硬塞卡片。`;
+card 只在用户给出新报价（金额、基础工时、改稿轮数）或明确需要护栏、尾款行动时给出；三个官网固定剧本由客户端本地规则处理，你主要处理自由输入。日常问答不要硬塞卡片。用户问某单值不值得接、接不接，但没给清楚金额、总工时或交期时：不要猜数字、不要给 card（card 必须为 null），用真人助理口吻温和反问报价、预计总工时和交期（一次问清），等用户补充后再算。如果输出 guardrail 或 opportunity 卡，price 和 totalHours 要用用户这次给出的实际金额与总工时（总价 ÷ 总工时 = 真实时薪），taskTitle 用用户说的任务名；不要套用示例数字，也不要在用户给了总工时时再额外加改稿小时。`;
 
 export function sanitizeContext(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -52,6 +53,43 @@ export function sanitizeContext(raw) {
   } catch (_) {
     return null;
   }
+}
+
+const _memoryKey = (text) =>
+  String(text ?? '')
+    .replace(/[\s，。,.、；;：:！!？?]/g, '')
+    .toLowerCase();
+
+function _mentionsMemory(text, normalizedKey) {
+  if (!normalizedKey) return false;
+  const normalizedText = _memoryKey(text);
+  if (normalizedText.includes(normalizedKey)) return true;
+  const chars = [...normalizedKey];
+  if (chars.length < 4) return false;
+  const grams = new Set();
+  for (let i = 0; i < chars.length - 1; i += 1) grams.add(chars[i] + chars[i + 1]);
+  if (!grams.size) return false;
+  let hits = 0;
+  for (const gram of grams) if (normalizedText.includes(gram)) hits += 1;
+  return hits / grams.size >= 0.6;
+}
+
+/**
+ * Drop older user/assistant turns that mention a forgotten memory so the
+ * model cannot echo it from chat history. The current user turn is kept (it
+ * may be a fresh re-declaration that legitimately re-adds the memory).
+ */
+export function filterForgottenHistory(messages, forgottenMemories) {
+  if (!Array.isArray(messages) || !Array.isArray(forgottenMemories)) return messages;
+  const keys = forgottenMemories
+    .map((item) => _memoryKey(item))
+    .filter(Boolean);
+  if (!keys.length) return messages;
+  return messages.filter((message, index) => {
+    if (index === messages.length - 1 && message?.role === 'user') return true;
+    if (message?.role === 'system') return true;
+    return !keys.some((key) => _mentionsMemory(message?.content, key));
+  });
 }
 
 export function buildSystemPrompt(context, options = {}) {
@@ -65,13 +103,96 @@ export function buildSystemPrompt(context, options = {}) {
   } else if (options?.searchAttempted) {
     externalBlock = `\n\n${buildSearchUnavailableNote()}`;
   }
-  return `${BASE_PROMPT}\n\n【当前用户经营快照（来自本地 Store，唯一事实来源）】\n${snapshot}${externalBlock}\n\n请只依据上面的快照、当前对话和系统附带的外部检索资料回答；若用户要求写入，告知点击对应确认按钮。只输出 JSON。`;
+  const forgotten = Array.isArray(context?.forgottenMemories)
+    ? context.forgottenMemories.filter((item) => String(item || '').trim())
+    : [];
+  const forgottenBlock = forgotten.length
+    ? `\n\n【必须遵守】forgottenMemories 中的条目是用户主动删除的记忆，即使前几轮对话历史出现过，后续回答也严禁再主动提及、引用或推荐：${forgotten.join('、')}。不要写回 memoryAdd，除非用户本轮重新主动声明同一内容。`
+    : '';
+  return `${BASE_PROMPT}\n\n【当前用户经营快照（来自本地 Store，唯一事实来源）】\n${snapshot}${externalBlock}${forgottenBlock}\n\n请只依据上面的快照、当前对话和系统附带的外部检索资料回答；若用户要求写入，告知点击对应确认按钮。只输出 JSON。`;
 }
 
 function stripFence(text) {
-  const trimmed = text.trim();
-  if (!trimmed.startsWith('```')) return trimmed;
-  return trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  let trimmed = String(text ?? '').replace(/^\uFEFF/, '').trim();
+  // Prefer a complete fenced block even when the model added prose around it.
+  const fenced = /```(?:json|JSON)?\s*([\s\S]*?)```/.exec(trimmed);
+  if (fenced) return fenced[1].trim();
+  trimmed = trimmed.replace(/^```(?:json|JSON)?\s*/, '').trim();
+  return trimmed.replace(/\s*```$/, '').trim();
+}
+
+/** Scan the first balanced `{...}` block (string/escape aware). */
+export function extractOutermostJsonObject(text) {
+  const source = String(text ?? '');
+  const start = source.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < source.length; i += 1) {
+    const ch = source[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        return { text: source.slice(start, i + 1), complete: true };
+      }
+    }
+  }
+  return { text: source.slice(start), complete: false };
+}
+
+/**
+ * When the model was cut off mid-JSON, recover the partially generated reply
+ * string instead of dropping into "model service unavailable". Handles JSON
+ * string escapes and an unfinished `\uXXXX` at the cut point.
+ */
+export function salvageReplyFromText(raw) {
+  const text = String(raw ?? '');
+  const key = /"reply"\s*:\s*"/.exec(text);
+  if (!key) return '';
+  let out = '';
+  for (let i = key.index + key[0].length; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '\\') {
+      if (i + 1 >= text.length) break;
+      const next = text[i + 1];
+      if (next === 'u') {
+        const hex = text.slice(i + 2, i + 6);
+        if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 5;
+        } else {
+          break;
+        }
+      } else {
+        const map = {
+          '"': '"',
+          '\\': '\\',
+          '/': '/',
+          b: '\b',
+          f: '\f',
+          n: '\n',
+          r: '\r',
+          t: '\t',
+        };
+        out += map[next] ?? next;
+        i += 1;
+      }
+    } else if (ch === '"') {
+      break;
+    } else {
+      out += ch;
+    }
+  }
+  return out.replace(/［(\d{1,2})］/g, '[$1]').trim();
 }
 
 export function normalizeMemoryAdd(value) {
@@ -181,18 +302,11 @@ export function parseModelContent(content) {
   if (typeof content !== 'string' || !content.trim()) return null;
   const raw = stripFence(content);
   let parsed = null;
+  let parseError = null;
   try {
     parsed = JSON.parse(raw);
-  } catch (_) {
-    const start = raw.indexOf('{');
-    const end = raw.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      try {
-        parsed = JSON.parse(raw.slice(start, end + 1));
-      } catch (_) {
-        parsed = null;
-      }
-    }
+  } catch (error) {
+    parseError = error;
   }
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     const rawReply =
@@ -215,5 +329,49 @@ export function parseModelContent(content) {
       };
     }
   }
+  // Tolerate leading/trailing prose and markdown fences by extracting the
+  // outermost balanced JSON object before giving up on structured parsing.
+  const outer = extractOutermostJsonObject(raw);
+  if (outer) {
+    try {
+      const candidate = JSON.parse(outer.text);
+      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+        const rawReply =
+          typeof candidate.reply === 'string'
+            ? candidate.reply.trim().replace(/［(\d{1,2})］/g, '[$1]')
+            : '';
+        if (rawReply) {
+          const card =
+            candidate.card &&
+            typeof candidate.card === 'object' &&
+            !Array.isArray(candidate.card)
+              ? candidate.card
+              : undefined;
+          const memoryAdd = normalizeMemoryAdd(candidate.memoryAdd);
+          const onboardingPatch = normalizeOnboardingPatch(candidate.onboardingPatch);
+          return {
+            reply: clampReply(rawReply, 200),
+            ...(card ? { card } : {}),
+            ...(memoryAdd ? { memoryAdd } : {}),
+            ...(onboardingPatch ? { onboardingPatch } : {}),
+          };
+        }
+      }
+    } catch (error) {
+      parseError = error;
+    }
+  }
+  const salvaged = salvageReplyFromText(raw);
+  if (salvaged) {
+    console.warn(
+      '[p0-prompt] model JSON invalid/truncated; salvaged reply',
+      parseError?.message || 'missing reply field',
+    );
+    return { reply: clampReply(salvaged, 200) };
+  }
+  console.warn(
+    '[p0-prompt] model output not parseable; using plain-text fallback',
+    parseError?.message || 'missing reply field',
+  );
   return { reply: raw.slice(0, 2000) };
 }

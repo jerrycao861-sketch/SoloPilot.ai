@@ -2,6 +2,7 @@
 // the current Store snapshot. Deploy: see README ("DeepSeek 代理").
 import {
   buildSystemPrompt,
+  filterForgottenHistory,
   parseModelContent,
   sanitizeContext,
 } from './p0-prompt.mjs';
@@ -183,11 +184,19 @@ export default {
     let externalSearch = null;
     if (plan.search) {
       try {
-        const found = await cachedBochaSearch(plan.query, env, {
-          freshness: plan.freshness,
-          count: 5,
-          timeoutMs: 6000,
-        });
+        const found = await Promise.race([
+          cachedBochaSearch(plan.query, env, {
+            freshness: plan.freshness,
+            count: 5,
+            timeoutMs: 5000,
+          }),
+          new Promise((resolve) =>
+            setTimeout(
+              () => resolve({ ok: false, error: 'search_deadline' }),
+              5000,
+            ),
+          ),
+        ]);
         if (found.ok) {
           const sources = normalizeExternalSources(found.text, { max: 5 });
           if (sources.length) {
@@ -221,22 +230,38 @@ export default {
                 searchAttempted: plan.search,
               }),
             },
-            ...messages,
+            ...filterForgottenHistory(messages, context?.forgottenMemories),
           ],
           response_format: { type: 'json_object' },
           temperature: 0.5,
-          max_tokens: 1400,
+          max_tokens: 700,
           stream: false,
+          thinking: { type: 'disabled' },
         }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(18000),
       });
       if (!upstream.ok) {
         return sendJson({ error: 'upstream_failed' }, 502, origin, env);
       }
       const data = await upstream.json();
       const rawContent = data?.choices?.[0]?.message?.content;
+      if (data?.choices?.[0]?.finish_reason === 'length') {
+        console.warn('[llm] finish_reason=length; response hit max_tokens, parser will salvage JSON');
+      }
       const parsed = parseModelContent(rawContent);
-      if (!parsed?.reply) return sendJson({ error: 'empty_reply' }, 502, origin, env);
+      if (!parsed?.reply) {
+        console.warn(
+          '[llm] empty reply',
+          JSON.stringify({
+            finish: data?.choices?.[0]?.finish_reason,
+            usage: data?.usage,
+            rawLen: typeof rawContent === 'string' ? rawContent.length : -1,
+            rawHead: typeof rawContent === 'string' ? rawContent.slice(0, 120) : '',
+            hasOnboarding: Boolean(context?.onboarding),
+          }),
+        );
+        return sendJson({ error: 'empty_reply' }, 502, origin, env);
+      }
       const response = { ...parsed };
       const onboardingActive =
         context?.onboardingCompleted === false &&

@@ -84,6 +84,7 @@ class OpportunityCard extends StatelessWidget {
     required this.onConfirm,
     required this.onDismiss,
     required this.onDismissReason,
+    required this.onSkipDismiss,
     required this.onOpenTask,
     required this.onRefreshMarket,
   });
@@ -92,6 +93,7 @@ class OpportunityCard extends StatelessWidget {
   final VoidCallback onConfirm;
   final VoidCallback onDismiss;
   final ValueChanged<String> onDismissReason;
+  final VoidCallback onSkipDismiss;
   final VoidCallback onOpenTask;
   final VoidCallback onRefreshMarket;
 
@@ -311,11 +313,16 @@ class OpportunityCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: rpx(12)),
-                _DismissReasonPicker(
-                  chosen: '${d['dismissReason'] ?? ''}',
-                  onPick: onDismissReason,
-                ),
+                if ('${d['dismissReason'] ?? ''}'.isNotEmpty ||
+                    d['dismissPending'] == true) ...[
+                  SizedBox(height: rpx(12)),
+                  _DismissReasonPicker(
+                    chosen: '${d['dismissReason'] ?? ''}',
+                    pending: d['dismissPending'] == true,
+                    onPick: onDismissReason,
+                    onSkip: onSkipDismiss,
+                  ),
+                ],
               ],
             ),
         ],
@@ -343,18 +350,54 @@ bool _safeSourceUrl(String url) {
 /// A light, optional row of reasons after “暂不安排”. Tapping one writes an
 /// avoid memory (via SoloStore.addDismissReason); skipping it changes nothing.
 class _DismissReasonPicker extends StatelessWidget {
-  const _DismissReasonPicker({required this.chosen, required this.onPick});
+  const _DismissReasonPicker({
+    required this.chosen,
+    required this.pending,
+    required this.onPick,
+    required this.onSkip,
+  });
 
   final String chosen;
+  final bool pending;
   final ValueChanged<String> onPick;
+  final VoidCallback onSkip;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        '顺手说一句原因？不选也没关系',
-        style: TextStyle(fontSize: rpx(20), color: SoloColor.muted),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              '顺手说一句原因？不选也没关系',
+              style: TextStyle(fontSize: rpx(20), color: SoloColor.muted),
+            ),
+          ),
+          if (pending)
+            Semantics(
+              button: true,
+              label: '跳过拒单原因',
+              child: InkWell(
+                onTap: onSkip,
+                borderRadius: BorderRadius.circular(rpx(8)),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: rpx(8),
+                    vertical: rpx(3),
+                  ),
+                  child: Text(
+                    '跳过',
+                    style: TextStyle(
+                      fontSize: rpx(20),
+                      fontWeight: FontWeight.w700,
+                      color: SoloColor.teal,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       SizedBox(height: rpx(8)),
       Wrap(

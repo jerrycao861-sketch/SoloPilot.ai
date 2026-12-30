@@ -265,23 +265,50 @@ class SoloChatMessage {
 /// avoid (things to keep away from). `content` is shown verbatim in chat hints
 /// and in the "有余越用越懂你" card.
 class SoloMemory {
-  SoloMemory({required this.id, required this.category, required this.content});
+  SoloMemory({
+    required this.id,
+    required this.category,
+    required this.content,
+    this.source = 'seed',
+  });
 
   final String id;
   final String category;
   final String content;
 
+  /// seed = built-in example; ai = learned from memoryAdd; dismiss = chosen
+  /// from the “暂不安排” reason chips. Only AI-learned items enter the
+  /// forget-on-delete list when removed via ×.
+  final String source;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'category': category,
     'content': content,
+    'source': source,
   };
 
-  factory SoloMemory.fromJson(Map<String, dynamic> j) => SoloMemory(
-    id: '${j['id'] ?? ''}',
-    category: '${j['category'] ?? 'habit'}',
-    content: '${j['content'] ?? ''}',
-  );
+  factory SoloMemory.fromJson(Map<String, dynamic> j) {
+    final id = '${j['id'] ?? ''}';
+    final content = '${j['content'] ?? ''}';
+    final rawSource = '${j['source'] ?? ''}';
+    var source = rawSource;
+    if (source != 'seed' && source != 'ai' && source != 'dismiss') {
+      if (id.startsWith('mem-skill-') || id.startsWith('mem-habit-')) {
+        source = 'seed';
+      } else if (dismissMemoryReasons.contains(content)) {
+        source = 'dismiss';
+      } else {
+        source = 'ai';
+      }
+    }
+    return SoloMemory(
+      id: id,
+      category: '${j['category'] ?? 'habit'}',
+      content: content,
+      source: source,
+    );
+  }
 }
 
 List<SoloMemory> _seedLearnedMemory() => [
@@ -296,6 +323,116 @@ List<SoloMemory> _seedLearnedMemory() => [
 
 /// The three optional reasons offered after "暂不安排".
 const dismissMemoryReasons = ['时薪偏低', '改稿太多', '时段不合适'];
+
+/// The three official PC-demo scripts. Only these exact sentences (or an
+/// explicit presetId) may use the fixed demo handlers; everything else is a
+/// free-form quote and must be calculated from the user's own numbers.
+const demoOpportunityScript =
+    '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？';
+const demoGuardrailScript = '顺便把周六下午 3 点一个 600 元加急海报单也塞进我排期里吧';
+const demoArrearsScript = '帮我把上周那个 1800 元的 Logo 项目尾款记个催收提醒，顺便起草一段礼貌催款话术';
+
+class _QuoteFacts {
+  const _QuoteFacts({
+    required this.price,
+    required this.totalHours,
+    required this.baseHours,
+    required this.revisionHours,
+    required this.revisions,
+    required this.title,
+    required this.client,
+    required this.source,
+  });
+
+  final double price;
+  final double totalHours;
+  final double baseHours;
+  final double revisionHours;
+  final int revisions;
+  final String title;
+  final String client;
+  final String source;
+}
+
+String _inferQuoteTitle(String raw) {
+  if (RegExp(r'详情页').hasMatch(raw)) return '电商详情页改版';
+  if (RegExp(r'logo', caseSensitive: false).hasMatch(raw)) return '品牌 Logo 设计';
+  if (RegExp(r'独立站').hasMatch(raw)) return '独立站 UI 设计';
+  if (RegExp(r'海报').hasMatch(raw)) return '海报设计';
+  if (RegExp(r'主图').hasMatch(raw)) return '电商主图设计';
+  if (RegExp(r'封面').hasMatch(raw)) return '封面设计';
+  return '新报价';
+}
+
+/// Dynamic free-form quote parser. Uses the user's own amount and total hours
+/// (never adds invented revision hours on top of an explicit total), and only
+/// fires when there is a real quote/business cue.
+_QuoteFacts? _parseDynamicQuoteText(String raw) {
+  final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (text.isEmpty) return null;
+  final pm = RegExp(r'(?:¥|￥|RMB|rmb)?\s*(\d[\d,]*)\s*(?:元|块|RMB|rmb)')
+      .firstMatch(text);
+  if (pm == null) return null;
+  final price = double.tryParse(pm.group(1)!.replaceAll(',', ''));
+  if (price == null || price <= 0) return null;
+  final hoursMatches = RegExp(
+    r'(\d+(?:\.\d+)?)\s*(?:个)?\s*(?:小时|h(?![a-zA-Z]))',
+    caseSensitive: false,
+  ).allMatches(text).toList();
+  if (hoursMatches.isEmpty) return null;
+  final cue = RegExp(
+    r'客户|有人找|找我|接单|接吗|接不接|值不值|报价|预算|出价|私单|外包|这单|单子|给我.{0,6}做|帮我做|改\s*\d+(?:\.\d+)?\s*轮|要求改|交付',
+    caseSensitive: false,
+  ).hasMatch(text);
+  if (!cue) return null;
+
+  final rounds =
+      double.tryParse(
+        RegExp(r'(\d+(?:\.\d+)?)\s*轮').firstMatch(text)?.group(1) ?? '',
+      ) ??
+      0;
+  final totalMatch = RegExp(
+    r'(?:一共|总共|总计|合计|总工时|总投入|包干|总共做|一共做|总共要|一共要|总共花|一共花)[^\d]{0,6}(\d+(?:\.\d+)?)\s*(?:个)?\s*(?:小时|h)',
+    caseSensitive: false,
+  ).firstMatch(text);
+  final baseMatch = RegExp(
+    r'(?:基础工时|基础|主稿|预计做|预计需要|预计要|要花|出稿)[^\d]{0,5}(\d+(?:\.\d+)?)\s*(?:个)?\s*(?:小时|h)',
+    caseSensitive: false,
+  ).firstMatch(text);
+  double total;
+  if (totalMatch != null) {
+    total = double.parse(totalMatch.group(1)!);
+  } else if (baseMatch != null && rounds > 0) {
+    total = double.parse(baseMatch.group(1)!) + rounds * 0.75;
+  } else {
+    total = double.parse(hoursMatches.first.group(1)!);
+  }
+  if (!total.isFinite || total <= 0 || total > 1000) return null;
+
+  final revisions = rounds.round();
+  final revisionHours = revisions > 0 ? math.min(total, revisions * 0.75) : 0.0;
+  final baseHours = math.max(0.0, total - revisionHours);
+  final client = text.contains('小红书')
+      ? '小红书客户'
+      : RegExp(r'老客|老客户|回头客|复购').hasMatch(text)
+      ? '老客户'
+      : '新客户';
+  final source = text.contains('小红书')
+      ? '小红书新客'
+      : client == '老客户'
+      ? '老客复购'
+      : '新客咨询';
+  return _QuoteFacts(
+    price: price,
+    totalHours: total,
+    baseHours: baseHours,
+    revisionHours: revisionHours,
+    revisions: revisions,
+    title: _inferQuoteTitle(text),
+    client: client,
+    source: source,
+  );
+}
 
 String _clipOnboardingText(String raw, int max) {
   final runes = raw.runes.toList();
@@ -451,6 +588,10 @@ class SoloStore extends ChangeNotifier {
   List<SoloReminder> reminders = [];
   List<SoloChatMessage> chat = [];
   List<SoloMemory> learnedMemory = [];
+
+  /// Recently deleted AI-learned memories (newest last, max 10). Injected into
+  /// the snapshot so old chat history cannot make the model echo them again.
+  List<String> forgottenMemories = [];
   int _seq = 0;
   bool chatBusy = false;
 
@@ -575,6 +716,7 @@ class SoloStore extends ChangeNotifier {
     ];
     reminders = [];
     learnedMemory = _seedLearnedMemory();
+    forgottenMemories = [];
     chat = [
       SoloChatMessage(
         id: 'welcome',
@@ -619,6 +761,15 @@ class SoloStore extends ChangeNotifier {
         ].where((m) => m.content.trim().isNotEmpty).toList();
       } else {
         learnedMemory = _seedLearnedMemory();
+      }
+      forgottenMemories = [
+        for (final f in (j['forgottenMemories'] as List? ?? const []))
+          if ('$f'.trim().isNotEmpty) '$f',
+      ];
+      if (forgottenMemories.length > 10) {
+        forgottenMemories = forgottenMemories.sublist(
+          forgottenMemories.length - 10,
+        );
       }
       weeklySlots = [
         for (final s in (j['weeklySlots'] as List? ?? const []))
@@ -691,6 +842,7 @@ class SoloStore extends ChangeNotifier {
           'reminders': [for (final r in reminders) r.toJson()],
           'chat': [for (final m in chat) m.toJson()],
           'learnedMemory': [for (final m in learnedMemory) m.toJson()],
+          'forgottenMemories': forgottenMemories,
           'seq': _seq,
         }),
       );
@@ -1216,21 +1368,29 @@ class SoloStore extends ChangeNotifier {
   /// Sleep overlays in the UI read `chatBusy`; landing prompts are queued in
   /// the shell and only drain while this is false. The Store itself rejects
   /// re-entrant sends, so a double tap cannot interleave two replies.
-  Future<void> submitText(String raw) async {
+  Future<void> submitText(String raw, {String? presetId}) async {
     final text = raw.trim();
     if (text.isEmpty || chatBusy) return;
     chatBusy = true;
+    if (chat.isNotEmpty) {
+      final last = chat.last;
+      if (last.kind == 'opportunity' &&
+          last.data['state'] == 'dismissed' &&
+          last.data['dismissPending'] == true) {
+        skipDismissReason(last.id);
+      }
+    }
     _addUser(text);
     _persist();
     notifyListeners();
     // Local schedule/ledger/quote answers are deterministic: skip the typing
     // delay and reply immediately without any network call. Only free-form or
     // web-assisted turns get the 420ms thinking beat.
-    if (!_hasFastLocalIntent(text)) {
+    if (!_hasFastLocalIntent(text, presetId: presetId)) {
       await Future<void>.delayed(const Duration(milliseconds: 420));
     }
     try {
-      await _answer(text);
+      await _answer(text, presetId: presetId);
     } finally {
       chatBusy = false;
       _persist();
@@ -1244,18 +1404,6 @@ class SoloStore extends ChangeNotifier {
       t.contains('催收') ||
       t.contains('催款') ||
       (t.contains('1800') && t.toLowerCase().contains('logo'));
-
-  bool _looksGuardrail(String t) =>
-      t.contains('加急海报') ||
-      (t.contains('600') && t.contains('周六')) ||
-      (t.contains('撞期') && t.contains('600'));
-
-  bool _looksOpportunity(String t) {
-    if (t.contains('详情页') && (t.contains('1200') || t.contains('1,200'))) {
-      return true;
-    }
-    return _parseQuote(t) != null;
-  }
 
   bool _looksScheduleQuery(String t) {
     final time =
@@ -1300,15 +1448,41 @@ class SoloStore extends ChangeNotifier {
     return scope && topic;
   }
 
-  /// True for the deterministic local intents: no LLM, no Bocha, no delay.
-  bool _hasFastLocalIntent(String raw) {
+  /// Match only the three official demo sentences (whitespace-insensitive) or
+  /// an explicit presetId. Free-form input must never be hijacked by keywords.
+  String? _demoPresetOf(String text, String? presetId) {
+    final id = (presetId ?? '').trim().toLowerCase();
+    if (id == 'opportunity' || id == 'demo1' || id == 'script1') {
+      return 'opportunity';
+    }
+    if (id == 'guardrail' || id == 'demo2' || id == 'script2') {
+      return 'guardrail';
+    }
+    if (id == 'arrears' || id == 'demo3' || id == 'script3') {
+      return 'arrears';
+    }
+    final t = text.replaceAll(RegExp(r'\s+'), '');
+    if (t == demoOpportunityScript.replaceAll(RegExp(r'\s+'), '')) {
+      return 'opportunity';
+    }
+    if (t == demoGuardrailScript.replaceAll(RegExp(r'\s+'), '')) {
+      return 'guardrail';
+    }
+    if (t == demoArrearsScript.replaceAll(RegExp(r'\s+'), '')) {
+      return 'arrears';
+    }
+    return null;
+  }
+
+  /// True for deterministic local intents: no LLM, no Bocha, no delay.
+  bool _hasFastLocalIntent(String raw, {String? presetId}) {
+    if (_demoPresetOf(raw, presetId) != null) return true;
     final t = raw.trim().replaceAll(RegExp(r'\s+'), '');
     return _looksArrears(t) ||
-        _looksGuardrail(t) ||
-        _looksOpportunity(t) ||
         _looksScheduleQuery(t) ||
         _looksIncomeQuery(t) ||
-        t.contains('帮我体检一个报价');
+        t.contains('帮我体检一个报价') ||
+        _parseDynamicQuoteText(raw) != null;
   }
 
   ({double price, double baseHours, double revisions, String title})?
@@ -1331,18 +1505,27 @@ class SoloStore extends ChangeNotifier {
     return (price: price, baseHours: hours, revisions: rounds, title: title);
   }
 
-  Future<void> _answer(String text) async {
+  Future<void> _answer(String text, {String? presetId}) async {
     final t = text.replaceAll(RegExp(r'\s+'), '');
-    if (_looksArrears(t)) {
-      _answerArrears();
+    final preset = _demoPresetOf(text, presetId);
+    if (preset == 'opportunity') {
+      _answerOpportunity(text);
       return;
     }
-    if (_looksGuardrail(t)) {
+    if (preset == 'guardrail') {
       _answerGuardrail();
       return;
     }
-    if (_looksOpportunity(t)) {
-      _answerOpportunity(text);
+    if (preset == 'arrears') {
+      _answerArrears();
+      return;
+    }
+    if (_looksIncomeQuery(t) && _looksArrears(t)) {
+      _answerIncomeAndArrears();
+      return;
+    }
+    if (_looksArrears(t)) {
+      _answerArrears();
       return;
     }
     if (_looksScheduleQuery(t)) {
@@ -1358,6 +1541,11 @@ class SoloStore extends ChangeNotifier {
         '把你的报价、预计基础工时和改稿轮数发我，我按你的底线 $minRateText 帮你折算真实有效时薪。'
         '比如“1200 元、3 小时、2 轮改稿”——我会把隐性改稿耗时、底线差距和可用档期一起算给你。',
       );
+      return;
+    }
+    final quote = _parseDynamicQuoteText(text);
+    if (quote != null) {
+      _answerDynamicQuote(quote);
       return;
     }
     await _answerLlm(text);
@@ -1451,6 +1639,29 @@ class SoloStore extends ChangeNotifier {
       '${pending > 0 ? '另有待收尾款 ${_fmtMoney(pending)}，本月预计总计 ${_fmtMoney(expectedTotal)}。' : '目前没有待收尾款，本月预计总计 ${_fmtMoney(expectedTotal)}。'}'
       '每笔流水都在钱包里，明细 $billsCount 笔。',
     );
+  }
+
+  /// Case 3: a compound question asking both monthly income and open tail
+  /// payments must answer both in one summary, then show the arrears card.
+  void _answerIncomeAndArrears() {
+    final pending = pendingBalance;
+    final b = StringBuffer(
+      '本月已到账 ${_fmtMoney(availableBalance)}，目标 ${_fmtMoney(monthlyGoal).replaceAll('.00', '')}，完成 $goalProgress%。'
+      '${pending > 0 ? '另有待收尾款 ${_fmtMoney(pending)}。' : '目前没有待收尾款。'}',
+    );
+    if (pendingArrears.isEmpty) {
+      _addAssistant(b.toString());
+      return;
+    }
+    final detail = pendingArrears
+        .map(
+          (t) =>
+              '${t.title}（${t.client}）${_fmtMoney(t.price)}，${_billTimeLabel(t)}',
+        )
+        .join('；');
+    b.write('待收明细：$detail。催款话术和提醒放在下面的行动卡里，确认后就能设置。');
+    _addAssistant(b.toString());
+    _addCard('arrears', _arrearsData(pendingArrears.first));
   }
 
   void _answerArrears() {
@@ -1647,6 +1858,133 @@ class SoloStore extends ChangeNotifier {
     if (market != null) unawaited(refreshMarketQuote(card.id));
   }
 
+  /// Dynamic free quote: compute strictly from the user's amount and total
+  /// hours, compare against the live minimum rate, then render the right card.
+  void _answerDynamicQuote(_QuoteFacts q) {
+    final total = q.totalHours;
+    final rate = total <= 0 ? 0.0 : q.price / total;
+    if (rate + 1e-9 < minHourlyRate) {
+      _answerQuoteGuardrail(q);
+      return;
+    }
+    final slot = _freeSlotFor(total);
+    if (slot == null) {
+      _addAssistant(
+        '按你的 $minRateText 底线，这单折算约 ¥${rate.round()}/h，是值得接的；但接下来一周的可接时段排不下 '
+        '${_fmtHours(total)} 小时的完整档期。可以调整可接时段，或者告诉我一个更宽的交期。',
+      );
+      return;
+    }
+    final rateRounded = rate.round();
+    final delta = ((rate - minHourlyRate) / minHourlyRate * 100).round();
+    final slotLabel =
+        '${weekDayNames[slot.start.weekday]} ${_timeRange(slot.start, slot.end)}';
+    _addAssistant(
+      '先算一笔明白账：${_fmtMoney(q.price).replaceAll('.00', '')} ÷ ${_fmtHours(total)}h ≈ ¥$rateRounded/h，'
+      '比你的 ¥${minHourlyRate.round()}/h 底线高 $delta%。$slotLabel 目前空闲，刚好放得下。'
+      '要不要我写进排期？',
+    );
+    final card = _addCard('opportunity', {
+      'title': '机会体检与排期提案',
+      'state': 'pending',
+      'price': q.price,
+      'baseHours': q.baseHours,
+      'revisions': q.revisions,
+      'revisionHours': q.revisionHours,
+      'totalHours': total,
+      'hourlyRate': rateRounded,
+      'deltaPct': delta,
+      'minRate': minHourlyRate,
+      'slotDate': _iso(slot.start),
+      'slotStart': _hhmm(slot.start),
+      'slotEnd': _hhmm(slot.end),
+      'slotLabel': slotLabel,
+      'taskTitle': q.title,
+      'client': q.client,
+      'source': q.source,
+      'description':
+          '按你提供的 ${_fmtMoney(q.price).replaceAll('.00', '')} 与 ${_fmtHours(total)}h 总投入动态折算，待你确认是否写入排期。',
+      'taskId': '',
+      'dynamic': true,
+    });
+    if (market != null) unawaited(refreshMarketQuote(card.id));
+  }
+
+  /// Quote-specific guardrail. Unlike the fixed poster demo script, every
+  /// number/title here comes from the user's own quote — no 周六/海报 defaults.
+  void _answerQuoteGuardrail(_QuoteFacts q) {
+    final total = q.totalHours;
+    final rate = total <= 0 ? 0.0 : q.price / total;
+    final min = minHourlyRate;
+    final gap = min <= 0 ? 0 : ((min - rate) / min * 100).round();
+    final raise = (total * min).round();
+    final reasons = [
+      '总价 ${_fmtMoney(q.price).replaceAll('.00', '')} ÷ ${_fmtHours(total)}h ≈ ¥${rate.round()}/h，'
+          '低于你的 ¥${min.round()}/h 底线 $gap%',
+      if (q.revisions > 0)
+        '${q.revisions} 轮改稿摊到 ${_fmtHours(total)}h 里，每轮只有约 ${_fmtHours(total / q.revisions)}h；改稿边界偏松，容易继续返工'
+      else
+        '这单会占用你 ${_fmtHours(total)} 小时，把更值钱的档期挤掉，先守住你的底线',
+    ];
+    final ask = q.revisions > 0
+        ? '如果要按 ${q.revisions} 轮改稿做，建议预算调整到 ${_fmtMoney(raise).replaceAll('.00', '')}，或把改稿收紧到 2 轮'
+        : '如果预算能调整到 ${_fmtMoney(raise).replaceAll('.00', '')}';
+    final script =
+        '您好，感谢你想到我。这单 ${q.price.round()} 元、总投入 ${_fmtHours(total)} 小时，折算约 ¥${rate.round()}/h，'
+        '低于我的接单底线 ¥${min.round()}/h。$ask；您看哪种更合适？';
+    _addAssistant(
+      '先别接，这单我建议拦下：${_fmtMoney(q.price).replaceAll('.00', '')} ÷ ${_fmtHours(total)}h ≈ ¥${rate.round()}/h，'
+      '低于你的 ¥${min.round()}/h 底线 $gap%。原排期我一笔都没动。',
+    );
+    _addCard('guardrail', {
+      'title': '护栏已拦截',
+      'state': 'blocked',
+      'price': q.price,
+      'totalHours': total,
+      'hourlyRate': rate.round(),
+      'minRate': min,
+      'gapPct': gap,
+      'quoteTitle': '${q.price.round()} 元${q.title}',
+      'requestedLabel':
+          '总投入 ${_fmtHours(total)}h${q.revisions > 0 ? ' · ${q.revisions} 轮改稿' : ''}',
+      'reasons': reasons,
+      'script': script,
+      'scriptShown': false,
+      'dynamic': true,
+      'taskTitle': q.title,
+      'revisions': q.revisions,
+    });
+  }
+
+  _QuoteFacts? _factsFromLlmQuoteCard(Map<String, dynamic> card, String text) {
+    final parsed = _parseDynamicQuoteText(text);
+    final price = (card['price'] as num?)?.toDouble() ?? parsed?.price;
+    final total =
+        (card['totalHours'] as num?)?.toDouble() ?? parsed?.totalHours;
+    if (price == null || total == null || price <= 0 || total <= 0) {
+      return null;
+    }
+    final revisions =
+        (card['revisions'] as num?)?.toInt() ?? parsed?.revisions ?? 0;
+    final revisionHours = revisions > 0
+        ? math.min(total, revisions * 0.75)
+        : 0.0;
+    final base =
+        (card['baseHours'] as num?)?.toDouble() ??
+        math.max(0.0, total - revisionHours);
+    return _QuoteFacts(
+      price: price,
+      totalHours: total,
+      baseHours: base,
+      revisionHours:
+          (card['revisionHours'] as num?)?.toDouble() ?? revisionHours,
+      revisions: revisions,
+      title: '${card['taskTitle'] ?? parsed?.title ?? _inferQuoteTitle(text)}',
+      client: '${card['client'] ?? parsed?.client ?? '新客户'}',
+      source: '${card['source'] ?? parsed?.source ?? '新客咨询'}',
+    );
+  }
+
   Future<void> _answerLlm(String text) async {
     final history = <Map<String, String>>[];
     for (final m in chat) {
@@ -1675,15 +2013,23 @@ class SoloStore extends ChangeNotifier {
     final assistant = _addAssistant(result.reply);
     final memoryAdd = result.memoryAdd;
     if (memoryAdd != null) {
-      final memory = _rememberMemory(
-        '${memoryAdd['category'] ?? ''}',
-        '${memoryAdd['content'] ?? ''}',
+      final addContent = '${memoryAdd['content'] ?? ''}';
+      final wasForgotten = forgottenMemories.any(
+        (item) => _memoryKey(item) == _memoryKey(addContent),
       );
-      if (memory != null) {
-        assistant.data['memoryAdded'] = {
-          'id': memory.id,
-          'content': memory.content,
-        };
+      // A deleted AI memory must not be resurrected by an old chat echo. Only
+      // a fresh, explicit re-declaration from the user may add it back.
+      if (!wasForgotten || _userRedeclaredMemory(text, addContent)) {
+        final memory = _rememberMemory(
+          '${memoryAdd['category'] ?? ''}',
+          addContent,
+        );
+        if (memory != null) {
+          assistant.data['memoryAdded'] = {
+            'id': memory.id,
+            'content': memory.content,
+          };
+        }
       }
     }
     if (result.sources.isNotEmpty) {
@@ -1704,14 +2050,12 @@ class SoloStore extends ChangeNotifier {
     if (card != null) {
       final kind = card['type'];
       if (kind == 'opportunity') {
-        _appendLlmOpportunity(card);
+        _appendLlmOpportunity(card, text);
       } else if (kind == 'arrears' && pendingArrears.isNotEmpty) {
         _addCard('arrears', _arrearsData(pendingArrears.first));
       } else if (kind == 'guardrail') {
-        _answerGuardrail(
-          price: (card['price'] as num?)?.toDouble() ?? 600,
-          totalHours: (card['totalHours'] as num?)?.toDouble() ?? 5,
-        );
+        final facts = _factsFromLlmQuoteCard(card, text);
+        if (facts != null) _answerQuoteGuardrail(facts);
       }
     }
   }
@@ -1721,12 +2065,16 @@ class SoloStore extends ChangeNotifier {
     return m.text;
   }
 
-  void _appendLlmOpportunity(Map<String, dynamic> card) {
+  void _appendLlmOpportunity(Map<String, dynamic> card, String text) {
     final price = (card['price'] as num?)?.toDouble();
     final total = (card['totalHours'] as num?)?.toDouble();
     if (price == null || total == null || price <= 0 || total <= 0) return;
     final rate = price / total;
-    if (rate + 1e-9 < minHourlyRate) return;
+    if (rate + 1e-9 < minHourlyRate) {
+      final facts = _factsFromLlmQuoteCard(card, text);
+      if (facts != null) _answerQuoteGuardrail(facts);
+      return;
+    }
     final slot = _freeSlotFor(total);
     if (slot == null) return;
     final title = '${card['taskTitle'] ?? '新报价'}';
@@ -1817,9 +2165,49 @@ class SoloStore extends ChangeNotifier {
       if (int.tryParse(m.group(1)!) case final n? when n > 0) n,
   };
 
+  String _memoryKey(String text) =>
+      text.replaceAll(RegExp(r'[\s，。,.、；;：:！!？?]'), '').toLowerCase();
+
+  void _forgetMemoryContent(String content) {
+    final key = _memoryKey(content);
+    if (key.isEmpty) return;
+    forgottenMemories.removeWhere((item) => _memoryKey(item) == key);
+    forgottenMemories.add(content);
+    while (forgottenMemories.length > 10) {
+      forgottenMemories.removeAt(0);
+    }
+  }
+
+  void _unforgetMemoryContent(String content) {
+    final key = _memoryKey(content);
+    if (key.isEmpty) return;
+    forgottenMemories.removeWhere((item) => _memoryKey(item) == key);
+  }
+
+  /// True when the current user turn itself re-declares the deleted memory
+  /// (not merely the model echoing an old chat turn). Allows a re-add then.
+  bool _userRedeclaredMemory(String userText, String content) {
+    final user = _memoryKey(userText);
+    final mem = _memoryKey(content);
+    if (mem.isEmpty) return false;
+    if (user.contains(mem)) return true;
+    final chars = mem.split('');
+    if (chars.length < 4) return false;
+    final grams = <String>{
+      for (var i = 0; i < chars.length - 1; i++) chars[i] + chars[i + 1],
+    };
+    if (grams.isEmpty) return false;
+    final hits = grams.where(user.contains).length;
+    return hits / grams.length >= 0.6;
+  }
+
   /// Add one memory (from memoryAdd or a dismissal reason). Deduplicates on
   /// normalized content and clamps content to 28 characters.
-  SoloMemory? _rememberMemory(String category, String content) {
+  SoloMemory? _rememberMemory(
+    String category,
+    String content, {
+    String source = 'ai',
+  }) {
     if (category != 'skill' && category != 'habit' && category != 'avoid') {
       return null;
     }
@@ -1832,6 +2220,7 @@ class SoloStore extends ChangeNotifier {
     for (final existing in learnedMemory) {
       if (existing.content.replaceAll(RegExp(r'\s+'), '').toLowerCase() ==
           key) {
+        _unforgetMemoryContent(existing.content);
         return existing;
       }
     }
@@ -1839,8 +2228,10 @@ class SoloStore extends ChangeNotifier {
       id: _nextId('mem'),
       category: category,
       content: text,
+      source: source,
     );
     learnedMemory.add(memory);
+    _unforgetMemoryContent(memory.content);
     return memory;
   }
 
@@ -1851,6 +2242,11 @@ class SoloStore extends ChangeNotifier {
     final added = m.data['memoryAdded'];
     if (added is! Map) return false;
     final id = '${added['id'] ?? ''}';
+    for (final memory in learnedMemory) {
+      if (memory.id == id && memory.source == 'ai') {
+        _forgetMemoryContent(memory.content);
+      }
+    }
     learnedMemory.removeWhere((memory) => memory.id == id);
     m.data.remove('memoryAdded');
     m.data['memoryUndone'] = true;
@@ -1864,6 +2260,8 @@ class SoloStore extends ChangeNotifier {
   bool removeLearnedMemory(String id) {
     final index = learnedMemory.indexWhere((memory) => memory.id == id);
     if (index < 0) return false;
+    final removed = learnedMemory[index];
+    if (removed.source == 'ai') _forgetMemoryContent(removed.content);
     learnedMemory.removeAt(index);
     for (final m in chat) {
       final added = m.data['memoryAdded'];
@@ -1897,11 +2295,17 @@ class SoloStore extends ChangeNotifier {
     if (previous.isNotEmpty) {
       learnedMemory.removeWhere((memory) => memory.id == previous);
     }
-    final memory = _rememberMemory('avoid', reason);
+    final memory = _rememberMemory('avoid', reason, source: 'dismiss');
     if (memory == null) return false;
+    final wasPending = m.data['dismissPending'] == true;
     m.data['dismissReason'] = reason;
     m.data['dismissMemoryId'] = memory.id;
     m.data['dismissMemoryContent'] = memory.content;
+    m.data['dismissPending'] = false;
+    if (wasPending || m.data['dismissConfirmed'] != true) {
+      m.data['dismissConfirmed'] = true;
+      _addAssistant('好，这单先不安排，你的原排期保持不变。');
+    }
     _persist();
     notifyListeners();
     return true;
@@ -1960,6 +2364,28 @@ class SoloStore extends ChangeNotifier {
       return false;
     }
     m.data['state'] = 'dismissed';
+    // Expand the optional reason chips first; the confirmation bubble arrives
+    // only after a reason is picked or the chips are skipped, so auto-scroll
+    // cannot push the chips out of view.
+    m.data['dismissPending'] = true;
+    m.data['dismissReason'] = '';
+    m.data['dismissConfirmed'] = false;
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  /// Skip the optional “暂不安排” reason; appends the confirmation bubble.
+  bool skipDismissReason(String messageId) {
+    final m = _messageById(messageId);
+    if (m == null ||
+        m.kind != 'opportunity' ||
+        m.data['state'] != 'dismissed' ||
+        m.data['dismissPending'] != true) {
+      return false;
+    }
+    m.data['dismissPending'] = false;
+    m.data['dismissConfirmed'] = true;
     _addAssistant('好，这单先不安排，你的原排期保持不变。');
     _persist();
     notifyListeners();
@@ -1982,7 +2408,11 @@ class SoloStore extends ChangeNotifier {
     if (m == null || m.kind != 'guardrail') return false;
     if (m.data['state'] == 'kept') return false;
     m.data['state'] = 'kept';
-    _addAssistant('好，原排期保持不变，这单没有写入日程，也没有动你的周六档期。');
+    _addAssistant(
+      m.data['dynamic'] == true
+          ? '好，这单不接，原排期保持不变，也没有写进日程。'
+          : '好，原排期保持不变，这单没有写入日程，也没有动你的周六档期。',
+    );
     _persist();
     notifyListeners();
     return true;
@@ -2098,6 +2528,7 @@ class SoloStore extends ChangeNotifier {
       for (final m in learnedMemory)
         {'category': m.category, 'content': m.content},
     ],
+    'forgottenMemories': [...forgottenMemories],
     'onboardingCompleted': onboarded,
     'onboarding': {
       'completed': onboarded,

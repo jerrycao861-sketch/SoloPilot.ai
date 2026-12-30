@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// Structured result from the free-form DeepSeek proxy.
@@ -111,6 +112,52 @@ Map<String, dynamic>? _parseOnboardingPatch(Object? raw) {
   return out;
 }
 
+/// Recover a partially generated `"reply":"..."` when a proxy/model response
+/// was cut off mid-JSON. Escaped newlines/quotes and `\uXXXX` are decoded;
+/// an unfinished trailing escape is ignored.
+String salvageReplyText(String raw) {
+  final key = RegExp(r'"reply"\s*:\s*"').firstMatch(raw);
+  if (key == null) return '';
+  final out = StringBuffer();
+  for (var i = key.end; i < raw.length; i++) {
+    final ch = raw[i];
+    if (ch == '\\') {
+      if (i + 1 >= raw.length) break;
+      final next = raw[i + 1];
+      if (next == 'u') {
+        final hex = i + 6 <= raw.length ? raw.substring(i + 2, i + 6) : '';
+        if (RegExp(r'^[0-9a-fA-F]{4}$').hasMatch(hex)) {
+          out.writeCharCode(int.parse(hex, radix: 16));
+          i += 5;
+        } else {
+          break;
+        }
+      } else {
+        const map = {
+          '"': '"',
+          '\\': '\\',
+          '/': '/',
+          'b': '\b',
+          'f': '\f',
+          'n': '\n',
+          'r': '\r',
+          't': '\t',
+        };
+        out.write(map[next] ?? next);
+        i++;
+      }
+    } else if (ch == '"') {
+      break;
+    } else {
+      out.write(ch);
+    }
+  }
+  return out.toString().trim().replaceAllMapped(
+    RegExp(r'［(\d{1,2})］'),
+    (match) => '[${match.group(1)}]',
+  );
+}
+
 /// Free-form replies go through the small proxy in `server/`. It owns the
 /// DeepSeek key and injects the system prompt; the H5 sends the current store
 /// snapshot as `context` so answers quote real ledger/schedule data.
@@ -143,11 +190,41 @@ class SoloLlmClient {
             body: jsonEncode({'messages': history, 'context': ?context}),
           )
           .timeout(const Duration(seconds: 45));
-      if (response.statusCode != 200) return null;
-      final body = jsonDecode(utf8.decode(response.bodyBytes));
-      if (body is! Map) return null;
+      final rawBody = utf8.decode(response.bodyBytes);
+      if (response.statusCode != 200) {
+        final salvaged = salvageReplyText(rawBody);
+        if (salvaged.isNotEmpty) {
+          debugPrint('[solo_llm] non-200 response carried a salvageable reply');
+          return SoloLlmReply(salvaged);
+        }
+        return null;
+      }
+      dynamic body;
+      try {
+        body = jsonDecode(rawBody);
+      } catch (error) {
+        final salvaged = salvageReplyText(rawBody);
+        if (salvaged.isNotEmpty) {
+          debugPrint('[solo_llm] malformed JSON response; salvaged reply');
+          return SoloLlmReply(salvaged);
+        }
+        debugPrint('[solo_llm] malformed JSON response; no reply to salvage');
+        return null;
+      }
+      if (body is! Map) {
+        final salvaged = salvageReplyText(rawBody);
+        if (salvaged.isNotEmpty) return SoloLlmReply(salvaged);
+        return null;
+      }
       final rawReply = body['reply'];
-      if (rawReply is! String || rawReply.trim().isEmpty) return null;
+      if (rawReply is! String || rawReply.trim().isEmpty) {
+        final salvaged = salvageReplyText(rawBody);
+        if (salvaged.isNotEmpty) {
+          debugPrint('[solo_llm] response had no reply field; salvaged text');
+          return SoloLlmReply(salvaged);
+        }
+        return null;
+      }
       final text = rawReply.trim();
       var card = body['card'] is Map
           ? Map<String, dynamic>.from(body['card'] as Map)

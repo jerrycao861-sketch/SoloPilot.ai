@@ -47,7 +47,7 @@ export async function cachedBochaSearch(query, env, options = {}, deps = {}) {
   const result = await searchFn(query, env, {
     freshness,
     count,
-    timeoutMs: options.timeoutMs ?? 6000,
+    timeoutMs: options.timeoutMs ?? 5000,
   });
   if (!result?.ok) return { ...result, cached: false };
   const fetchedAt = new Date(nowFn()).toISOString();
@@ -312,6 +312,19 @@ export function planExternalSearch(rawText, context = {}) {
   }
   if (DISCLOSURE_RE.test(compact) && !EXTERNAL_HINT_RE.test(compact)) {
     return { search: false, reason: 'personal_disclosure' };
+  }
+  // A vague "is this gig worth taking?" without price + hours should go to
+  // the main model for a gentle clarifying question — no synchronous search.
+  const quoteAsk = /值不值得接|值不值|值得接吗|要不要接|接不接|接吗|能接吗|帮我看看值/.test(compact);
+  const hasPrice = /\d[\d,]*\s*(?:元|块)/.test(compact);
+  const hasHours = /(\d+(?:\.\d+)?)\s*(?:个)?\s*(?:小时|h)/i.test(compact);
+  if (quoteAsk && !(hasPrice && hasHours)) {
+    return { search: false, reason: 'quote_missing_params' };
+  }
+  if (hasPrice && hasHours) {
+    // Numeric quote calculations belong to the local dynamic-quote route /
+    // main model, not to an external search (which would add latency).
+    return { search: false, reason: 'quote_calculation' };
   }
 
   // 4) Platform rules / fees / public remote leads.

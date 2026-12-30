@@ -462,6 +462,9 @@ class _SoloChatPageState extends State<SoloChatPage> {
         onDismissReason: (reason) {
           store.addDismissReason(m.id, reason);
         },
+        onSkipDismiss: () {
+          store.skipDismissReason(m.id);
+        },
         onOpenTask: () {
           if (taskId.isNotEmpty) widget.onOpenTask(taskId);
         },

@@ -180,37 +180,231 @@ void main() {
 
     expect(s.removeLearnedMemory('mem-skill-1'), isTrue);
     expect(s.learnedMemory.any((m) => m.id == 'mem-skill-1'), isFalse);
+    expect(
+      s.forgottenMemories,
+      isEmpty,
+      reason: 'seed examples are not AI-learned',
+    );
     expect(s.removeLearnedMemory('mem-skill-1'), isFalse);
   });
 
-  test('暂不安排 offers optional reasons that write an avoid memory', () async {
+  test(
+    '暂不安排 keeps chips in place; confirmation comes after reason or skip',
+    () async {
+      final s = fresh();
+      await s.submitText(
+        '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
+      );
+      final card = s.chat.last;
+      final countBeforeDismiss = s.chat.length;
+      expect(s.dismissOpportunity(card.id), isTrue);
+      expect(card.data['state'], 'dismissed');
+      expect(card.data['dismissPending'], isTrue);
+      expect(s.chat.length, countBeforeDismiss, reason: 'no bubble yet');
+      expect(s.chat.last.id, card.id, reason: 'card and chips stay put');
+      expect(s.learnedMemory.length, 3);
+      expect(s.addDismissReason(card.id, '改稿太多'), isTrue);
+      expect(card.data['dismissPending'], isFalse);
+      expect(s.chat.last.kind, 'assistant');
+      expect(s.chat.last.text, contains('好，这单先不安排'));
+      expect(s.learnedMemory.length, 4);
+      expect(
+        s.learnedMemory.any(
+          (m) => m.category == 'avoid' && m.content == '改稿太多',
+        ),
+        isTrue,
+      );
+      expect(card.data['dismissReason'], '改稿太多');
+      expect(s.addDismissReason(card.id, '改稿太多'), isFalse);
+      final countAfterConfirm = s.chat.length;
+      expect(s.addDismissReason(card.id, '时段不合适'), isTrue);
+      expect(
+        s.chat.length,
+        countAfterConfirm,
+        reason: 'changing reason adds no extra bubble',
+      );
+      expect(s.learnedMemory.length, 4);
+      expect(
+        s.learnedMemory.any(
+          (m) => m.category == 'avoid' && m.content == '改稿太多',
+        ),
+        isFalse,
+      );
+      final avoidId = '${card.data['dismissMemoryId']}';
+      expect(s.removeLearnedMemory(avoidId), isTrue);
+      expect(card.data['dismissReason'], isNull);
+      expect(s.learnedMemory.length, 3);
+      expect(s.llm, isNull, reason: 'all of this stays local, no LLM needed');
+    },
+  );
+
+  test('skip or next message confirms a pending dismissal once', () async {
     final s = fresh();
     await s.submitText(
       '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
     );
     final card = s.chat.last;
     expect(s.dismissOpportunity(card.id), isTrue);
-    expect(card.data['state'], 'dismissed');
+    expect(s.skipDismissReason(card.id), isTrue);
+    expect(card.data['dismissPending'], isFalse);
+    expect(s.chat.last.text, contains('好，这单先不安排'));
     expect(s.learnedMemory.length, 3);
-    expect(s.addDismissReason(card.id, '改稿太多'), isTrue);
-    expect(s.learnedMemory.length, 4);
-    expect(
-      s.learnedMemory.any((m) => m.category == 'avoid' && m.content == '改稿太多'),
-      isTrue,
+    expect(s.skipDismissReason(card.id), isFalse);
+
+    await s.submitText(
+      '帮我算一下：小红书客户找我做电商详情页改版，报价 1200 元，预计做 3 小时外加 2 轮改稿，值不值得接？',
     );
-    expect(card.data['dismissReason'], '改稿太多');
-    expect(s.addDismissReason(card.id, '改稿太多'), isFalse);
-    expect(s.addDismissReason(card.id, '时段不合适'), isTrue);
-    expect(s.learnedMemory.length, 4);
+    final second = s.chat.last;
+    expect(s.dismissOpportunity(second.id), isTrue);
+    await s.submitText('看看本周排期');
+    expect(second.data['dismissPending'], isFalse);
     expect(
-      s.learnedMemory.any((m) => m.category == 'avoid' && m.content == '改稿太多'),
+      s.chat.where((m) => m.text == '好，这单先不安排，你的原排期保持不变。'),
+      hasLength(2),
+      reason: 'one confirmation for the first skip, one auto-confirm for the pending dismissal',
+    );
+    expect(s.chat.last.text, contains('每周可接'));
+  });
+
+  test(
+    'free quote 1000 / 8h / 6 rounds is a detail-page guardrail at ¥125/h',
+    () async {
+      final s = fresh();
+      await s.submitText('有个客户给 1000 块做详情页，要求改 6 轮，一共 8 小时，接吗？');
+      final card = s.chat.last;
+      expect(card.kind, 'guardrail');
+      expect(card.data['price'], 1000);
+      expect(card.data['totalHours'], 8);
+      expect(card.data['hourlyRate'], 125);
+      expect(card.data['minRate'], 200);
+      expect(card.data['dynamic'], isTrue);
+      expect('${card.data['quoteTitle']}', contains('详情页'));
+      expect('${card.data['quoteTitle']}', isNot(contains('海报')));
+      expect('${card.data['requestedLabel']}', contains('8h'));
+      expect('${card.data['requestedLabel']}', contains('6 轮改稿'));
+      expect('${card.data['requestedLabel']}', isNot(contains('周六')));
+      final reasons = (card.data['reasons'] as List).cast<String>();
+      expect(reasons.join(' '), contains('¥125/h'));
+      expect(reasons.join(' '), contains('8h'));
+      expect(reasons.join(' '), isNot(contains('海报')));
+      expect(s.chat[s.chat.length - 2].text, contains('¥125/h'));
+      expect(s.llm, isNull);
+    },
+  );
+
+  test(
+    'free quote above the live minimum renders a dynamic opportunity card',
+    () async {
+      final s = fresh();
+      await s.submitText('客户给 1600 块做详情页，一共 4 小时，改 2 轮，接吗？');
+      final card = s.chat.last;
+      expect(card.kind, 'opportunity');
+      expect(card.data['price'], 1600);
+      expect(card.data['totalHours'], 4);
+      expect(card.data['hourlyRate'], 400);
+      expect(card.data['taskTitle'], '电商详情页改版');
+      expect(card.data['dynamic'], isTrue);
+      expect(card.data['revisions'], 2);
+      expect(s.chat[s.chat.length - 2].text, contains('¥400/h'));
+    },
+  );
+
+  test('only exact demo sentences use fixed demo cards; look-alike input goes to LLM', () async {
+    final s = fresh();
+    final llm = _FakeLlm([
+      SoloLlmReply('先别急，告诉我这单的报价、预计工时和交期，我帮你算。'),
+      SoloLlmReply('这单缺总工时，我先帮你按报价拆一下。'),
+    ]);
+    s.llm = llm;
+    await s.submitText('周六下午 3 点一个 600 元加急海报单，帮我排进日程');
+    expect(llm.calls, hasLength(1));
+    expect(s.chat.any((m) => m.kind == 'guardrail'), isFalse);
+    await s.submitText('客户找我做详情页改版，报价 1200 元');
+    expect(llm.calls, hasLength(2));
+    expect(s.chat.any((m) => m.kind == 'opportunity'), isFalse);
+  });
+
+  test('compound income + arrears question answers both and shows the arrears card', () async {
+    final s = fresh();
+    final llm = _FakeLlm([]);
+    s.llm = llm;
+    await s.submitText('本月赚了多少，还有哪笔尾款没收？');
+    expect(llm.calls, isEmpty);
+    final card = s.chat.last;
+    expect(card.kind, 'arrears');
+    final summary = s.chat[s.chat.length - 2].text;
+    expect(summary, contains('¥4,150.00'));
+    expect(summary, contains('69%'));
+    expect(summary, contains('¥1,800.00'));
+    expect(summary, contains('品牌 Logo 升级项目'));
+    expect(card.data['taskId'], 'task-logo-tail');
+  });
+
+  test('deleting an AI memory feeds forgottenMemories; history echo is blocked and re-declaration clears it', () async {
+    final s = fresh();
+    final llm = _FakeLlm([
+      SoloLlmReply(
+        '记下了，你会用 AI 做商拍图。',
+        memoryAdd: {'category': 'skill', 'content': '会用 AI 做商拍图'},
+      ),
+      SoloLlmReply(
+        '我只按你现在说的来。',
+        memoryAdd: {'category': 'skill', 'content': '会用 AI 做商拍图'},
+      ),
+      SoloLlmReply(
+        '好，重新记下。',
+        memoryAdd: {'category': 'skill', 'content': '会用 AI 做商拍图'},
+      ),
+    ]);
+    s.llm = llm;
+    await s.submitText('记住：我会用 AI 做商拍图');
+    final memory = s.learnedMemory.last;
+    expect(memory.content, '会用 AI 做商拍图');
+    expect(memory.source, 'ai');
+    expect(s.removeLearnedMemory(memory.id), isTrue);
+    expect(s.forgottenMemories, ['会用 AI 做商拍图']);
+    expect(s.llmContext['forgottenMemories'], ['会用 AI 做商拍图']);
+
+    await s.submitText('你现在帮我盯哪些拓展方向？');
+    expect(
+      s.learnedMemory.any((m) => m.content == '会用 AI 做商拍图'),
       isFalse,
+      reason: 'a model echo sourced from old history must not resurrect it',
     );
-    final avoidId = '${card.data['dismissMemoryId']}';
-    expect(s.removeLearnedMemory(avoidId), isTrue);
-    expect(card.data['dismissReason'], isNull);
-    expect(s.learnedMemory.length, 3);
-    expect(s.llm, isNull, reason: 'all of this stays local, no LLM needed');
+    expect(s.forgottenMemories, contains('会用 AI 做商拍图'));
+    expect(llm.contexts.last['forgottenMemories'], contains('会用 AI 做商拍图'));
+
+    await s.submitText('我其实会用 AI 做商拍图，帮我记一下');
+    expect(s.learnedMemory.any((m) => m.content == '会用 AI 做商拍图'), isTrue);
+    expect(s.forgottenMemories, isEmpty);
+  });
+
+  test(
+    'forgottenMemories keeps only the latest 10 deleted AI memories',
+    () async {
+      final s = fresh();
+      s.llm = _FakeLlm([
+        for (var i = 0; i < 11; i++)
+          SoloLlmReply(
+            '记下了。',
+            memoryAdd: {'category': 'habit', 'content': '习惯偏好$i'},
+          ),
+      ]);
+      for (var i = 0; i < 11; i++) {
+        await s.submitText('记一下，我的偏好是 $i');
+        final memory = s.learnedMemory.lastWhere((m) => m.content == '习惯偏好$i');
+        expect(s.removeLearnedMemory(memory.id), isTrue);
+      }
+      expect(s.forgottenMemories, hasLength(10));
+      expect(s.forgottenMemories.first, '习惯偏好1');
+      expect(s.forgottenMemories.last, '习惯偏好10');
+    },
+  );
+
+  test('salvageReplyText recovers truncated JSON reply text', () {
+    expect(salvageReplyText('{"reply":"第一行\\n第二行，还没说完'), '第一行\n第二行，还没说完');
+    expect(salvageReplyText('没有 JSON 的普通文本'), isEmpty);
+    expect(salvageReplyText('{"reply":"报价约 ¥125/h［1］，"'), '报价约 ¥125/h[1]，');
   });
 
   test('onboarding time phrases map to the common weekly slots', () {

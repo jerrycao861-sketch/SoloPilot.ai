@@ -14,9 +14,12 @@ import {
 import {
   buildSystemPrompt,
   clampReply,
+  extractOutermostJsonObject,
+  filterForgottenHistory,
   normalizeMemoryAdd,
   normalizeOnboardingPatch,
   parseModelContent,
+  salvageReplyFromText,
 } from '../server/p0-prompt.mjs';
 
 const CONTEXT = {
@@ -87,7 +90,7 @@ test('same query hits the 10-minute cache, expires after 10 minutes, failures ar
   let now = 1_000_000;
   const fake = async (query, env, options) => {
     calls += 1;
-    assert.equal(options.timeoutMs, 6000);
+    assert.equal(options.timeoutMs, 5000);
     assert.equal(options.freshness, 'oneYear');
     return { ok: true, text: `Title: ${query}\nURL: https://example.com/a\nDescription: ok` };
   };
@@ -324,4 +327,84 @@ test('B prompt carries onboarding state fields and patch rules', () => {
   assert.ok(prompt.includes('"timeText":"周末下午、周二四晚上"'));
   assert.ok(prompt.includes('建档已完成（onboardingCompleted 为 true）时'));
   assert.ok(prompt.includes('onboardingPatch 会由系统立即回填'));
+});
+
+
+test('vague quote asks skip search; price+hours quotes do not trigger external search', () => {
+  const vague = planExternalSearch('小红书有人找我做张海报，帮我看看值不值得接', CONTEXT);
+  assert.equal(vague.search, false);
+  assert.equal(vague.reason, 'quote_missing_params');
+  const complete = planExternalSearch(
+    '有个客户给 1000 块做详情页，要求改 6 轮，一共 8 小时，接吗？',
+    CONTEXT,
+  );
+  assert.equal(complete.search, false);
+  const prompt = buildSystemPrompt(CONTEXT);
+  assert.ok(prompt.includes('值不值得接、接不接，但没给清楚金额、总工时或交期时'));
+  assert.ok(prompt.includes('card 必须为 null'));
+  assert.ok(prompt.includes('不要套用示例数字'));
+});
+
+test('JSON parser tolerates fences/prose and salvages a truncated reply', () => {
+  const fenced = parseModelContent(
+    '好的，结论如下：\n```json\n{"reply":"这单可以接，先确认两轮改稿。","card":null}\n```\n希望有帮助',
+  );
+  assert.equal(fenced.reply, '这单可以接，先确认两轮改稿。');
+  assert.equal(fenced.card, undefined);
+  assert.ok(!fenced.reply.includes('```'));
+
+  const truncated =
+    '```json\n{"reply":"先守住底线：1000 元 ÷ 8 小时 = ¥125/h，\n' +
+    '这单低于你的底线，别急着接。下一步可以';
+  const salvaged = parseModelContent(truncated);
+  assert.match(salvaged.reply, /先守住底线/);
+  assert.match(salvaged.reply, /¥125\/h/);
+  assert.match(salvaged.reply, /别急着接/);
+  assert.ok([...salvaged.reply].length <= 200);
+  assert.equal(salvaged.card, undefined);
+
+  const escaped = parseModelContent(
+    '{"reply":"第一行\\n第二行，\\"带引号\\" 和 \\u4e2d文，还没说完',
+  );
+  assert.equal(escaped.reply, '第一行\n第二行，"带引号" 和 中文，还没说完');
+
+  const extracted = extractOutermostJsonObject('前文 {"reply":"ok","nested":{"x":1}} 后文');
+  assert.equal(extracted.complete, true);
+  assert.equal(extracted.text, '{"reply":"ok","nested":{"x":1}}');
+
+  assert.equal(salvageReplyFromText('没有任何结构化内容'), '');
+});
+
+test('forgottenMemories is injected and prompt forbids resurrecting it from history', () => {
+  const context = {
+    ...CONTEXT,
+    forgottenMemories: ['会用 AI 做商拍图'],
+    learnedMemory: [],
+  };
+  const prompt = buildSystemPrompt(context);
+  assert.ok(prompt.includes('"forgottenMemories":["会用 AI 做商拍图"]'));
+  assert.ok(
+    prompt.includes(
+      'forgottenMemories 中的条目是用户主动删除的记忆，即使前几轮对话历史出现过，后续回答也严禁再主动提及、引用或推荐。',
+    ),
+  );
+  assert.ok(prompt.includes('【必须遵守】forgottenMemories'));
+  assert.ok(prompt.includes('会用 AI 做商拍图'));
+
+  const messages = [
+    { role: 'user', content: '记住：我会用 AI 做商拍图' },
+    { role: 'assistant', content: '{"reply":"记下了，你会用 AI 做商拍图。"}' },
+    { role: 'user', content: '你现在帮我盯哪些拓展方向？' },
+  ];
+  const filtered = filterForgottenHistory(messages, ['会用 AI 做商拍图']);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].content, '你现在帮我盯哪些拓展方向？');
+
+  const reDeclare = [
+    { role: 'assistant', content: '记下了，你会用 AI 做商拍图。' },
+    { role: 'user', content: '我其实会用 AI 做商拍图，记一下' },
+  ];
+  const kept = filterForgottenHistory(reDeclare, ['会用 AI 做商拍图']);
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].content, '我其实会用 AI 做商拍图，记一下');
 });
