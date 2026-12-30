@@ -14,11 +14,13 @@ class SoloLlmReply {
     this.memoryAdd,
     this.sources = const [],
     this.search,
+    this.onboardingPatch,
   });
 
   final String reply;
   final Map<String, dynamic>? card;
   final Map<String, dynamic>? memoryAdd;
+  final Map<String, dynamic>? onboardingPatch;
 
   /// Only the sources cited by the reply (`[1]`, `[2]` …), already filtered by
   /// the Worker. Each item: {index, title, url, site?}.
@@ -65,6 +67,50 @@ Map<String, dynamic>? _parseMemoryAdd(Object? raw) {
   return {'category': category, 'content': content};
 }
 
+/// Validate the optional onboardingPatch returned only while onboarding is
+/// incomplete. Unknown fields are ignored; empty patches collapse to null.
+Map<String, dynamic>? _parseOnboardingPatch(Object? raw) {
+  if (raw is! Map) return null;
+  final out = <String, dynamic>{};
+  final skills = raw['skills'];
+  if (skills is List) {
+    final list = <String>[];
+    for (final item in skills) {
+      final text = '$item'.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (text.isNotEmpty && !list.contains(text)) list.add(text);
+      if (list.length >= 12) break;
+    }
+    if (list.isNotEmpty) out['skills'] = list;
+  }
+  final rate = raw['minHourlyRate'];
+  if (rate is num && rate.isFinite && rate > 0 && rate <= 100000) {
+    out['minHourlyRate'] = rate.toDouble();
+  } else if (rate is String) {
+    final parsed = double.tryParse(rate.replaceAll(RegExp(r'[^0-9.]'), ''));
+    if (parsed != null && parsed > 0 && parsed <= 100000) {
+      out['minHourlyRate'] = parsed;
+    }
+  }
+  final rules = raw['rejectRules'];
+  if (rules is List) {
+    final list = <String>[];
+    for (final item in rules) {
+      final text = '$item'.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (text.isNotEmpty && !list.contains(text)) list.add(text);
+      if (list.length >= 8) break;
+    }
+    if (list.isNotEmpty) out['rejectRules'] = list;
+  }
+  final timeText = raw['timeText'];
+  if (timeText is String && timeText.trim().isNotEmpty) {
+    out['timeText'] = timeText.trim();
+  }
+  final complete = raw['complete'] == true;
+  if (out.isEmpty && !complete) return null;
+  out['complete'] = complete;
+  return out;
+}
+
 /// Free-form replies go through the small proxy in `server/`. It owns the
 /// DeepSeek key and injects the system prompt; the H5 sends the current store
 /// snapshot as `context` so answers quote real ledger/schedule data.
@@ -107,6 +153,7 @@ class SoloLlmClient {
           ? Map<String, dynamic>.from(body['card'] as Map)
           : null;
       var memoryAdd = _parseMemoryAdd(body['memoryAdd']);
+      var onboardingPatch = _parseOnboardingPatch(body['onboardingPatch']);
       var sources = _parseSources(body['sources']);
       final search = body['search'] is Map
           ? Map<String, dynamic>.from(body['search'] as Map)
@@ -122,6 +169,9 @@ class SoloLlmClient {
                 ? Map<String, dynamic>.from(inner['card'] as Map)
                 : card;
             memoryAdd = _parseMemoryAdd(inner['memoryAdd']) ?? memoryAdd;
+            onboardingPatch =
+                _parseOnboardingPatch(inner['onboardingPatch']) ??
+                onboardingPatch;
             sources = _parseSources(inner['sources']).isNotEmpty
                 ? _parseSources(inner['sources'])
                 : sources;
@@ -129,6 +179,7 @@ class SoloLlmClient {
               (inner['reply'] as String).trim(),
               card: card,
               memoryAdd: memoryAdd,
+              onboardingPatch: onboardingPatch,
               sources: sources,
               search: search,
             );
@@ -141,6 +192,7 @@ class SoloLlmClient {
         text,
         card: card,
         memoryAdd: memoryAdd,
+        onboardingPatch: onboardingPatch,
         sources: sources,
         search: search,
       );

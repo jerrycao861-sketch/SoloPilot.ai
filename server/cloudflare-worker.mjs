@@ -238,6 +238,15 @@ export default {
       const parsed = parseModelContent(rawContent);
       if (!parsed?.reply) return sendJson({ error: 'empty_reply' }, 502, origin, env);
       const response = { ...parsed };
+      const onboardingActive =
+        context?.onboardingCompleted === false &&
+        context?.onboarding &&
+        typeof context.onboarding === 'object';
+      if (onboardingActive) {
+        response.onboardingPatch = parsed.onboardingPatch || null;
+      } else {
+        response.onboardingPatch = null;
+      }
       if (externalSearch) {
         const cited = renumberCitations(parsed.reply, externalSearch.sources);
         response.reply = cited.reply;

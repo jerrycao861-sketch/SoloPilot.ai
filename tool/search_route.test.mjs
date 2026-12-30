@@ -15,6 +15,7 @@ import {
   buildSystemPrompt,
   clampReply,
   normalizeMemoryAdd,
+  normalizeOnboardingPatch,
   parseModelContent,
 } from '../server/p0-prompt.mjs';
 
@@ -35,6 +36,8 @@ test('local personal queries never search; external four categories do', () => {
     '查一下我的任务',
     '我的委托设置改一下',
     '我最近刚学了 Figma 原型，周五晚上太累不想接急单',
+    '我擅长电商详情页和 Figma 原型，低于 250 不接，无定金也不接',
+    '我周末下午和周二周四晚上有空',
   ];
   for (const text of local) {
     assert.equal(planExternalSearch(text, CONTEXT).search, false, text);
@@ -246,4 +249,79 @@ test('B prompt injects learnedMemory and untrusted search block; parser accepts 
   );
   assert.equal(withCard.card.type, 'opportunity');
   assert.equal(withCard.memoryAdd, undefined);
+});
+
+
+test('onboardingPatch parses/normalizes and is null-compatible', () => {
+  const parsed = parseModelContent(
+    JSON.stringify({
+      reply: '已帮你填好技能和底线 250，再补可接时间就行。',
+      card: null,
+      memoryAdd: null,
+      onboardingPatch: {
+        skills: ['电商详情页设计', 'Figma 原型', '电商详情页设计'],
+        minHourlyRate: 250,
+        rejectRules: ['无定金'],
+        complete: false,
+      },
+    }),
+  );
+  assert.deepEqual(parsed.onboardingPatch, {
+    skills: ['电商详情页设计', 'Figma 原型'],
+    minHourlyRate: 250,
+    rejectRules: ['无定金'],
+    complete: false,
+  });
+  const timeOnly = parseModelContent(
+    JSON.stringify({
+      reply: '好了，底盘齐了。',
+      onboardingPatch: { timeText: '周末下午、周二四晚上', complete: true },
+    }),
+  );
+  assert.deepEqual(timeOnly.onboardingPatch, {
+    timeText: '周末下午、周二四晚上',
+    complete: true,
+  });
+  assert.equal(
+    parseModelContent(JSON.stringify({ reply: '收到。', onboardingPatch: null }))
+      .onboardingPatch,
+    undefined,
+  );
+  assert.equal(
+    normalizeOnboardingPatch({ skills: ['  '], complete: false }),
+    null,
+  );
+  assert.equal(
+    normalizeOnboardingPatch({ minHourlyRate: '不是数字', complete: false }),
+    null,
+  );
+  assert.equal(normalizeOnboardingPatch({ complete: true }).complete, true);
+});
+
+test('B prompt carries onboarding state fields and patch rules', () => {
+  const prompt = buildSystemPrompt(
+    {
+      ...CONTEXT,
+      onboardingCompleted: false,
+      onboarding: {
+        completed: false,
+        filledFields: ['skills', 'minHourlyRate'],
+        step: 2,
+        currentValues: {
+          skills: ['电商详情页设计', 'Figma 原型'],
+          minHourlyRate: 250,
+          rejectRules: ['无定金'],
+          timeText: '周二 20:00–22:30',
+        },
+      },
+    },
+  );
+  assert.ok(prompt.includes('onboardingCompleted'));
+  assert.ok(prompt.includes('onboardingPatch'));
+  assert.ok(prompt.includes('filledFields'));
+  assert.ok(prompt.includes('complete'));
+  assert.ok(prompt.includes('"skills":["电商详情页设计","Figma 原型"]'));
+  assert.ok(prompt.includes('"timeText":"周末下午、周二四晚上"'));
+  assert.ok(prompt.includes('建档已完成（onboardingCompleted 为 true）时'));
+  assert.ok(prompt.includes('onboardingPatch 会由系统立即回填'));
 });

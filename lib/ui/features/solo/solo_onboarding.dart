@@ -60,29 +60,70 @@ class _OnboardingCardState extends State<OnboardingCard> {
   late Set<String> _skills;
   late List<String> _customSkills;
   late Set<String> _reds;
+  late List<String> _customReds;
   late double _rate;
+  int _seenPatchRevision = 0;
   final _skillCtrl = TextEditingController();
   final _rateCtrl = TextEditingController();
 
   SoloStore get store => widget.store;
   List<String> get _allSkills => [..._defaultSkills, ..._customSkills];
+  List<String> get _allReds => [..._defaultReds, ..._customReds];
   double get _total => _availability.weeklyHours;
   bool get _rateValid => _rate.isFinite && _rate > 0 && _rate <= 100000;
 
   @override
   void initState() {
     super.initState();
+    _step = store.onboardingStep.clamp(0, 2);
+    _seenPatchRevision = store.onboardingPatchRevision;
+    _syncFieldsFromStore();
+  }
+
+  /// Only runs on init and when a chat onboardingPatch bumps the revision; the
+  /// card's own edits write through to Store silently and keep local state.
+  void _syncFieldsFromStore() {
     _customSkills = [...store.skills.where((s) => !_defaultSkills.contains(s))];
     _skills = {...store.skills};
-    if (_skills.isEmpty) _skills = {..._defaultSkills};
+    _customReds = [...store.redLines.where((r) => !_defaultReds.contains(r))];
+    _reds = {...store.redLines};
     _availability = weeklyAvailabilityFromSlots(
       store.weeklySlots.isEmpty ? _defaultSlots() : store.weeklySlots,
     );
+    _timeRevision++;
     _rate = store.minHourlyRate > 0 ? store.minHourlyRate : 200;
     _customRate = !_rateOptions.contains(_rate);
-    if (_customRate) _rateCtrl.text = _rate.round().toString();
-    _reds = {...(_defaultReds.where(store.redLines.contains))};
-    if (_reds.isEmpty) _reds = {..._defaultReds};
+    if (_customRate) {
+      _rateCtrl.text = _rate.round().toString();
+    } else {
+      _rateCtrl.clear();
+    }
+    _skillCtrl.clear();
+    _step = store.onboardingStep.clamp(0, 2);
+    _presetFilled = false;
+  }
+
+  @override
+  void didUpdateWidget(covariant OnboardingCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.store.onboardingPatchRevision != _seenPatchRevision) {
+      _seenPatchRevision = widget.store.onboardingPatchRevision;
+      _syncFieldsFromStore();
+    }
+  }
+
+  void _commitSkills() {
+    store.setOnboardingSkills([
+      for (final skill in _allSkills)
+        if (_skills.contains(skill)) skill,
+    ]);
+  }
+
+  void _commitReds() {
+    store.setOnboardingRedLines([
+      for (final red in _allReds)
+        if (_reds.contains(red)) red,
+    ]);
   }
 
   @override
@@ -111,14 +152,24 @@ class _OnboardingCardState extends State<OnboardingCard> {
         return;
       }
       if (_step == 2 && (_reds.isEmpty || !_rateValid)) return;
-      if (_step < 2) {
-        setState(() {
-          _step += 1;
-          _presetFilled = false;
-        });
-      } else {
-        _finish();
+      if (_step == 0) _commitSkills();
+      if (_step == 1) {
+        store.updateWeeklySlots(
+          slotsFromAvailability(_availability),
+          silent: true,
+        );
       }
+      if (_step == 2) {
+        store.setOnboardingRateDraft(_rate);
+        _commitReds();
+        _finish();
+        return;
+      }
+      setState(() {
+        _step += 1;
+        _presetFilled = false;
+      });
+      store.setOnboardingStep(_step);
     });
   }
 
@@ -129,6 +180,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
           _step -= 1;
           _presetFilled = false;
         });
+        store.setOnboardingStep(_step);
       }
     });
   }
@@ -141,7 +193,10 @@ class _OnboardingCardState extends State<OnboardingCard> {
       ],
       slots: slotsFromAvailability(_availability),
       minRate: _rate,
-      reds: _defaultReds.where(_reds.contains).toList(),
+      reds: [
+        for (final red in _allReds)
+          if (_reds.contains(red)) red,
+      ],
     );
   }
 
@@ -163,7 +218,10 @@ class _OnboardingCardState extends State<OnboardingCard> {
       _reds = {..._defaultReds};
       _presetFilled = true;
     });
-    store.updateWeeklySlots(defaults);
+    store.setOnboardingSkills(_defaultSkills);
+    store.setOnboardingRateDraft(200);
+    store.setOnboardingRedLines(_defaultReds);
+    store.updateWeeklySlots(defaults, silent: true);
   }
 
   void _onAvailability(Availability next) {
@@ -175,7 +233,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
     if (!availabilityHasShortRuns(next) &&
         slots.isNotEmpty &&
         next.hours + 1e-9 >= store.assignedHours) {
-      store.updateWeeklySlots(slots);
+      store.updateWeeklySlots(slots, silent: true);
     }
   }
 
@@ -188,6 +246,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
       _skillCtrl.clear();
       _presetFilled = false;
     });
+    _commitSkills();
   }
 
   void _onRateInput(String value) {
@@ -197,6 +256,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
       _customRate = true;
       _presetFilled = false;
     });
+    if (parsed != null) store.setOnboardingRateDraft(parsed);
   }
 
   @override
@@ -398,14 +458,17 @@ class _OnboardingCardState extends State<OnboardingCard> {
             selected: _skills.contains(skill),
             onTap: _busy
                 ? null
-                : () => setState(() {
-                    _presetFilled = false;
-                    if (_skills.contains(skill)) {
-                      _skills.remove(skill);
-                    } else {
-                      _skills.add(skill);
-                    }
-                  }),
+                : () {
+                    setState(() {
+                      _presetFilled = false;
+                      if (_skills.contains(skill)) {
+                        _skills.remove(skill);
+                      } else {
+                        _skills.add(skill);
+                      }
+                    });
+                    _commitSkills();
+                  },
           ),
       ],
     ),
@@ -547,7 +610,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
     ),
     SizedBox(height: rpx(10)),
     Text(
-      '已选 ${formatHours(total)} 小时/周，会实时同步到日程、我的委托和调整时间弹窗。',
+      '已选 ${formatHours(total)} 小时/周，会实时同步到日程、我的接活偏好和调整时间弹窗。',
       style: TextStyle(fontSize: rpx(19), color: SoloColor.muted, height: 1.45),
     ),
   ];
@@ -591,11 +654,14 @@ class _OnboardingCardState extends State<OnboardingCard> {
             selected: !_customRate && _rate == r,
             onTap: _busy
                 ? null
-                : () => setState(() {
-                    _rate = r;
-                    _customRate = false;
-                    _presetFilled = false;
-                  }),
+                : () {
+                    setState(() {
+                      _rate = r;
+                      _customRate = false;
+                      _presetFilled = false;
+                    });
+                    store.setOnboardingRateDraft(r);
+                  },
           ),
         _Choice(
           label: '自定义时薪',
@@ -662,20 +728,23 @@ class _OnboardingCardState extends State<OnboardingCard> {
       spacing: rpx(10),
       runSpacing: rpx(10),
       children: [
-        for (final red in _defaultReds)
+        for (final red in _allReds)
           _Choice(
             label: red,
             selected: _reds.contains(red),
             onTap: _busy
                 ? null
-                : () => setState(() {
-                    _presetFilled = false;
-                    if (_reds.contains(red)) {
-                      _reds.remove(red);
-                    } else {
-                      _reds.add(red);
-                    }
-                  }),
+                : () {
+                    setState(() {
+                      _presetFilled = false;
+                      if (_reds.contains(red)) {
+                        _reds.remove(red);
+                      } else {
+                        _reds.add(red);
+                      }
+                    });
+                    _commitReds();
+                  },
           ),
       ],
     ),

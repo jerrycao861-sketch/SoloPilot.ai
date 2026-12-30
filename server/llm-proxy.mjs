@@ -212,7 +212,7 @@ const server = createServer(async (req, res) => {
           ],
           response_format: { type: 'json_object' },
           temperature: 0.5,
-          max_tokens: 650,
+          max_tokens: 1400,
           stream: false,
         }),
         signal: AbortSignal.timeout(25_000),
@@ -228,6 +228,13 @@ const server = createServer(async (req, res) => {
         sendJson(res, 502, { error: 'empty_reply' }, origin);
         return;
       }
+      const onboardingActive =
+        context?.onboardingCompleted === false &&
+        context?.onboarding &&
+        typeof context.onboarding === 'object';
+      parsed.onboardingPatch = onboardingActive
+        ? parsed.onboardingPatch || null
+        : null;
       sendJson(res, 200, parsed, origin);
     } catch (error) {
       console.warn('[llm-proxy] upstream error', error?.name ?? 'unknown');

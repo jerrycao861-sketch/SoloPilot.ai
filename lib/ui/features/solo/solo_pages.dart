@@ -53,7 +53,7 @@ class _CapacityCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '每周可接 · 我的委托',
+                      '每周可接 · 我的接活偏好',
                       style: TextStyle(
                         fontSize: rpx(20),
                         color: SoloColor.muted,
@@ -96,7 +96,7 @@ class _CapacityCard extends StatelessWidget {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  '查看我的委托 ›',
+                  '查看我的接活偏好 ›',
                   style: TextStyle(
                     fontSize: rpx(21),
                     fontWeight: FontWeight.w700,
@@ -145,7 +145,7 @@ class _CapacityCard extends StatelessWidget {
           ),
           SizedBox(height: rpx(8)),
           Text(
-            '已安排 + 待安排 = ${hourText(total)} 小时；时段来自我的委托',
+            '已安排 + 待安排 = ${hourText(total)} 小时；时段来自我的接活偏好',
             style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
           ),
           SizedBox(height: rpx(14)),
@@ -1160,7 +1160,7 @@ class SoloMinePage extends StatelessWidget {
               SizedBox(height: rpx(22)),
               _MineEntry(
                 icon: Icons.assignment_ind_outlined,
-                title: '我的委托',
+                title: '我的接活偏好',
                 subtitle:
                     '每周 ${hourText(store.delegatedHours)} 小时 · 底线 ${yuan(store.minHourlyRate, cents: false)}/h · ${store.skills.length} 项技能',
                 onTap: onOpenDelegation,
@@ -1297,7 +1297,7 @@ class _MineEntry extends StatelessWidget {
   );
 }
 
-/// 我的委托 page: the single source for the baseline (skills,
+/// 我的接活偏好 page: the single source for the baseline (skills,
 /// weekly slots, minimum hourly rate, red lines) and the exact 12h calculation.
 class SoloDelegationPage extends StatelessWidget {
   const SoloDelegationPage({
@@ -1319,7 +1319,7 @@ class SoloDelegationPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SoloTopBar(
-            title: '我的委托',
+            title: '我的接活偏好',
             subtitle: '给有余的长期委托：按这套底线帮我判断每一单',
             onBack: onBack,
           ),
@@ -1525,7 +1525,7 @@ class SoloDelegationPage extends StatelessWidget {
 }
 
 /// “有余越用越懂你”: two layers of memory that keep growing from chat and
-/// from optional “暂不安排” reasons. Lives inside 我的委托 — no extra menu.
+/// from optional “暂不安排” reasons. Lives inside 我的接活偏好 — no extra menu.
 class _LearnedMemoryCard extends StatelessWidget {
   const _LearnedMemoryCard({required this.store});
 

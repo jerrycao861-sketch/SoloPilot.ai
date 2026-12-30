@@ -213,6 +213,151 @@ void main() {
     expect(s.llm, isNull, reason: 'all of this stays local, no LLM needed');
   });
 
+  test('onboarding time phrases map to the common weekly slots', () {
+    List<int> days(String text) =>
+        onboardingSlotsForText(text).map((s) => s.weekday).toList();
+    expect(days('周末下午和周二周四晚上'), [
+      DateTime.tuesday,
+      DateTime.thursday,
+      DateTime.saturday,
+    ]);
+    expect(
+      onboardingSlotsForText('周末下午和周二周四晚上')
+          .map((s) => s.hours)
+          .fold(0.0, (a, b) => a + b),
+      9.5,
+    );
+    expect(days('周末'), [DateTime.saturday, DateTime.sunday]);
+    expect(days('周六下午'), [DateTime.saturday]);
+    expect(days('工作日晚上'), [DateTime.tuesday, DateTime.thursday]);
+    expect(days('周二四晚上'), [DateTime.tuesday, DateTime.thursday]);
+    expect(days('周日上午'), [DateTime.sunday]);
+    expect(days('随便吧'), isEmpty);
+  });
+
+  test('chat onboardingPatch fills skills/rate/rules, focuses time step, then completes on timeText', () async {
+    final s = fresh();
+    final llm = _FakeLlm([
+      SoloLlmReply(
+        '已帮你填好技能和底线 250，无定金也记下了。再补一下可接时间就行，可以直接点卡片或继续跟我说。',
+        onboardingPatch: {
+          'skills': ['电商详情页设计', 'Figma 原型'],
+          'minHourlyRate': 250,
+          'rejectRules': ['无定金'],
+          'complete': false,
+        },
+      ),
+      SoloLlmReply(
+        '好了，经营底盘齐了，以后每单都按这套底线和时段帮你把关。',
+        onboardingPatch: {'timeText': '周末下午、周二周四晚上', 'complete': true},
+      ),
+    ]);
+    s.llm = llm;
+    await s.submitText('我擅长电商详情页和 Figma 原型，低于 250 不接，无定金也不接');
+    expect(s.onboarded, isFalse);
+    expect(s.skills, ['电商详情页设计', 'Figma 原型']);
+    expect(s.minHourlyRate, 250);
+    expect(s.redLines, ['无定金']);
+    expect(s.onboardingFilled, containsAll(['skills', 'rate', 'reds']));
+    expect(s.onboardingFilled.contains('time'), isFalse);
+    expect(s.onboardingStep, 1);
+    expect(s.onboardingPatchRevision, 1);
+    final reply1 = s.chat.lastWhere((m) => m.kind == 'assistant');
+    expect(reply1.data['onboardingPatch'], isA<Map<String, dynamic>>());
+    expect(llm.contexts.first['onboardingCompleted'], isFalse);
+    expect((llm.contexts.first['onboarding'] as Map)['filledFields'], isEmpty);
+    expect(s.llmContext['onboardingCompleted'], isFalse);
+    expect(
+      (s.llmContext['onboarding'] as Map)['filledFields'],
+      containsAll(['skills', 'minHourlyRate', 'rejectRules']),
+    );
+    final midRestore = SoloStore(restore: true);
+    expect(midRestore.onboarded, isFalse);
+    expect(midRestore.minHourlyRate, 250);
+    expect(midRestore.onboardingStep, 1);
+    expect(
+      midRestore.onboardingFilled,
+      containsAll(['skills', 'rate', 'reds']),
+    );
+    expect((s.llmContext['onboarding'] as Map)['currentValues']['skills'], [
+      '电商详情页设计',
+      'Figma 原型',
+    ]);
+
+    await s.submitText('我周末下午和周二周四晚上有空');
+    expect(s.onboarded, isTrue);
+    expect(s.weeklySlots.map((sl) => sl.weekday).toList(), [
+      DateTime.tuesday,
+      DateTime.thursday,
+      DateTime.saturday,
+    ]);
+    expect(s.delegatedHours, 9.5);
+    expect(s.onboardingStep, 2);
+    expect(s.chat.last.text, '好了，经营底盘齐了，以后每单都按这套底线和时段帮你把关。');
+    expect(
+      s.chat.where((m) => m.text.contains('好，心里有数了')),
+      isEmpty,
+      reason: 'chat completion uses the model reply as the welcome, no duplicate handoff',
+    );
+    expect(llm.calls, hasLength(2));
+    expect(llm.contexts.last['onboardingCompleted'], isFalse);
+    expect(s.llmContext['onboardingCompleted'], isTrue);
+    expect(
+      (s.llmContext['onboarding'] as Map)['filledFields'],
+      containsAll(['skills', 'minHourlyRate', 'rejectRules', 'timeText']),
+    );
+
+    final restored = SoloStore(restore: true);
+    expect(restored.onboarded, isTrue);
+    expect(restored.skills, ['电商详情页设计', 'Figma 原型']);
+    expect(restored.delegatedHours, 9.5);
+    expect(restored.onboardingFilled, contains('time'));
+  });
+
+  test('onboarding auto-completes when the three core fields are filled even if complete flag is false', () async {
+    final s = fresh();
+    s.llm = _FakeLlm([
+      SoloLlmReply(
+        '技能和底线已填好，再补一下时间。',
+        onboardingPatch: {
+          'skills': ['电商详情页设计'],
+          'minHourlyRate': 220,
+          'complete': false,
+        },
+      ),
+      SoloLlmReply(
+        '好了，经营底盘齐了。',
+        onboardingPatch: {'timeText': '工作日晚上', 'complete': false},
+      ),
+    ]);
+    await s.submitText('我擅长电商详情页，底线 220 元');
+    expect(s.onboarded, isFalse);
+    expect(s.onboardingStep, 1);
+    await s.submitText('工作日晚上有空');
+    expect(s.onboarded, isTrue);
+    expect(s.minHourlyRate, 220);
+    expect(s.weeklySlots.map((sl) => sl.weekday).toList(), [
+      DateTime.tuesday,
+      DateTime.thursday,
+    ]);
+    expect(s.delegatedHours, 5);
+    expect(s.chat.last.text, '好了，经营底盘齐了。');
+  });
+
+  test('unmappable onboarding time does not complete; complete=false keeps the next missing step', () async {
+    final s = fresh();
+    s.llm = _FakeLlm([
+      SoloLlmReply(
+        '时间我还没对上，卡片里再选一下。',
+        onboardingPatch: {'timeText': '下个月有空', 'complete': true},
+      ),
+    ]);
+    await s.submitText('我下个月有空');
+    expect(s.onboarded, isFalse);
+    expect(s.onboardingFilled.contains('time'), isFalse);
+    expect(s.onboardingStep, 0);
+  });
+
   test('script ① 机会体检 -> 确认写入周六排期 -> 日程/任务/小时同步', () async {
     final s = fresh();
     await s.submitText(
@@ -613,6 +758,9 @@ void main() {
       expect(restored.delegatedHours, 12);
       expect(restored.chat.length, 1);
       expect(restored.onboarded, isFalse);
+      expect(restored.onboardingFilled, isEmpty);
+      expect(restored.onboardingStep, 0);
+      expect(restored.onboardingPatchRevision, 0);
       expect(restored.availableBalance, 4150);
     },
   );

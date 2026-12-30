@@ -297,6 +297,114 @@ List<SoloMemory> _seedLearnedMemory() => [
 /// The three optional reasons offered after "暂不安排".
 const dismissMemoryReasons = ['时薪偏低', '改稿太多', '时段不合适'];
 
+String _clipOnboardingText(String raw, int max) {
+  final runes = raw.runes.toList();
+  if (runes.length <= max) return raw;
+  return String.fromCharCodes(runes.take(max));
+}
+
+String _canonicalSkillName(String raw) {
+  final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (text.isEmpty) return '';
+  final compact = text.replaceAll(' ', '').toLowerCase();
+  if (compact.contains('详情页')) return '电商详情页设计';
+  if (compact.contains('logo') || compact == 'vi' || compact.contains('品牌vi')) {
+    return '品牌 Logo / VI';
+  }
+  if (compact.contains('独立站')) return '独立站 UI';
+  return _clipOnboardingText(text, 20);
+}
+
+String _canonicalRejectRule(String raw) {
+  final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (text.isEmpty) return '';
+  if (text.contains('定金') || text.contains('订金')) return '无定金';
+  if (text.contains('改稿') || text.contains('改图') || text.contains('修改')) {
+    return '无限改稿';
+  }
+  if (text.contains('撞期') || text.contains('急单') || text.contains('加急')) {
+    return '撞期急单';
+  }
+  return _clipOnboardingText(text, 16);
+}
+
+WeeklySlot _onboardingSlotForDay(int weekday) => switch (weekday) {
+  DateTime.tuesday => WeeklySlot(
+    weekday: DateTime.tuesday,
+    start: '20:00',
+    end: '22:30',
+  ),
+  DateTime.thursday => WeeklySlot(
+    weekday: DateTime.thursday,
+    start: '20:00',
+    end: '22:30',
+  ),
+  DateTime.saturday => WeeklySlot(
+    weekday: DateTime.saturday,
+    start: '14:00',
+    end: '18:30',
+  ),
+  _ => WeeklySlot(weekday: DateTime.sunday, start: '09:30', end: '12:00'),
+};
+
+/// Map a Chinese availability phrase (“周末下午、周二周四晚上”) onto the
+/// common weekly slots used by the onboarding card. This is deliberately
+/// deterministic: the model only provides `timeText`, the client decides the
+/// actual calendar cells so Store stays the single source of truth.
+List<WeeklySlot> onboardingSlotsForText(String raw) {
+  final t = raw.replaceAll(RegExp(r'\s+'), '');
+  if (t.isEmpty) return const [];
+  final picked = <int>{};
+  final hasSat = RegExp(r'周[六6]|星期六|礼拜六').hasMatch(t);
+  final hasSun = RegExp(r'周[日天]|星期日|星期天|礼拜日|礼拜天').hasMatch(t);
+  final hasWeekend = t.contains('周末') || t.contains('双休');
+  final weekendAfternoon = RegExp(r'周末(下午|午后)').hasMatch(t);
+  final weekendMorning = RegExp(r'周末(上午|早上|早晨)').hasMatch(t);
+  final weekendEvening = RegExp(r'周末(晚上|晚)').hasMatch(t);
+
+  if (hasSat || (hasWeekend && !weekendMorning)) picked.add(DateTime.saturday);
+  if (hasSun ||
+      (hasWeekend && !weekendAfternoon && !weekendEvening) ||
+      weekendMorning) {
+    picked.add(DateTime.sunday);
+  }
+  if (RegExp(r'周[六6][日天]').hasMatch(t)) {
+    picked.addAll([DateTime.saturday, DateTime.sunday]);
+  }
+  if (RegExp(r'周[二2]|星期二|礼拜二').hasMatch(t)) picked.add(DateTime.tuesday);
+  if (RegExp(r'周[四4]|星期四|礼拜四').hasMatch(t)) picked.add(DateTime.thursday);
+  if (RegExp(r'周[二2][、,，和/]?[四4]').hasMatch(t)) {
+    picked.addAll([DateTime.tuesday, DateTime.thursday]);
+  }
+  if (RegExp(r'工作日|平时晚上|平时|下班后').hasMatch(t)) {
+    picked.addAll([DateTime.tuesday, DateTime.thursday]);
+  }
+  if (picked.isEmpty) {
+    if (RegExp(r'上午|早上|早晨|白天').hasMatch(t)) picked.add(DateTime.sunday);
+    if (RegExp(r'下午|午后').hasMatch(t)) picked.add(DateTime.saturday);
+    if (RegExp(r'晚上|晚间|夜里').hasMatch(t)) {
+      picked.addAll([DateTime.tuesday, DateTime.thursday]);
+    }
+    if (RegExp(r'全天|整天|都行|都可以|随时').hasMatch(t)) {
+      picked.addAll([
+        DateTime.tuesday,
+        DateTime.thursday,
+        DateTime.saturday,
+        DateTime.sunday,
+      ]);
+    }
+  }
+  return [
+    for (final day in [
+      DateTime.tuesday,
+      DateTime.thursday,
+      DateTime.saturday,
+      DateTime.sunday,
+    ])
+      if (picked.contains(day)) _onboardingSlotForDay(day),
+  ];
+}
+
 /// The one persistent source of truth for the whole P0 web demo.
 ///
 /// All five tabs, onboarding, the chat cards, task detail and the LLM context
@@ -329,6 +437,15 @@ class SoloStore extends ChangeNotifier {
   List<String> redLines = const [];
   bool onboarded = false;
 
+  /// Fields explicitly provided by the user during onboarding (card edits or
+  /// onboardingPatch). Pre-selected defaults alone do NOT count as filled.
+  Set<String> onboardingFilled = {};
+  int onboardingStep = 0;
+
+  /// Bumped only when a chat onboardingPatch rewrites the baseline, so the
+  /// onboarding card can resync its local draft state without losing edits.
+  int onboardingPatchRevision = 0;
+
   List<WeeklySlot> weeklySlots = [];
   List<SoloTask> tasks = [];
   List<SoloReminder> reminders = [];
@@ -349,6 +466,9 @@ class SoloStore extends ChangeNotifier {
     minHourlyRate = 200;
     redLines = ['无定金', '无限改稿', '撞期急单'];
     onboarded = false;
+    onboardingFilled = {};
+    onboardingStep = 0;
+    onboardingPatchRevision = 0;
     _seq = 0;
     chatBusy = false;
     weeklySlots = [
@@ -480,6 +600,18 @@ class SoloStore extends ChangeNotifier {
       minHourlyRate = (j['minHourlyRate'] as num?)?.toDouble() ?? minHourlyRate;
       redLines = [for (final s in (j['redLines'] as List? ?? const [])) '$s'];
       onboarded = j['onboarded'] == true;
+      onboardingFilled = j['onboardingFilled'] is List
+          ? {for (final f in (j['onboardingFilled'] as List)) '$f'}
+          : <String>{};
+      onboardingStep = ((j['onboardingStep'] as num?)?.toInt() ?? 0).clamp(
+        0,
+        2,
+      );
+      onboardingPatchRevision = 0;
+      if (onboarded) {
+        onboardingFilled = {'skills', 'time', 'rate', 'reds'};
+        onboardingStep = 2;
+      }
       if (j['learnedMemory'] is List) {
         learnedMemory = [
           for (final m in (j['learnedMemory'] as List))
@@ -552,6 +684,8 @@ class SoloStore extends ChangeNotifier {
           'minHourlyRate': minHourlyRate,
           'redLines': redLines,
           'onboarded': onboarded,
+          'onboardingFilled': (onboardingFilled.toList()..sort()),
+          'onboardingStep': onboardingStep,
           'weeklySlots': [for (final s in weeklySlots) s.toJson()],
           'tasks': [for (final t in tasks) t.toJson()],
           'reminders': [for (final r in reminders) r.toJson()],
@@ -616,12 +750,13 @@ class SoloStore extends ChangeNotifier {
       ? '还没有设置可接时段'
       : sortedWeeklySlots.map((s) => s.label).join('、');
 
-  bool updateWeeklySlots(List<WeeklySlot> slots) {
+  bool updateWeeklySlots(List<WeeklySlot> slots, {bool silent = false}) {
     final total = slots.fold(0.0, (sum, s) => sum + s.hours);
     if (total <= 0 || total + 1e-9 < assignedHours) return false;
     weeklySlots = [...slots];
+    if (!onboarded) onboardingFilled.add('time');
     _persist();
-    notifyListeners();
+    if (!silent) notifyListeners();
     return true;
   }
 
@@ -630,20 +765,182 @@ class SoloStore extends ChangeNotifier {
     required List<WeeklySlot> slots,
     required double minRate,
     required List<String> reds,
+    bool announce = true,
   }) {
     skills = [...selectedSkills];
     weeklySlots = [...slots];
     minHourlyRate = minRate;
     redLines = [...reds];
     onboarded = true;
+    onboardingFilled = {'skills', 'time', 'rate', 'reds'};
+    onboardingStep = 2;
+    onboardingPatchRevision++;
     final total = slots.fold<double>(0, (sum, s) => sum + s.hours);
     final look = skills.isEmpty ? '你的技能' : skills.join('、');
-    _addAssistant(
-      '好，心里有数了。接下来只帮你盯$look，低于 $minRateText 或不靠谱的我先替你挡掉，'
-      '这 ${_fmtHours(total)} 小时慢慢挑着来。我先去帮你看一圈，有合适的马上叫你。',
-    );
+    if (announce) {
+      _addAssistant(
+        '好，心里有数了。接下来只帮你盯$look，低于 $minRateText 或不靠谱的我先替你挡掉，'
+        '这 ${_fmtHours(total)} 小时慢慢挑着来。我先去帮你看一圈，有合适的马上叫你。',
+      );
+    }
     _persist();
     notifyListeners();
+  }
+
+  // ---- onboarding drafts (filled by the card or by chat onboardingPatch) -----
+  void setOnboardingStep(int step) {
+    onboardingStep = step.clamp(0, 2);
+    _persist();
+  }
+
+  /// Silent draft writes: the onboarding card already owns its local UI state,
+  /// so these persist to the single Store without triggering chat auto-scroll.
+  void setOnboardingSkills(Iterable<String> next) {
+    final list = next.map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    skills = list;
+    if (list.isEmpty) {
+      onboardingFilled.remove('skills');
+    } else {
+      onboardingFilled.add('skills');
+    }
+    _persist();
+  }
+
+  void setOnboardingRateDraft(double rate) {
+    if (rate.isFinite && rate > 0 && rate <= 100000) {
+      minHourlyRate = rate;
+      onboardingFilled.add('rate');
+    } else {
+      onboardingFilled.remove('rate');
+    }
+    _persist();
+  }
+
+  void setOnboardingRedLines(Iterable<String> next) {
+    final list = next.map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    redLines = list;
+    if (list.isEmpty) {
+      onboardingFilled.remove('reds');
+    } else {
+      onboardingFilled.add('reds');
+    }
+    _persist();
+  }
+
+  bool _validOnboardingSlots(List<WeeklySlot> slots) {
+    if (slots.isEmpty) return false;
+    final total = slots.fold<double>(0, (sum, s) => sum + s.hours);
+    if (total + 1e-9 < assignedHours) return false;
+    return !availabilityHasShortRuns(weeklyAvailabilityFromSlots(slots));
+  }
+
+  bool _onboardingCoreReady() =>
+      onboardingFilled.containsAll(['skills', 'time', 'rate']) &&
+      skills.isNotEmpty &&
+      minHourlyRate > 0 &&
+      _validOnboardingSlots(weeklySlots);
+
+  int _nextOnboardingStep() {
+    if (!onboardingFilled.contains('skills') || skills.isEmpty) return 0;
+    if (!onboardingFilled.contains('time') || weeklySlots.isEmpty) return 1;
+    return 2;
+  }
+
+  /// Apply the model's optional `onboardingPatch` (only while onboarding is
+  /// incomplete). Returns how much was applied and whether the profile folded.
+  ///
+  /// Auto-completes when the model asks to OR the three core fields (skills,
+  /// time, minimum rate) are all explicitly supplied. Unfilled fields are left
+  /// untouched; the card is told which step to focus next.
+  ({bool completed, int step, List<String> applied}) applyOnboardingPatch(
+    Map<String, dynamic> patch,
+  ) {
+    if (onboarded) {
+      return (completed: true, step: 2, applied: const <String>[]);
+    }
+    final applied = <String>[];
+
+    final rawSkills = patch['skills'];
+    if (rawSkills is List && rawSkills.isNotEmpty) {
+      final next = <String>[];
+      for (final item in rawSkills) {
+        final name = _canonicalSkillName('$item');
+        if (name.isNotEmpty && !next.contains(name)) next.add(name);
+        if (next.length >= 12) break;
+      }
+      if (next.isNotEmpty) {
+        skills = next;
+        onboardingFilled.add('skills');
+        applied.add('skills');
+      }
+    }
+
+    final rawRate = patch['minHourlyRate'];
+    double? rate;
+    if (rawRate is num) {
+      rate = rawRate.toDouble();
+    } else if (rawRate is String) {
+      rate = double.tryParse(rawRate.replaceAll(RegExp(r'[^0-9.]'), ''));
+    }
+    if (rate != null && rate.isFinite && rate > 0 && rate <= 100000) {
+      minHourlyRate = rate;
+      onboardingFilled.add('rate');
+      applied.add('minHourlyRate');
+    }
+
+    final rawRules = patch['rejectRules'];
+    if (rawRules is List && rawRules.isNotEmpty) {
+      final next = <String>[];
+      for (final item in rawRules) {
+        final rule = _canonicalRejectRule('$item');
+        if (rule.isNotEmpty && !next.contains(rule)) next.add(rule);
+        if (next.length >= 8) break;
+      }
+      if (next.isNotEmpty) {
+        redLines = next;
+        onboardingFilled.add('reds');
+        applied.add('rejectRules');
+      }
+    }
+
+    final timeText = '${patch['timeText'] ?? ''}'.trim();
+    if (timeText.isNotEmpty) {
+      final slots = onboardingSlotsForText(timeText);
+      if (_validOnboardingSlots(slots)) {
+        weeklySlots = [...slots];
+        onboardingFilled.add('time');
+        applied.add('timeText');
+      }
+    }
+
+    final wantsComplete = patch['complete'] == true;
+    final coreReady = _onboardingCoreReady();
+    if (wantsComplete && coreReady) {
+      completeOnboarding(
+        selectedSkills: skills,
+        slots: weeklySlots,
+        minRate: minHourlyRate,
+        reds: redLines,
+        announce: false,
+      );
+      return (completed: true, step: 2, applied: applied);
+    }
+    if (coreReady) {
+      // "或三项核心信息均已满足": no need to wait for the flag from the model.
+      completeOnboarding(
+        selectedSkills: skills,
+        slots: weeklySlots,
+        minRate: minHourlyRate,
+        reds: redLines,
+        announce: false,
+      );
+      return (completed: true, step: 2, applied: applied);
+    }
+
+    onboardingStep = _nextOnboardingStep();
+    onboardingPatchRevision++;
+    _persist();
+    return (completed: false, step: onboardingStep, applied: applied);
   }
 
   // ---- wallet --------------------------------------------------------------
@@ -1398,6 +1695,11 @@ class SoloStore extends ChangeNotifier {
       if (kept.isNotEmpty) assistant.data['sources'] = kept;
     }
     if (result.search != null) assistant.data['search'] = result.search;
+    if (!onboarded && result.onboardingPatch != null) {
+      final outcome = applyOnboardingPatch(result.onboardingPatch!);
+      assistant.data['onboardingPatch'] = result.onboardingPatch;
+      if (outcome.completed) assistant.data['onboardingCompleted'] = true;
+    }
     final card = result.card;
     if (card != null) {
       final kind = card['type'];
@@ -1557,7 +1859,7 @@ class SoloStore extends ChangeNotifier {
     return true;
   }
 
-  /// Delete a memory from the "我的委托" card (× button); also hide any hint
+  /// Delete a memory from the "我的接活偏好" card (× button); also hide any hint
   /// referencing it in chat.
   bool removeLearnedMemory(String id) {
     final index = learnedMemory.indexWhere((memory) => memory.id == id);
@@ -1796,6 +2098,23 @@ class SoloStore extends ChangeNotifier {
       for (final m in learnedMemory)
         {'category': m.category, 'content': m.content},
     ],
+    'onboardingCompleted': onboarded,
+    'onboarding': {
+      'completed': onboarded,
+      'filledFields': [
+        if (onboardingFilled.contains('skills')) 'skills',
+        if (onboardingFilled.contains('time')) 'timeText',
+        if (onboardingFilled.contains('rate')) 'minHourlyRate',
+        if (onboardingFilled.contains('reds')) 'rejectRules',
+      ],
+      'step': onboardingStep + 1,
+      'currentValues': {
+        'skills': skills,
+        'minHourlyRate': minHourlyRate,
+        'rejectRules': redLines,
+        'timeText': weeklySlotsSummary,
+      },
+    },
   };
 }
 
