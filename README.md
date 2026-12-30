@@ -163,7 +163,8 @@ node tool/assemble_site.mjs
 
 ```sh
 wrangler deploy server/cloudflare-worker.mjs --name zhuanqiandazi-llm \
-  --compatibility-date 2026-12-26 --var ALLOWED_ORIGIN:https://jerrycao861-sketch.github.io
+  --compatibility-date 2026-12-26 \
+  --var ALLOWED_ORIGIN:https://jerrycao861-sketch.github.io,https://solopilot-ai.top,https://www.solopilot-ai.top
 # secret 只需配置一次：wrangler secret put DEEPSEEK_API_KEY --name zhuanqiandazi-llm
 ```
 
