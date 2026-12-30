@@ -50,7 +50,7 @@
         <div class="hero-copy">
           <div class="hero-eyebrow-row">
             <span class="eyebrow"><span class="eyebrow-star" aria-hidden="true">✦</span>独立第三方 AI 个人经营副驾</span>
-            <span class="eyebrow-note"><i class="pulse-dot" aria-hidden="true"></i>真机免登录可体验</span>
+            <span class="eyebrow-note"><i class="pulse-dot" aria-hidden="true"></i>真机完整登录可体验</span>
           </div>
 
           <h1 class="hero-title" id="heroTitle" aria-label="SoloPilot · 有余">
@@ -111,7 +111,7 @@
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.3 7.8A6.2 6.2 0 1 1 4 12" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/><path d="M4 3.8v4h4" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 重置演示
               </button>
-              <a class="micro-btn" id="openFullscreen" href="./app/?embed=1&guest=1#/pages/splash/splash" target="_blank" rel="noopener">
+              <a class="micro-btn" id="openFullscreen" href="./app/?embed=1&guest=0&flow=login#/pages/splash/splash" target="_blank" rel="noopener">
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3.5h4.5V8M17 3.5 11 9.5M8 16.5H3.5V12M3 16.5l6-6" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 全屏新窗口打开
               </a>
@@ -126,12 +126,12 @@
               <div class="phone-loader" id="phoneLoader" role="status" aria-live="polite">
                 <div class="loader-halo" aria-hidden="true"></div>
                 <img class="loader-mascot" src="./assets/mascot.webp" alt="">
-                <strong class="loader-title">正在载入体验账号</strong>
-                <span class="loader-sub">免登录，直接开始和有余对话</span>
+                <strong class="loader-title">正在载入登录体验</strong>
+                <span class="loader-sub">欢迎开屏 → 登录 → 和有余对话</span>
                 <div class="loader-progress" aria-hidden="true"><i></i></div>
                 <span class="loader-hint" id="loaderHint">正在准备你的真机体验…</span>
               </div>
-              <iframe id="appFrame" title="SoloPilot · 有余 手机端在线体验" src="./app/?embed=1&guest=1#/pages/splash/splash" allow="clipboard-write"></iframe>
+              <iframe id="appFrame" title="SoloPilot · 有余 手机端在线体验" src="./app/?embed=1&guest=0&flow=login#/pages/splash/splash" allow="clipboard-write"></iframe>
             </div>
           </div>
         </aside>

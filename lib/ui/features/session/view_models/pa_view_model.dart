@@ -61,6 +61,16 @@ class PaViewModel extends ChangeNotifier {
     await repository.forgetSession();
   }
 
+  /// PC 演示入口（?flow=login）每次进入都以登录页为起点：只清掉本地保存的
+  /// 登录态，不动当前页面里已经加载的对话 / 经营数据；具体重置仍由
+  /// 「重置演示」的 reset 参数负责。
+  Future<void> clearStoredSession() async {
+    await _clear();
+    error = null;
+    sessionExpired = false;
+    _changed();
+  }
+
   Future<void> initialize() => _execute(() async {
     session = await repository.session();
   });

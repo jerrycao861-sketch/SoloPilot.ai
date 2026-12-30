@@ -58,7 +58,7 @@
   const resetBtn = $('#resetDemo');
   const loadedAt = Date.now();
 
-  const APP_QUERY = './app/?embed=1&guest=1';
+  const APP_QUERY = './app/?embed=1&guest=0&flow=login';
   const APP_HASH = '#/pages/splash/splash';
   let frameReady = false;
   let loadTimer = 0;
@@ -109,7 +109,7 @@
     if (hintTimer) window.clearTimeout(hintTimer);
     loadTimer = window.setTimeout(() => {
       if (frameReady) return;
-      if (loaderHint) loaderHint.textContent = '网络较慢，正在载入体验账号…';
+      if (loaderHint) loaderHint.textContent = '网络较慢，正在载入登录体验…';
       slowTimer = window.setTimeout(() => {
         if (frameReady) return;
         if (loaderHint) {
@@ -127,7 +127,7 @@
     resetLoaderState();
     pendingPrompts = [];
     frame.src = appUrl(true);
-    if (!fromRetry) showToast('已重置演示，正在重新载入体验账号');
+    if (!fromRetry) showToast('已重置演示，正在重新载入登录流程');
   }
 
   if (frame) {
@@ -147,7 +147,7 @@
 
   if (resetBtn) resetBtn.addEventListener('click', () => reloadFrame(false));
 
-  // 全屏新窗口打开：与 iframe 使用同一个免登体验地址。
+  // 全屏新窗口打开：与 iframe 使用同一个完整登录流程地址。
   const openFull = $('#openFullscreen');
   if (openFull) openFull.href = appUrl(false);
 

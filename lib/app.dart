@@ -33,9 +33,16 @@ class PaApp extends StatefulWidget {
 class _PaAppState extends State<PaApp> {
   /// 演示站默认免登：手机裸链、主屏 start_url、二维码都直接进对话；
   /// 想走欢迎开屏 → 登录流程时显式加 ?guest=0。原生端保持原行为。
-  final _guestMode = kIsWeb
-      ? Uri.base.queryParameters['guest'] != '0'
-      : Uri.base.queryParameters['guest'] == '1';
+  ///
+  /// PC 官网右侧真机用 `?guest=0&flow=login`：即使浏览器里还留着上次的
+  /// 登录态，也先清掉并回到 欢迎开屏 → 登录 → 对话 的完整演示路径。
+  bool get _forceLogin => kIsWeb && Uri.base.queryParameters['flow'] == 'login';
+
+  late final bool _guestMode =
+      !_forceLogin &&
+      (kIsWeb
+          ? Uri.base.queryParameters['guest'] != '0'
+          : Uri.base.queryParameters['guest'] == '1');
 
   late final Future<void> _startup;
   var _ready = false;
@@ -111,8 +118,12 @@ class _PaAppState extends State<PaApp> {
     _startup = widget.model
         .initialize()
         .then((_) async {
-          // 网页端默认免登直达对话：PC iframe、二维码、手机裸链和主屏入口
-          // 行为一致；?guest=0 才保留欢迎开屏 → 登录流程。
+          if (_forceLogin && widget.model.session != null) {
+            await widget.model.clearStoredSession();
+          }
+          // 网页端默认免登直达对话：手机裸链、主屏入口与扫码后根路径的
+          // 轻量图解一致；PC 官网右侧真机 / 全屏新窗口用 flow=login 走
+          // 欢迎开屏 → 登录完整流程；?guest=0 保留同一登录路径。
           if (_guestMode && widget.model.session == null) {
             await widget.model.loginByMockDevice(agreed: true);
           }

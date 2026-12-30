@@ -145,8 +145,29 @@ test('PC landing still exists at home.html with its own version stamp and iframe
   assert.ok(home.includes('name="solopilot-version" content="__SOLOPILOT_VERSION__"'));
   assert.ok(home.includes('version-check.js'));
   assert.ok(home.includes('id="appFrame"'));
-  assert.ok(home.includes('./app/?embed=1&guest=1'));
+  assert.ok(home.includes('./app/?embed=1&guest=0&flow=login'));
   assert.ok(home.includes('mascot.webp'));
   assert.doesNotMatch(home, /双端分流/);
   assert.doesNotMatch(home, /window\.location\.replace\(target/);
+});
+
+test('PC live demo starts from the full login flow while mobile CTA stays quick guest', () => {
+  const home = read('landing/home.html');
+  const appJs = read('landing/app.js');
+  const app = read('lib/app.dart');
+  const vm = read('lib/ui/features/session/view_models/pa_view_model.dart');
+  // PC iframe + fullscreen + reset reload all use guest=0&flow=login.
+  assert.ok(appJs.includes("const APP_QUERY = './app/?embed=1&guest=0&flow=login';"));
+  assert.ok(home.includes('href="./app/?embed=1&guest=0&flow=login#/pages/splash/splash"'));
+  assert.ok(home.includes('src="./app/?embed=1&guest=0&flow=login#/pages/splash/splash"'));
+  assert.ok(home.includes('真机完整登录可体验'));
+  assert.ok(!home.includes('真机免登录可体验'));
+  // App clears a stale demo session for flow=login, so every demo visit shows
+  // 欢迎开屏 -> 登录 -> 对话 even after a previous login persists.
+  assert.ok(app.includes("Uri.base.queryParameters['flow'] == 'login'"));
+  assert.ok(app.includes('clearStoredSession'));
+  assert.ok(vm.includes('Future<void> clearStoredSession()'));
+  // Mobile showcase CTA / QR remain the light guest entry.
+  assert.ok(read('landing/index.html').includes('./app/?guest=1#/pages/splash/splash'));
+  assert.ok(appJs.includes("url.search = '?guest=1'"));
 });

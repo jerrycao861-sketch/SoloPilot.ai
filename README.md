@@ -20,7 +20,17 @@
 - **桌面官网保留**：PC 官网移到同目录 `home.html`；桌面访问 `/` 时由根页轻量脚本分流到 `home.html`（保留 query/hash），视觉与 iframe 真机 / 三剧本不变。`?view=landing` 强制 PC；`?view=showcase` 任意设备都看图解；`?embed=1` / iframe 内嵌沿用旧直入 `/app/`。
 - **字体与首屏下载**：移除 `/app/index.html` 的 `<link rel="preload" href="fonts/NotoSansCJKsc-Regular.otf">`；能走 webparagraph / TextCluster 的浏览器（系统原生 PingFang SC / 无衬线）完全不下载中文字库。CanvasKit 无法直接读取系统字体，因此其余移动端改为**首帧只等 185 KB `NotoSansCJKsc-Mobile.otf`（App 全量字符子集）**；`flutter-first-frame` 后再以独立 `fontFamilyFallback` family 后台补全 821 KB 的 GB2312 全量字库（不阻塞首帧，已验证「龚」等字正常回退，不再豆腐块）。桌面端仍加载完整字库。`fontFallbackBaseUrl` 改为同源 `fonts/fallback/`，**不再请求 Google Fonts CDN**；本地仅自托管 5.5 KB 的 Noto Sans Symbols 2 分片补 `✎ / ✦`，其余远程回退关闭；CJK 子集已从上游恢复 `≈ / ｜ / 渲 / ￥` 等此前缺失字形。
 - **`#boot` 兜底**：28 秒超时提示「加载较慢 · 点此刷新重试」下方常驻 **「或返回查看产品图解演示」**（`../?view=showcase`），加载失败/网络慢时也不会走入死胡同。
-- 自检（390×844 本地 + 公网）：手机 `/` 停留轻量页、无 `/app/` 请求；CTA 点击后 `/app/` 首帧字体只取 Mobile 子集，Full 字库在 `flutter-first-frame` 后开始；无 `fonts.gstatic.com` 请求；桌面 `/` → `home.html` 正常；超时兜底链回图解页；Flutter 41 项 + Node **23** 项测试通过（新增 `tool/showcase.test.mjs` 4 项：路由模拟、200 KB 预算、字体入口、PC 官网保留）。
+- 自检（390×844 本地 + 公网）：手机 `/` 停留轻量页、无 `/app/` 请求；CTA 点击后 `/app/` 首帧字体只取 Mobile 子集，Full 字库在 `flutter-first-frame` 后开始；无 `fonts.gstatic.com` 请求；桌面 `/` → `home.html` 正常；超时兜底链回图解页；Flutter 41 项 + Node **23** 项测试通过（新增 `tool/showcase.test.mjs`：路由模拟、200 KB 预算、字体入口、PC 官网保留）；随后登录流 / 渐进呈现补丁扩到 43 + 24 项。
+
+### PC 演示登录全流程 & 对话渐进呈现（2026-12-30）
+
+- PC 官网右侧真机与「全屏新窗口打开」改用 `./app/?embed=1&guest=0&flow=login#/pages/splash/splash`：从欢迎开屏 →「开启有余」→ 登录页（演示账号一键登录）→ 对话。`flow=login` 启动时清掉旧 `sessionStorage` 登录态（不动 Store 历史；「重置演示」仍会 `soloStore.reset()`），保证每次进入右侧真机都完整经过登录；PC 文案改为「真机完整登录可体验」，loader 同步「正在载入登录体验 / 欢迎开屏 → 登录 → 和有余对话」。
+- 手机根路径 `/` 的轻量图解 CTA 仍保留 `guest=1` 秒开体验，不增加登录步骤；PC 的扫码 / 手机版链接不受影响。
+- 对话页渐进呈现（纯 UI 层，Store 仍是唯一事实来源，写入即时完成）：
+  - 登录后先显示 650ms「正在接入你的经营数据…」，随后欢迎语逐字打出（约 0.5–1.6s）→ 约 170ms 后 onboarding 卡片 / 已建档摘要淡入；恢复的历史消息逐条淡入（老消息不重打，长历史回放快）。
+  - 新回复：用户气泡立即出现 → 助手正文打字机 → 引用 / 已记住提示 → 机会 / 护栏 / 尾款卡逐张淡入上滑；如果用户中途又发消息，会把已到达的内容快进显示再进入新回复，避免消息乱序。
+  - 卡片自身状态（核价 loading/ok/error、护栏话术、记忆撤销、暂不安排原因胶囊）仍是原来的实时更新；`_RevealIn` 按消息 id 做 key，不会因 Store 更新重复闪入。
+- 自检（本地 + 公网）：PC 右侧 iframe 实际走 欢迎开屏 → 登录 → 对话；登录后欢迎语约 0.6s、建档卡约 1.1s 出现；未登录先点推荐剧本会在登录后自动送入并渐进回放；「重置演示」回到登录首屏。手机 `/app/?guest=1` 仍直接进对话并渐进呈现。**43 项 Flutter + 24 项 Node 测试**全过（新增 `test/ui/solo_chat_reveal_test.dart` 2 项 + PC 登录流断言）。
 
 ## P0：全链路一致性
 
@@ -104,7 +114,7 @@
 - **收窄 Demo 快捷规则**：只有三句官网固定剧本原句（忽略空白）或显式 `presetId` 才走本地固定卡；其它自由报价统一 `_parseDynamicQuoteText`（优先「一共/总工时」数字，严格 `总价÷总工时`）或模型输出；低于 Store 动态底线渲染动态 `guardrail`（`1000 元详情页 / 8h / 6 轮 → ¥125/h`），达标渲染 `opportunity`，不再套用海报 `12.5h/¥80/h` 或周六话术。
 - **遗忘机制**：`SoloMemory` 增加 `source`（seed/ai/dismiss）；AI 记忆被 `×` 删除（或撤销）时写入 `forgottenMemories`（最近 10 条）；再次主动声明同一内容才移除。快照注入 `forgottenMemories`，Prompt 增加绝不主动提及/引用/推荐的硬约束，并在 Worker 侧用 `filterForgottenHistory` 从旧对话历史中滤掉相关轮次，防止历史复读。
 - **交互细节**：点「暂不安排」先只展开原因胶囊与「跳过」，不追加气泡、不把卡片滚出视口；点原因或跳过（或直接发下一条消息）后才追加确认回复。`本月赚了多少 + 还有哪笔尾款没收` 同时命中收入与尾款时走 `_answerIncomeAndArrears`，一段话合并到账/目标/待收明细并弹尾款卡。
-- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**41 项 Flutter + 23 项 Node 测试**通过。
+- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**43 项 Flutter + 24 项 Node 测试**通过。
 
 ### 5. 其它 P0 修正
 
@@ -116,7 +126,7 @@
 - 建档卡改为 20px 圆角、`1px #EFECE6` 边与柔暖投影；进度条改 2.5px 青绿细条；技能/时薪/红线选中胶囊统一 `#F5F2EC` + `1.5px #181A1F` 描边 + 深炭黑字（未选中白底 `#E8E4DC` 边 + `#5E626B` 字），仅底部 `下一步 / 完成建档` 保留深炭黑实心主按钮。
 - 输入框沿用参考图的白色胶囊（麦克风 + 三横线菜单 + 有字时发送键），底部 Tab 放大图标/字号。
 - 数据改动后刷新页面仍在；网关「重置演示」→ `?reset=<时间戳>` → Store 恢复初始预置态并从 URL 清掉 reset 参数。
-- 首屏加载：静态资源 SW 只缓存带 hash 的 main/assets/CanvasKit/字体，`index.html` 与 `version.json` 永远网络（no-store）；字体策略见上方「移动端首屏急救」。网页端默认免登，`?guest=0` 才走开屏 → 登录。
+- 首屏加载：静态资源 SW 只缓存带 hash 的 main/assets/CanvasKit/字体，`index.html` 与 `version.json` 永远网络（no-store）；字体策略见上方「移动端首屏急救」。手机裸链 / 扫码默认免登；PC 官网右侧真机 / 全屏新窗口走 `guest=0&flow=login` 的欢迎开屏 → 登录完整流程（见上方「PC 演示登录全流程」）；`?guest=0` 同样保留欢迎开屏 → 登录。
 
 ## 工程结构
 
@@ -173,6 +183,7 @@ Worker 现在导入 `server/p0-prompt.mjs`（wrangler 会打包）。`ALLOWED_OR
 ## 关键验收
 
 - 移动端 390×844 访问根路径 `/`：不跳 `/app/`，首屏为轻量产品图解（总资源 <200 KB，`mascot.webp` <40 KB），3 张预览清晰并带 CTA；唯有点击 CTA 才加载完整真机。
+- PC 官网右侧真机：欢迎开屏 → 登录 → 对话完整流程；登录后「加载 → 欢迎语打字 → 建档卡」逐段出现；回复先文字后卡片；「重置演示」回到登录首屏。
 - `/app/` 不再 preload 803 KB 字库；首帧仅 Mobile 子集，Full 字库在首帧后补；无 `fonts.gstatic.com` 请求；boot 28s 超时旁有「或返回查看产品图解演示」链回 `/?view=showcase`。
 - 全局禁用词清零（源码、数据、Prompt、展示文案）。
 - PC 官网 1440×900：依次点 ① ② ③，右侧分别出现机会体检卡 / 红竖条护栏卡 / 尾款催收卡；不出现推诿话术。

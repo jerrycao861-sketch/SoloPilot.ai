@@ -40,6 +40,26 @@ class _SoloChatPageState extends State<SoloChatPage> {
   String? _hint;
   Timer? _hintTimer;
 
+  // ---- progressive reveal -------------------------------------------------
+  // The Store stays the single source of truth (messages are written at once).
+  // The chat view reveals them like a real conversation: loading -> greeting
+  // typewriter -> onboarding card -> restored history -> new reply/cards one
+  // by one. Every timer is cancelled on dispose.
+  final Set<String> _revealed = <String>{};
+  final Set<String> _queued = <String>{};
+  final List<String> _queue = <String>[];
+  final Set<String> _initialIds = <String>{};
+  String? _typingId;
+  int _typingRunes = 0;
+  Timer? _entranceTimer;
+  Timer? _revealTimer;
+  Timer? _typingTimer;
+  bool _entranceLoading = true;
+  bool _onboardingShown = false;
+  bool _needOnboarding = true;
+  bool _entranceDone = false;
+  bool _revealBusy = false;
+
   SoloStore get store => widget.store;
 
   @override
@@ -47,7 +67,24 @@ class _SoloChatPageState extends State<SoloChatPage> {
     super.initState();
     store.addListener(_onStore);
     _input.addListener(_onInput);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToEnd());
+    for (final m in store.chat) {
+      _queue.add(m.id);
+      _queued.add(m.id);
+      _initialIds.add(m.id);
+    }
+    _needOnboarding = store.chat.isNotEmpty || !store.onboarded;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // This is content loading (not a decorative transition), so it is kept
+      // even when the OS asks for reduced motion.
+      // A short "connecting" beat makes the login -> chat handoff feel real
+      // instead of dropping a fully rendered page on top of the user.
+      _entranceTimer = Timer(const Duration(milliseconds: 650), () {
+        if (!mounted) return;
+        setState(() => _entranceLoading = false);
+        _advanceReveal();
+      });
+    });
   }
 
   void _onInput() {
@@ -59,6 +96,9 @@ class _SoloChatPageState extends State<SoloChatPage> {
     store.removeListener(_onStore);
     _input.removeListener(_onInput);
     _hintTimer?.cancel();
+    _entranceTimer?.cancel();
+    _revealTimer?.cancel();
+    _typingTimer?.cancel();
     if (_listening) _speech.finish();
     _input.dispose();
     _focus.dispose();
@@ -68,6 +108,192 @@ class _SoloChatPageState extends State<SoloChatPage> {
 
   void _onStore() {
     if (!mounted) return;
+    _syncRevealWithStore();
+    _toEndSoon();
+  }
+
+  void _syncRevealWithStore() {
+    final fresh = <SoloChatMessage>[];
+    for (final m in store.chat) {
+      if (_revealed.contains(m.id) ||
+          _queued.contains(m.id) ||
+          m.id == _typingId) {
+        continue;
+      }
+      fresh.add(m);
+    }
+    if (fresh.isEmpty) {
+      if (!_entranceLoading && !_revealBusy && _queue.isNotEmpty) {
+        _advanceReveal();
+      }
+      return;
+    }
+    // A user send interrupts any intro/reveal tail. Reveal everything already
+    // written so the new user bubble can never land above an older hidden row.
+    if (fresh.any((m) => m.fromUser)) {
+      _flushRevealForUser();
+      return;
+    }
+    for (final m in fresh) {
+      _queue.add(m.id);
+      _queued.add(m.id);
+    }
+    if (!_entranceLoading && !_revealBusy && _queue.isNotEmpty) {
+      _advanceReveal();
+    }
+  }
+
+  void _flushRevealForUser() {
+    _entranceTimer?.cancel();
+    _revealTimer?.cancel();
+    _typingTimer?.cancel();
+    _entranceTimer = null;
+    _revealTimer = null;
+    _typingTimer = null;
+    _typingId = null;
+    _typingRunes = 0;
+    _queue.clear();
+    _queued.clear();
+    _revealed.addAll(store.chat.map((m) => m.id));
+    _entranceLoading = false;
+    _entranceDone = true;
+    _revealBusy = false;
+    _needOnboarding = false;
+    _onboardingShown = true;
+    if (mounted) setState(() {});
+  }
+
+  void _advanceReveal() {
+    if (!mounted || _entranceLoading || _revealBusy || _typingId != null) {
+      return;
+    }
+    if (_queue.isEmpty) {
+      if (_needOnboarding) {
+        _needOnboarding = false;
+        _revealBusy = true;
+        setState(() => _onboardingShown = true);
+        _toEndSoon();
+        _revealTimer = Timer(const Duration(milliseconds: 260), () {
+          if (!mounted) return;
+          _revealBusy = false;
+          _entranceDone = true;
+          _advanceReveal();
+        });
+        return;
+      }
+      if (!_entranceDone) {
+        _entranceDone = true;
+        setState(() {});
+      }
+      return;
+    }
+
+    String? nextId;
+    while (_queue.isNotEmpty) {
+      final candidate = _queue.removeAt(0);
+      _queued.remove(candidate);
+      if (store.chat.any((m) => m.id == candidate)) {
+        nextId = candidate;
+        break;
+      }
+    }
+    if (nextId == null) {
+      _advanceReveal();
+      return;
+    }
+    final m = store.chat.firstWhere((m) => m.id == nextId);
+    _revealBusy = true;
+    _revealed.add(nextId);
+    // Seed welcome and freshly generated replies type out; restored old
+    // assistant turns just fade in so replaying a long history stays quick.
+    final typewriter =
+        m.kind == 'assistant' &&
+        (!_initialIds.contains(nextId) || nextId == 'welcome') &&
+        m.text.runes.isNotEmpty;
+    setState(() {});
+    _toEndSoon();
+    if (typewriter) {
+      _startTyping(m);
+    } else {
+      _scheduleAfterReveal(
+        m.kind == 'assistant' ? 150 : (m.fromUser ? 90 : 210),
+      );
+    }
+  }
+
+  void _afterReveal() {
+    if (!mounted) return;
+    if (_needOnboarding) {
+      _needOnboarding = false;
+      setState(() => _onboardingShown = true);
+      _toEndSoon();
+      _revealTimer = Timer(const Duration(milliseconds: 260), () {
+        if (!mounted) return;
+        _revealBusy = false;
+        _advanceReveal();
+      });
+      return;
+    }
+    _revealBusy = false;
+    _advanceReveal();
+  }
+
+  void _scheduleAfterReveal(int milliseconds) {
+    _revealTimer?.cancel();
+    _revealTimer = Timer(Duration(milliseconds: milliseconds), () {
+      if (!mounted) return;
+      _afterReveal();
+    });
+  }
+
+  void _startTyping(SoloChatMessage m) {
+    _typingTimer?.cancel();
+    final total = m.text.runes.length;
+    _typingId = m.id;
+    _typingRunes = 0;
+    if (total == 0) {
+      _finishTyping();
+      return;
+    }
+    final durationMs = (total * 9).clamp(360, 1600).toInt();
+    const tickMs = 20;
+    final ticks = (durationMs / tickMs).ceil().clamp(1, 120).toInt();
+    final step = (total / ticks).ceil().clamp(1, total).toInt();
+    _typingTimer = Timer.periodic(const Duration(milliseconds: tickMs), (
+      timer,
+    ) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final candidate = _typingRunes + step;
+      final next = candidate > total ? total : candidate;
+      setState(() => _typingRunes = next);
+      _jumpToEndSoon();
+      if (next >= total) {
+        timer.cancel();
+        _finishTyping();
+      }
+    });
+  }
+
+  void _finishTyping() {
+    if (_typingId == null) return;
+    setState(() {
+      _typingId = null;
+      _typingRunes = 0;
+    });
+    _toEndSoon();
+    _scheduleAfterReveal(170);
+  }
+
+  void _jumpToEndSoon() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _jumpToEnd();
+    });
+  }
+
+  void _toEndSoon() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _toEnd();
     });
@@ -152,23 +378,34 @@ class _SoloChatPageState extends State<SoloChatPage> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final rows = <Widget>[];
-    for (var i = 0; i < store.chat.length; i++) {
-      rows.add(_message(store.chat[i]));
-      if (i == 0) {
-        rows.add(
-          Padding(
-            padding: EdgeInsets.only(top: rpx(4), bottom: rpx(24)),
-            child: store.onboarded
-                ? OnboardingSummaryCard(store: store)
-                : OnboardingCard(store: store),
+    var onboardingAdded = false;
+    for (final m in store.chat) {
+      if (!_revealed.contains(m.id)) continue;
+      final typing = _typingId == m.id;
+      final partial = typing
+          ? String.fromCharCodes(m.text.runes.take(_typingRunes))
+          : null;
+      rows.add(
+        KeyedSubtree(
+          key: ValueKey('row-${m.id}'),
+          child: _RevealIn(
+            key: ValueKey('reveal-${m.id}'),
+            child: _message(m, textOverride: partial, partial: typing),
           ),
-        );
+        ),
+      );
+      if (!onboardingAdded && _onboardingShown) {
+        rows.add(_onboardingRow());
+        onboardingAdded = true;
       }
     }
-    if (store.chat.isEmpty && !store.onboarded) {
-      rows.add(OnboardingCard(store: store));
+    if (!onboardingAdded && _onboardingShown) {
+      rows.add(_onboardingRow());
+      onboardingAdded = true;
     }
-    if (store.chatBusy) rows.add(const _TypingRow());
+    if (store.chatBusy || _entranceLoading) {
+      rows.add(_TypingRow(label: _entranceLoading ? '正在接入你的经营数据…' : '正在整理…'));
+    }
 
     return Column(
       children: [
@@ -380,7 +617,11 @@ class _SoloChatPageState extends State<SoloChatPage> {
     ),
   );
 
-  Widget _assistantMessage(SoloChatMessage m) {
+  Widget _assistantMessage(
+    SoloChatMessage m, {
+    String? textOverride,
+    bool partial = false,
+  }) {
     final sources = _sourcesOf(m);
     SoloMemory? remembered;
     final added = m.data['memoryAdded'];
@@ -391,20 +632,34 @@ class _SoloChatPageState extends State<SoloChatPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          m.text,
+          textOverride ?? m.text,
           style: const TextStyle(
             fontSize: 15,
             height: 1.62,
             color: SoloColor.ink,
           ),
         ),
-        if (sources.isNotEmpty) _sourcesStrip(sources),
-        if (remembered != null) _memoryHint(m, remembered),
+        if (!partial && sources.isNotEmpty) _sourcesStrip(sources),
+        if (!partial && remembered != null) _memoryHint(m, remembered),
       ],
     );
   }
 
-  Widget _message(SoloChatMessage m) {
+  Widget _onboardingRow() => Padding(
+    padding: EdgeInsets.only(top: rpx(4), bottom: rpx(24)),
+    child: _RevealIn(
+      key: const ValueKey('onboarding-reveal'),
+      child: store.onboarded
+          ? OnboardingSummaryCard(store: store)
+          : OnboardingCard(store: store),
+    ),
+  );
+
+  Widget _message(
+    SoloChatMessage m, {
+    String? textOverride,
+    bool partial = false,
+  }) {
     if (m.fromUser) {
       return Padding(
         padding: EdgeInsets.only(bottom: rpx(22)),
@@ -444,7 +699,11 @@ class _SoloChatPageState extends State<SoloChatPage> {
     if (m.kind == 'assistant') {
       return Padding(
         padding: EdgeInsets.only(bottom: rpx(22)),
-        child: _assistantMessage(m),
+        child: _assistantMessage(
+          m,
+          textOverride: textOverride,
+          partial: partial,
+        ),
       );
     }
     final taskId = '${m.data['taskId'] ?? ''}';
@@ -734,8 +993,54 @@ class _SoloChatPageState extends State<SoloChatPage> {
   );
 }
 
+/// Fade + tiny upward slide used whenever a message / onboarding card enters.
+/// Keyed by message id so later store updates (card state, market data) never
+/// replay the entrance animation.
+class _RevealIn extends StatefulWidget {
+  const _RevealIn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<_RevealIn> createState() => _RevealInState();
+}
+
+class _RevealInState extends State<_RevealIn>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, .035),
+          end: Offset.zero,
+        ).animate(curved),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class _TypingRow extends StatelessWidget {
-  const _TypingRow();
+  const _TypingRow({this.label = '正在整理…'});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -752,7 +1057,7 @@ class _TypingRow extends StatelessWidget {
         ),
         SizedBox(width: rpx(12)),
         Text(
-          '正在整理…',
+          label,
           style: TextStyle(fontSize: rpx(23), color: SoloColor.secondary),
         ),
       ],
