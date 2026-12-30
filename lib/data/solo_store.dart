@@ -583,6 +583,13 @@ class SoloStore extends ChangeNotifier {
   /// onboarding card can resync its local draft state without losing edits.
   int onboardingPatchRevision = 0;
 
+  /// Set by the chat UI: onboarding visual updates caused by the assistant
+  /// (chat patch or the manual “完成建档” handoff) wait until that reply bubble
+  /// has finished revealing — agent speaks first, then the card changes.
+  /// Direct Store callers and unit tests keep the immediate semantics.
+  bool deferOnboardingVisuals = false;
+  Map<String, dynamic>? _pendingOnboardingCompletion;
+
   List<WeeklySlot> weeklySlots = [];
   List<SoloTask> tasks = [];
   List<SoloReminder> reminders = [];
@@ -919,6 +926,26 @@ class SoloStore extends ChangeNotifier {
     required List<String> reds,
     bool announce = true,
   }) {
+    final total = slots.fold<double>(0, (sum, s) => sum + s.hours);
+    final look = selectedSkills.isEmpty ? '你的技能' : selectedSkills.join('、');
+    final handoff =
+        '好，心里有数了。接下来只帮你盯$look，低于 ¥${minRate.round()}/h 或不靠谱的我先替你挡掉，'
+        '这 ${_fmtHours(total)} 小时慢慢挑着来。我先去帮你看一圈，有合适的马上叫你。';
+    // Chat UI: let the handoff bubble finish revealing before the card folds
+    // into its summary. A second click while pending is ignored.
+    if (deferOnboardingVisuals && announce && !onboarded) {
+      if (_pendingOnboardingCompletion != null) return;
+      _pendingOnboardingCompletion = {
+        'skills': [...selectedSkills],
+        'slots': [...slots],
+        'minRate': minRate,
+        'reds': [...reds],
+      };
+      _addAssistant(handoff);
+      _persist();
+      notifyListeners();
+      return;
+    }
     skills = [...selectedSkills];
     weeklySlots = [...slots];
     minHourlyRate = minRate;
@@ -927,16 +954,43 @@ class SoloStore extends ChangeNotifier {
     onboardingFilled = {'skills', 'time', 'rate', 'reds'};
     onboardingStep = 2;
     onboardingPatchRevision++;
-    final total = slots.fold<double>(0, (sum, s) => sum + s.hours);
-    final look = skills.isEmpty ? '你的技能' : skills.join('、');
-    if (announce) {
-      _addAssistant(
-        '好，心里有数了。接下来只帮你盯$look，低于 $minRateText 或不靠谱的我先替你挡掉，'
-        '这 ${_fmtHours(total)} 小时慢慢挑着来。我先去帮你看一圈，有合适的马上叫你。',
-      );
-    }
+    if (announce) _addAssistant(handoff);
     _persist();
     notifyListeners();
+  }
+
+  /// Commit onboarding visuals that were held back while their assistant
+  /// bubble was still typing. Returns true when something changed.
+  bool commitPendingOnboardingVisuals() {
+    var changed = false;
+    for (final m in List<SoloChatMessage>.from(chat)) {
+      if (m.kind != 'assistant') continue;
+      final raw = m.data['_pendingOnboardingPatch'];
+      if (raw is! Map) continue;
+      m.data.remove('_pendingOnboardingPatch');
+      if (onboarded) continue;
+      final outcome = applyOnboardingPatch(Map<String, dynamic>.from(raw));
+      if (outcome.completed) m.data['onboardingCompleted'] = true;
+      changed = true;
+    }
+    final pending = _pendingOnboardingCompletion;
+    if (pending != null) {
+      _pendingOnboardingCompletion = null;
+      skills = [...(pending['skills'] as List).cast<String>()];
+      weeklySlots = [...(pending['slots'] as List).cast<WeeklySlot>()];
+      minHourlyRate = (pending['minRate'] as num).toDouble();
+      redLines = [...(pending['reds'] as List).cast<String>()];
+      onboarded = true;
+      onboardingFilled = {'skills', 'time', 'rate', 'reds'};
+      onboardingStep = 2;
+      onboardingPatchRevision++;
+      changed = true;
+    }
+    if (changed) {
+      _persist();
+      notifyListeners();
+    }
+    return changed;
   }
 
   // ---- onboarding drafts (filled by the card or by chat onboardingPatch) -----
@@ -2042,9 +2096,15 @@ class SoloStore extends ChangeNotifier {
     }
     if (result.search != null) assistant.data['search'] = result.search;
     if (!onboarded && result.onboardingPatch != null) {
-      final outcome = applyOnboardingPatch(result.onboardingPatch!);
       assistant.data['onboardingPatch'] = result.onboardingPatch;
-      if (outcome.completed) assistant.data['onboardingCompleted'] = true;
+      if (deferOnboardingVisuals) {
+        // The chat view commits this after the reply bubble has been revealed,
+        // so the onboarding card no longer changes before the agent speaks.
+        assistant.data['_pendingOnboardingPatch'] = result.onboardingPatch;
+      } else {
+        final outcome = applyOnboardingPatch(result.onboardingPatch!);
+        if (outcome.completed) assistant.data['onboardingCompleted'] = true;
+      }
     }
     final card = result.card;
     if (card != null) {
@@ -2396,8 +2456,16 @@ class SoloStore extends ChangeNotifier {
     final m = _messageById(messageId);
     if (m == null || m.kind != 'guardrail') return false;
     if (m.data['scriptShown'] == true) return false;
+    final script = '${m.data['script'] ?? ''}'.trim();
     m.data['scriptShown'] = true;
     m.data['state'] = 'script';
+    // Agent speaks first; the chat UI holds the card's expansion until this
+    // bubble has finished revealing.
+    _addAssistant(
+      script.isEmpty
+          ? '好，拒单话术我帮你拟好了，放在上面的卡片里，可以直接复制。'
+          : '好，拒单话术我帮你拟好了，放在上面的卡片里，可以直接复制：\n\n$script',
+    );
     _persist();
     notifyListeners();
     return true;

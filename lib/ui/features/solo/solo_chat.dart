@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -60,11 +61,18 @@ class _SoloChatPageState extends State<SoloChatPage> {
   bool _entranceDone = false;
   bool _revealBusy = false;
 
+  // Card content is held at its previous snapshot while a freshly added
+  // assistant bubble is still revealing; the card updates only after the agent
+  // has spoken. This covers confirm / keep / reminder / guardrail-script actions.
+  final Map<String, Map<String, dynamic>> _cardSnapshots = {};
+  final Set<String> _heldCards = <String>{};
+
   SoloStore get store => widget.store;
 
   @override
   void initState() {
     super.initState();
+    store.deferOnboardingVisuals = true;
     store.addListener(_onStore);
     _input.addListener(_onInput);
     for (final m in store.chat) {
@@ -93,6 +101,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
 
   @override
   void dispose() {
+    store.deferOnboardingVisuals = false;
     store.removeListener(_onStore);
     _input.removeListener(_onInput);
     _hintTimer?.cancel();
@@ -112,6 +121,54 @@ class _SoloChatPageState extends State<SoloChatPage> {
     _toEndSoon();
   }
 
+  Map<String, dynamic> _copyCardData(Map<String, dynamic> data) =>
+      Map<String, dynamic>.from(jsonDecode(jsonEncode(data)) as Map);
+
+  void _syncCardSnapshots({required bool pendingAssistant}) {
+    final cards = store.chat
+        .where((m) => m.isCard && _revealed.contains(m.id))
+        .toList();
+    if (pendingAssistant) {
+      for (final m in cards) {
+        if (_heldCards.contains(m.id)) continue;
+        final snapshot = _cardSnapshots[m.id];
+        if (snapshot == null) {
+          _cardSnapshots[m.id] = _copyCardData(m.data);
+        } else if (jsonEncode(snapshot) != jsonEncode(m.data)) {
+          // Something changed the card in the same tick as a new assistant
+          // bubble: keep showing the old snapshot until that bubble has spoken.
+          _heldCards.add(m.id);
+        }
+      }
+    } else if (!_revealBusy && _typingId == null) {
+      // No assistant reveal in flight: card changes (market quote, reason
+      // chips, dismiss state) are direct interactions and show immediately.
+      for (final m in cards) {
+        _cardSnapshots[m.id] = _copyCardData(m.data);
+      }
+      final ids = cards.map((m) => m.id).toSet();
+      final before = _heldCards.length;
+      _heldCards.removeWhere((id) => !ids.contains(id));
+      if (before != _heldCards.length && mounted) setState(() {});
+    }
+  }
+
+  void _releaseHeldCards() {
+    if (_heldCards.isEmpty) return;
+    final ids = _heldCards.toList();
+    _heldCards.clear();
+    for (final m in store.chat) {
+      if (m.isCard && ids.contains(m.id)) {
+        _cardSnapshots[m.id] = _copyCardData(m.data);
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _commitPendingOnboardingVisuals() {
+    if (store.commitPendingOnboardingVisuals()) _toEndSoon();
+  }
+
   void _syncRevealWithStore() {
     final fresh = <SoloChatMessage>[];
     for (final m in store.chat) {
@@ -123,6 +180,9 @@ class _SoloChatPageState extends State<SoloChatPage> {
       fresh.add(m);
     }
     if (fresh.isEmpty) {
+      final pendingAssistant =
+          _queue.isNotEmpty || _typingId != null || _revealBusy;
+      _syncCardSnapshots(pendingAssistant: pendingAssistant);
       if (!_entranceLoading && !_revealBusy && _queue.isNotEmpty) {
         _advanceReveal();
       }
@@ -134,6 +194,12 @@ class _SoloChatPageState extends State<SoloChatPage> {
       _flushRevealForUser();
       return;
     }
+    final pendingAssistant =
+        _queue.isNotEmpty ||
+        _typingId != null ||
+        _revealBusy ||
+        fresh.any((m) => !m.fromUser);
+    _syncCardSnapshots(pendingAssistant: pendingAssistant);
     for (final m in fresh) {
       _queue.add(m.id);
       _queued.add(m.id);
@@ -154,13 +220,20 @@ class _SoloChatPageState extends State<SoloChatPage> {
     _typingRunes = 0;
     _queue.clear();
     _queued.clear();
+    _heldCards.clear();
     _revealed.addAll(store.chat.map((m) => m.id));
+    for (final m in store.chat) {
+      if (m.isCard) _cardSnapshots[m.id] = _copyCardData(m.data);
+    }
     _entranceLoading = false;
     _entranceDone = true;
     _revealBusy = false;
     _needOnboarding = false;
     _onboardingShown = true;
     if (mounted) setState(() {});
+    // Any onboarding visual waiting for an interrupted bubble must be applied
+    // now, otherwise the next turn would see stale skills / gaps.
+    _commitPendingOnboardingVisuals();
   }
 
   void _advanceReveal() {
@@ -181,6 +254,8 @@ class _SoloChatPageState extends State<SoloChatPage> {
         });
         return;
       }
+      _releaseHeldCards();
+      _commitPendingOnboardingVisuals();
       if (!_entranceDone) {
         _entranceDone = true;
         setState(() {});
@@ -204,6 +279,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
     final m = store.chat.firstWhere((m) => m.id == nextId);
     _revealBusy = true;
     _revealed.add(nextId);
+    if (m.isCard) _cardSnapshots[nextId] = _copyCardData(m.data);
     // Seed welcome and freshly generated replies type out; restored old
     // assistant turns just fade in so replaying a long history stays quick.
     final typewriter =
@@ -385,12 +461,25 @@ class _SoloChatPageState extends State<SoloChatPage> {
       final partial = typing
           ? String.fromCharCodes(m.text.runes.take(_typingRunes))
           : null;
+      final held = m.isCard && _heldCards.contains(m.id);
+      final snapshot = held ? _cardSnapshots[m.id] : null;
+      final shown = snapshot == null
+          ? m
+          : SoloChatMessage(
+              id: m.id,
+              kind: m.kind,
+              text: m.text,
+              data: snapshot,
+            );
       rows.add(
         KeyedSubtree(
           key: ValueKey('row-${m.id}'),
           child: _RevealIn(
             key: ValueKey('reveal-${m.id}'),
-            child: _message(m, textOverride: partial, partial: typing),
+            child: IgnorePointer(
+              ignoring: held,
+              child: _message(shown, textOverride: partial, partial: typing),
+            ),
           ),
         ),
       );

@@ -617,8 +617,13 @@ void main() {
     expect(s.showGuardrailScript(card.id), isTrue);
     expect(card.data['scriptShown'], true);
     expect('${card.data['script']}', contains('¥1,000'));
+    expect(s.chat.last.kind, 'assistant');
+    expect(s.chat.last.text, contains('拒单话术我帮你拟好了'));
+    expect(s.chat.last.text, contains('¥1,000'));
     expect(card.data['scriptShown'], true);
     expect(s.keepGuardrail(card.id), isTrue);
+    expect(s.chat.last.kind, 'assistant');
+    expect(s.chat.last.text, contains('原排期保持不变'));
     expect(card.data['state'], 'kept');
     expect(s.tasks.length, before);
   });
@@ -956,6 +961,81 @@ void main() {
       expect(restored.onboardingStep, 0);
       expect(restored.onboardingPatchRevision, 0);
       expect(restored.availableBalance, 4150);
+    },
+  );
+  test(
+    'chat UI can defer onboarding patch until the assistant bubble is revealed',
+    () async {
+      final s = fresh();
+      final llm = _FakeLlm([
+        SoloLlmReply(
+          '好，我记下了你的技能和底线。',
+          onboardingPatch: {
+            'skills': ['电商详情页设计'],
+            'minHourlyRate': 250,
+            'rejectRules': ['无定金'],
+          },
+        ),
+      ]);
+      s.llm = llm;
+      s.deferOnboardingVisuals = true;
+      await s.submitText('我擅长电商详情页，底线 250，无定金不接');
+      expect(s.chat.last.kind, 'assistant');
+      expect(s.chat.last.text, contains('好，我记下了你的技能和底线'));
+      expect(s.chat.last.data['_pendingOnboardingPatch'], isA<Map<String, dynamic>>());
+      // Nothing on the onboarding card changes before the bubble is revealed.
+      expect(s.skills, ['电商详情页设计', '品牌 Logo / VI', '独立站 UI']);
+      expect(s.minHourlyRate, 200);
+      expect(s.onboardingFilled.contains('skills'), isFalse);
+      expect(s.onboardingPatchRevision, 0);
+
+      expect(s.commitPendingOnboardingVisuals(), isTrue);
+      expect(s.skills, ['电商详情页设计']);
+      expect(s.minHourlyRate, 250);
+      expect(s.redLines, ['无定金']);
+      expect(s.onboardingFilled.contains('skills'), isTrue);
+      expect(s.onboardingPatchRevision, 1);
+      expect(s.chat.last.data.containsKey('_pendingOnboardingPatch'), isFalse);
+      expect(s.commitPendingOnboardingVisuals(), isFalse);
+    },
+  );
+
+  test(
+    'chat UI can defer manual onboarding completion until its handoff bubble',
+    () async {
+      final s = fresh();
+      s.deferOnboardingVisuals = true;
+      final before = s.chat.length;
+      s.completeOnboarding(
+        selectedSkills: ['电商详情页设计'],
+        slots: s.weeklySlots,
+        minRate: 250,
+        reds: ['无定金'],
+        announce: true,
+      );
+      expect(s.chat.length, before + 1);
+      expect(s.chat.last.kind, 'assistant');
+      expect(s.chat.last.text, contains('好，心里有数了'));
+      // Card stays editable/incomplete while the handoff bubble is revealing.
+      expect(s.onboarded, isFalse);
+      expect(s.minHourlyRate, 200);
+      // A second finish while pending must not append a duplicate handoff.
+      s.completeOnboarding(
+        selectedSkills: ['电商详情页设计'],
+        slots: s.weeklySlots,
+        minRate: 250,
+        reds: ['无定金'],
+        announce: true,
+      );
+      expect(s.chat.length, before + 1);
+
+      expect(s.commitPendingOnboardingVisuals(), isTrue);
+      expect(s.onboarded, isTrue);
+      expect(s.minHourlyRate, 250);
+      expect(s.skills, ['电商详情页设计']);
+      expect(s.redLines, ['无定金']);
+      expect(s.onboardingFilled, {'skills', 'time', 'rate', 'reds'});
+      expect(s.commitPendingOnboardingVisuals(), isFalse);
     },
   );
 }
