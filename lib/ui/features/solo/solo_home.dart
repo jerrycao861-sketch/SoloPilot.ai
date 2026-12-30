@@ -8,6 +8,7 @@ import '../../../data/services/prompt_inbox.dart';
 import '../../../data/solo_store.dart';
 import 'solo_chat.dart';
 import 'solo_pages.dart';
+import 'solo_ui.dart';
 
 /// The P0 five-tab shell: 有余 / 日程 / 任务 / 钱包 / 我的.
 ///
@@ -126,7 +127,9 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: store,
     builder: (context, _) => Scaffold(
-      backgroundColor: Colors.white,
+      // 有余 chat stays gallery-white; the four tool tabs sit on a whisper of
+      // warm grey so their pure-white cards can float.
+      backgroundColor: _tab == 0 ? Colors.white : SoloColor.tabCanvas,
       resizeToAvoidBottomInset: false,
       body: Center(
         child: ConstrainedBox(

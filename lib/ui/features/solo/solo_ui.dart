@@ -6,6 +6,7 @@ import '../../core/rpx.dart';
 /// semantic accents used by the new cards.
 abstract final class SoloColor {
   static const canvas = Color(0xffffffff);
+  static const tabCanvas = Color(0xfff7f6f3);
   static const ink = Color(0xff181a1f);
   static const secondary = Color(0xff5e626b);
   static const muted = Color(0xff94918a);
@@ -64,6 +65,63 @@ BoxDecoration soloCard({Color color = Colors.white, double radius = 22}) =>
           blurRadius: 22,
         ),
       ],
+    );
+
+/// Warm floating hero card used by the persistent tool tabs. It keeps the
+/// gallery-white chat alone; only 日程 / 任务 / 钱包 / 我的 use this elevation.
+BoxDecoration soloHeroCard() => BoxDecoration(
+  gradient: const LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFFFDFA), Color(0xFFFFFFFF)],
+    stops: [0.0, 0.36],
+  ),
+  borderRadius: BorderRadius.circular(22),
+  border: Border.all(
+    color: const Color.fromRGBO(24, 26, 31, 0.045),
+    width: 0.5,
+  ),
+  boxShadow: const [
+    BoxShadow(
+      color: Color.fromRGBO(32, 28, 22, 0.065),
+      blurRadius: 26,
+      offset: Offset(0, 8),
+    ),
+    BoxShadow(
+      color: Color.fromRGBO(32, 28, 22, 0.03),
+      blurRadius: 4,
+      offset: Offset(0, 1.5),
+    ),
+  ],
+);
+
+/// One white rounded container for an iOS inset-grouped list.
+BoxDecoration soloInsetGroupCard() => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(20),
+  border: Border.all(color: const Color.fromRGBO(24, 26, 31, 0.04), width: 0.5),
+  boxShadow: const [
+    BoxShadow(
+      color: Color.fromRGBO(32, 28, 22, 0.045),
+      blurRadius: 14,
+      offset: Offset(0, 3),
+    ),
+    BoxShadow(
+      color: Color.fromRGBO(32, 28, 22, 0.02),
+      blurRadius: 2,
+      offset: Offset(0, 1),
+    ),
+  ],
+);
+
+/// Hairline between rows inside [soloInsetGroupCard].
+Divider soloInsetDivider({double indent = 62, double endIndent = 16}) =>
+    Divider(
+      height: 1,
+      thickness: 0.5,
+      indent: indent,
+      endIndent: endIndent,
+      color: const Color(0xFFF4F1EC),
     );
 
 class SoloPill extends StatelessWidget {

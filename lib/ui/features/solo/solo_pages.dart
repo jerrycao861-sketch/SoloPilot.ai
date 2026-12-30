@@ -25,6 +25,33 @@ Color _taskPillBg(String s) => switch (s) {
   _ => SoloColor.soft,
 };
 
+/// iOS-style inset grouped list: one white rounded card, hairline separators
+/// between flat rows. Rows bring their own tap target + horizontal padding.
+class _InsetGroup extends StatelessWidget {
+  const _InsetGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: soloInsetGroupCard(),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Material(
+        color: Colors.white,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) soloInsetDivider(),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _CapacityCard extends StatelessWidget {
   const _CapacityCard({
     required this.store,
@@ -41,7 +68,7 @@ class _CapacityCard extends StatelessWidget {
     final assigned = store.assignedHours;
     final unassigned = store.unassignedHours;
     return Container(
-      decoration: soloCard(radius: 24),
+      decoration: soloHeroCard(),
       padding: EdgeInsets.all(rpx(26)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,7 +274,7 @@ class SoloSchedulePage extends StatelessWidget {
                 ),
                 if (upcoming.isEmpty)
                   Container(
-                    decoration: soloCard(radius: 20),
+                    decoration: soloInsetGroupCard(),
                     padding: EdgeInsets.all(rpx(26)),
                     child: Column(
                       children: [
@@ -278,15 +305,16 @@ class SoloSchedulePage extends StatelessWidget {
                     ),
                   )
                 else
-                  for (final t in upcoming)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: rpx(12)),
-                      child: SoloTaskTile(
-                        task: t,
-                        showTime: true,
-                        onTap: () => onOpenTask(t.id),
-                      ),
-                    ),
+                  _InsetGroup(
+                    children: [
+                      for (final t in upcoming)
+                        SoloTaskTile(
+                          task: t,
+                          showTime: true,
+                          onTap: () => onOpenTask(t.id),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -376,97 +404,95 @@ class SoloTaskTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final time = taskWhenFor(task);
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(rpx(22)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(rpx(22)),
-        child: Container(
-          padding: EdgeInsets.all(rpx(20)),
-          decoration: soloCard(radius: 22).copyWith(boxShadow: const []),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SoloTaskMark(label: task.title.characters.first),
-              SizedBox(width: rpx(14)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            task.title,
-                            style: TextStyle(
-                              fontSize: rpx(25),
-                              fontWeight: FontWeight.w700,
-                              color: SoloColor.ink,
-                              height: 1.3,
-                            ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(rpx(32), rpx(22), rpx(30), rpx(22)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SoloTaskMark(label: task.title.characters.first),
+            SizedBox(width: rpx(14)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          task.title,
+                          style: TextStyle(
+                            fontSize: rpx(25),
+                            fontWeight: FontWeight.w700,
+                            color: SoloColor.ink,
+                            height: 1.3,
                           ),
                         ),
-                        SizedBox(width: rpx(8)),
-                        SoloPill(
-                          taskStatusLabel(task.status),
-                          fg: _taskPillFg(task.status),
-                          bg: _taskPillBg(task.status),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: rpx(7)),
-                    Text(
-                      '${task.source} · 折算 ¥${task.hourlyRate.round()}/h',
-                      style: TextStyle(
-                        fontSize: rpx(20),
-                        color: SoloColor.secondary,
-                        fontWeight: FontWeight.w500,
                       ),
+                      SizedBox(width: rpx(8)),
+                      SoloPill(
+                        taskStatusLabel(task.status),
+                        fg: _taskPillFg(task.status),
+                        bg: _taskPillBg(task.status),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: rpx(7)),
+                  Text(
+                    '${task.source} · 折算 ¥${task.hourlyRate.round()}/h',
+                    style: TextStyle(
+                      fontSize: rpx(20),
+                      color: SoloColor.secondary,
+                      fontWeight: FontWeight.w500,
                     ),
-                    SizedBox(height: rpx(7)),
-                    Row(
-                      children: [
-                        Icon(
-                          showTime
-                              ? Icons.schedule_rounded
-                              : Icons.person_outline_rounded,
-                          size: rpx(20),
-                          color: SoloColor.muted,
-                        ),
-                        SizedBox(width: rpx(5)),
-                        Expanded(
+                  ),
+                  SizedBox(height: rpx(7)),
+                  Row(
+                    children: [
+                      Icon(
+                        showTime
+                            ? Icons.schedule_rounded
+                            : Icons.person_outline_rounded,
+                        size: rpx(20),
+                        color: SoloColor.muted,
+                      ),
+                      SizedBox(width: rpx(5)),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Text(
                             showTime ? time : '${task.client} · $time',
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
                             style: TextStyle(
                               fontSize: rpx(20),
                               color: SoloColor.secondary,
                             ),
                           ),
                         ),
-                        SizedBox(width: rpx(8)),
-                        Text(
-                          yuan(task.price),
-                          style: tabular(
-                            size: 24,
-                            weight: FontWeight.w800,
-                            color:
-                                task.status == taskSettled ||
-                                    task.status == taskAwaitingSettlement
-                                ? SoloColor.coral
-                                : SoloColor.ink,
-                          ),
+                      ),
+                      SizedBox(width: rpx(8)),
+                      Text(
+                        yuan(task.price),
+                        style: tabular(
+                          size: 24,
+                          weight: FontWeight.w800,
+                          color:
+                              task.status == taskSettled ||
+                                  task.status == taskAwaitingSettlement
+                              ? SoloColor.coral
+                              : SoloColor.ink,
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              ?trailing,
-            ],
-          ),
+            ),
+            ?trailing,
+          ],
         ),
       ),
     );
@@ -578,7 +604,7 @@ class _SoloTasksPageState extends State<SoloTasksPage> {
               children: [
                 if (rows.isEmpty)
                   Container(
-                    decoration: soloCard(radius: 20),
+                    decoration: soloInsetGroupCard(),
                     padding: EdgeInsets.all(rpx(28)),
                     child: Text(
                       '这一栏还没有任务。',
@@ -590,15 +616,16 @@ class _SoloTasksPageState extends State<SoloTasksPage> {
                     ),
                   )
                 else
-                  for (final t in rows)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: rpx(12)),
-                      child: SoloTaskTile(
-                        task: t,
-                        showTime: false,
-                        onTap: () => widget.onOpenTask(t.id),
-                      ),
-                    ),
+                  _InsetGroup(
+                    children: [
+                      for (final t in rows)
+                        SoloTaskTile(
+                          task: t,
+                          showTime: false,
+                          onTap: () => widget.onOpenTask(t.id),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -673,131 +700,125 @@ class SoloWalletPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  decoration: soloCard(radius: 24),
-                  padding: EdgeInsets.all(rpx(26)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  decoration: soloHeroCard(),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            '可提现',
-                            style: TextStyle(
-                              fontSize: rpx(21),
-                              color: SoloColor.muted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const Spacer(),
-                          GestureDetector(
-                            onTap: onOpenBills,
-                            behavior: HitTestBehavior.opaque,
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: rpx(12),
-                                vertical: rpx(7),
-                              ),
-                              decoration: BoxDecoration(
-                                color: SoloColor.soft,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '收支明细 ${store.billsCount} 笔',
-                                    style: tabular(
-                                      size: 19,
-                                      weight: FontWeight.w700,
-                                      color: SoloColor.secondary,
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: rpx(21),
-                                    color: SoloColor.secondary,
-                                  ),
+                      Positioned(
+                        top: -rpx(54),
+                        right: -rpx(44),
+                        width: rpx(270),
+                        height: rpx(270),
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  Color.fromRGBO(255, 212, 146, 0.22),
+                                  Color.fromRGBO(255, 212, 146, 0.0),
                                 ],
+                                stops: const [0.0, 1.0],
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                      SizedBox(height: rpx(4)),
-                      Text(
-                        yuan(store.availableBalance),
-                        style: tabular(
-                          size: 62,
-                          weight: FontWeight.w800,
-                          color: SoloColor.ink,
                         ),
                       ),
-                      SizedBox(height: rpx(16)),
-                      Container(height: 1, color: SoloColor.hairline),
-                      SizedBox(height: rpx(16)),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _WalletStat(
-                              label: '待结算（待收尾款）',
-                              value: yuan(store.pendingBalance),
-                              color: SoloColor.coral,
+                      Padding(
+                        padding: EdgeInsets.all(rpx(26)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '可提现',
+                              style: TextStyle(
+                                fontSize: rpx(21),
+                                color: SoloColor.muted,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: rpx(48),
-                            color: SoloColor.hairline,
-                          ),
-                          Expanded(
-                            child: _WalletStat(
-                              label: '本月预计总计',
-                              value: yuan(store.expectedTotal),
-                              color: SoloColor.ink,
+                            SizedBox(height: rpx(4)),
+                            Text(
+                              yuan(store.availableBalance),
+                              style: tabular(
+                                size: 62,
+                                weight: FontWeight.w800,
+                                color: SoloColor.ink,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: rpx(18)),
-                      Row(
-                        children: [
-                          Text(
-                            '本月收入目标 ${yuan(store.monthlyGoal, cents: false)}',
-                            style: TextStyle(
-                              fontSize: rpx(20),
-                              color: SoloColor.secondary,
-                              fontWeight: FontWeight.w600,
+                            SizedBox(height: rpx(16)),
+                            Container(
+                              height: 1,
+                              color: const Color(0xFFF4F1EC),
                             ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '已到账 ${store.goalProgress}%',
-                            style: tabular(
-                              size: 20,
-                              weight: FontWeight.w800,
-                              color: SoloColor.teal,
+                            SizedBox(height: rpx(16)),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _WalletStat(
+                                    label: '待结算（待收尾款）',
+                                    value: yuan(store.pendingBalance),
+                                    color: SoloColor.coral,
+                                  ),
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: rpx(48),
+                                  color: const Color(0xFFF4F1EC),
+                                ),
+                                Expanded(
+                                  child: _WalletStat(
+                                    label: '本月预计总计',
+                                    value: yuan(store.expectedTotal),
+                                    color: SoloColor.ink,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: rpx(8)),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: (store.availableBalance / store.monthlyGoal)
-                              .clamp(0, 1),
-                          minHeight: rpx(8),
-                          backgroundColor: SoloColor.soft,
-                          color: SoloColor.teal,
-                        ),
-                      ),
-                      SizedBox(height: rpx(8)),
-                      Text(
-                        '已到账 ${yuan(store.availableBalance)} + 待结算 ${yuan(store.pendingBalance)} = 本月预计 ${yuan(store.expectedTotal)}',
-                        style: TextStyle(
-                          fontSize: rpx(18.5),
-                          color: SoloColor.muted,
-                          height: 1.4,
+                            SizedBox(height: rpx(18)),
+                            Row(
+                              children: [
+                                Text(
+                                  '本月收入目标 ${yuan(store.monthlyGoal, cents: false)}',
+                                  style: TextStyle(
+                                    fontSize: rpx(20),
+                                    color: SoloColor.secondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  '已到账 ${store.goalProgress}%',
+                                  style: tabular(
+                                    size: 20,
+                                    weight: FontWeight.w800,
+                                    color: SoloColor.teal,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: rpx(8)),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value:
+                                    (store.availableBalance / store.monthlyGoal)
+                                        .clamp(0, 1),
+                                minHeight: rpx(8),
+                                backgroundColor: SoloColor.soft,
+                                color: SoloColor.teal,
+                              ),
+                            ),
+                            SizedBox(height: rpx(8)),
+                            Text(
+                              '已到账 ${yuan(store.availableBalance)} + 待结算 ${yuan(store.pendingBalance)} = 本月预计 ${yuan(store.expectedTotal)}',
+                              style: TextStyle(
+                                fontSize: rpx(18.5),
+                                color: SoloColor.muted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -823,22 +844,29 @@ class SoloWalletPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                for (final bill in bills)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: rpx(10)),
-                    child: SoloBillTile(
-                      bill: bill,
-                      onTap: () => onOpenTask(bill.task.id),
+                if (bills.isEmpty)
+                  Container(
+                    decoration: soloInsetGroupCard(),
+                    padding: EdgeInsets.all(rpx(26)),
+                    child: Text(
+                      '还没有收支记录',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: rpx(23),
+                        color: SoloColor.muted,
+                      ),
                     ),
+                  )
+                else
+                  _InsetGroup(
+                    children: [
+                      for (final bill in bills)
+                        SoloBillTile(
+                          bill: bill,
+                          onTap: () => onOpenTask(bill.task.id),
+                        ),
+                    ],
                   ),
-                SizedBox(height: rpx(18)),
-                SoloButton(
-                  label: '查看全部收支明细（${store.billsCount} 笔）',
-                  kind: SoloButtonKind.outline,
-                  onPressed: onOpenBills,
-                  height: 44,
-                  fontSize: 22,
-                ),
               ],
             ),
           ),
@@ -887,70 +915,60 @@ class SoloBillTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(rpx(18)),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(rpx(18)),
-      child: Container(
-        padding: EdgeInsets.all(rpx(17)),
-        decoration: soloCard(radius: 18).copyWith(boxShadow: const []),
-        child: Row(
-          children: [
-            Container(
-              width: rpx(48),
-              height: rpx(48),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: bill.received
-                    ? SoloColor.greenSoft
-                    : SoloColor.coralSoft,
-                borderRadius: BorderRadius.circular(rpx(14)),
-              ),
-              child: Icon(
-                bill.received
-                    ? Icons.south_west_rounded
-                    : Icons.schedule_rounded,
-                size: rpx(24),
-                color: bill.received ? SoloColor.green : SoloColor.coral,
-              ),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(rpx(40), rpx(24), rpx(30), rpx(24)),
+      child: Row(
+        children: [
+          Container(
+            width: rpx(54),
+            height: rpx(54),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bill.received ? SoloColor.greenSoft : SoloColor.coralSoft,
+              borderRadius: BorderRadius.circular(rpx(16)),
             ),
-            SizedBox(width: rpx(12)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    bill.title,
-                    style: TextStyle(
-                      fontSize: rpx(24),
-                      fontWeight: FontWeight.w700,
-                      color: SoloColor.ink,
-                    ),
+            child: Icon(
+              bill.received ? Icons.south_west_rounded : Icons.schedule_rounded,
+              size: rpx(26),
+              color: bill.received ? SoloColor.green : SoloColor.coral,
+            ),
+          ),
+          SizedBox(width: rpx(23)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bill.title,
+                  style: TextStyle(
+                    fontSize: rpx(24),
+                    fontWeight: FontWeight.w700,
+                    color: SoloColor.ink,
                   ),
-                  SizedBox(height: rpx(5)),
-                  Text(
-                    '${bill.timeLabel} · ${bill.status}',
-                    style: TextStyle(
-                      fontSize: rpx(19),
-                      color: SoloColor.secondary,
-                    ),
+                ),
+                SizedBox(height: rpx(5)),
+                Text(
+                  '${bill.timeLabel} · ${bill.status}',
+                  style: TextStyle(
+                    fontSize: rpx(19),
+                    color: SoloColor.secondary,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            SizedBox(width: rpx(8)),
-            Text(
-              '+${yuan(bill.amount)}',
-              style: tabular(
-                size: 24,
-                weight: FontWeight.w800,
-                color: bill.received ? SoloColor.ink : SoloColor.coral,
-              ),
+          ),
+          SizedBox(width: rpx(8)),
+          Text(
+            '+${yuan(bill.amount)}',
+            style: tabular(
+              size: 24,
+              weight: FontWeight.w800,
+              color: bill.received ? SoloColor.ink : SoloColor.coral,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
@@ -971,7 +989,7 @@ class SoloBillsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final bills = store.bills;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: SoloColor.tabCanvas,
       body: SafeArea(
         top: false,
         child: Column(
@@ -989,7 +1007,7 @@ class SoloBillsPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Container(
-                      decoration: soloCard(radius: 22),
+                      decoration: soloHeroCard(),
                       padding: EdgeInsets.all(rpx(22)),
                       child: Row(
                         children: [
@@ -1016,13 +1034,28 @@ class SoloBillsPage extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: rpx(18)),
-                    for (final b in bills)
-                      Padding(
-                        padding: EdgeInsets.only(bottom: rpx(10)),
-                        child: SoloBillTile(
-                          bill: b,
-                          onTap: () => onOpenTask(b.task.id),
+                    if (bills.isEmpty)
+                      Container(
+                        decoration: soloInsetGroupCard(),
+                        padding: EdgeInsets.all(rpx(26)),
+                        child: Text(
+                          '还没有收支记录',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: rpx(23),
+                            color: SoloColor.muted,
+                          ),
                         ),
+                      )
+                    else
+                      _InsetGroup(
+                        children: [
+                          for (final b in bills)
+                            SoloBillTile(
+                              bill: b,
+                              onTap: () => onOpenTask(b.task.id),
+                            ),
+                        ],
                       ),
                   ],
                 ),
@@ -1062,7 +1095,7 @@ class SoloMinePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                decoration: soloCard(radius: 24),
+                decoration: soloHeroCard(),
                 padding: EdgeInsets.all(rpx(24)),
                 child: Column(
                   children: [
@@ -1158,26 +1191,30 @@ class SoloMinePage extends StatelessWidget {
                 ),
               ),
               SizedBox(height: rpx(22)),
-              _MineEntry(
-                icon: Icons.assignment_ind_outlined,
-                title: '我的接活偏好',
-                subtitle:
-                    '每周 ${hourText(store.delegatedHours)} 小时 · 底线 ${yuan(store.minHourlyRate, cents: false)}/h · ${store.skills.length} 项技能',
-                onTap: onOpenDelegation,
-              ),
-              SizedBox(height: rpx(10)),
-              _MineEntry(
-                icon: Icons.edit_calendar_outlined,
-                title: '调整可接活时间',
-                subtitle: store.sortedWeeklySlots.map((s) => s.label).join('、'),
-                onTap: onAdjust,
-              ),
-              SizedBox(height: rpx(10)),
-              _MineEntry(
-                icon: Icons.info_outline_rounded,
-                title: '关于这个作品',
-                subtitle: '个人经营副驾的设计说明与演示边界',
-                onTap: onOpenAbout,
+              _InsetGroup(
+                children: [
+                  _MineEntry(
+                    icon: Icons.assignment_ind_outlined,
+                    title: '我的接活偏好',
+                    subtitle:
+                        '每周 ${hourText(store.delegatedHours)} 小时 · 底线 ${yuan(store.minHourlyRate, cents: false)}/h · ${store.skills.length} 项技能',
+                    onTap: onOpenDelegation,
+                  ),
+                  _MineEntry(
+                    icon: Icons.edit_calendar_outlined,
+                    title: '调整可接活时间',
+                    subtitle: store.sortedWeeklySlots
+                        .map((s) => s.label)
+                        .join('、'),
+                    onTap: onAdjust,
+                  ),
+                  _MineEntry(
+                    icon: Icons.info_outline_rounded,
+                    title: '关于这个作品',
+                    subtitle: '个人经营副驾的设计说明与演示边界',
+                    onTap: onOpenAbout,
+                  ),
+                ],
               ),
               SizedBox(height: rpx(18)),
               TextButton(
@@ -1238,60 +1275,54 @@ class _MineEntry extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(rpx(20)),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(rpx(20)),
-      child: Container(
-        padding: EdgeInsets.all(rpx(18)),
-        decoration: soloCard(radius: 20).copyWith(boxShadow: const []),
-        child: Row(
-          children: [
-            Container(
-              width: rpx(46),
-              height: rpx(46),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: SoloColor.soft,
-                borderRadius: BorderRadius.circular(rpx(13)),
-              ),
-              child: Icon(icon, size: rpx(24), color: SoloColor.ink),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(rpx(40), rpx(26), rpx(30), rpx(26)),
+      child: Row(
+        children: [
+          Container(
+            width: rpx(54),
+            height: rpx(54),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: SoloColor.soft,
+              borderRadius: BorderRadius.circular(rpx(16)),
             ),
-            SizedBox(width: rpx(12)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: rpx(25),
-                      fontWeight: FontWeight.w700,
-                      color: SoloColor.ink,
-                    ),
+            child: Icon(icon, size: rpx(26), color: SoloColor.ink),
+          ),
+          SizedBox(width: rpx(23)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: rpx(25),
+                    fontWeight: FontWeight.w700,
+                    color: SoloColor.ink,
                   ),
-                  SizedBox(height: rpx(4)),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: rpx(19),
-                      color: SoloColor.secondary,
-                    ),
+                ),
+                SizedBox(height: rpx(4)),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: rpx(19),
+                    color: SoloColor.secondary,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: rpx(26),
-              color: SoloColor.muted,
-            ),
-          ],
-        ),
+          ),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: rpx(26),
+            color: SoloColor.muted,
+          ),
+        ],
       ),
     ),
   );

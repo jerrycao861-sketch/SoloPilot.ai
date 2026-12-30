@@ -46,7 +46,7 @@
 - 三个入口的 `<head>` 最顶部（`<meta charset>` 之后、所有 `<link>` / `<script>` 之前）都加入同一段迁移脚本：`landing/index.html`（根路径）、`landing/home.html`（PC 官网）、`web/index.html`（构建后为 `app/index.html`）；`meta charset` 已前置，避免中文编码问题。
 - 只要 `location.hostname.endsWith('github.io')`，就剥离 `/SoloPilot.ai` 前缀并保留剩余 path + search + hash，`location.replace('https://solopilot-ai.top' + …)`。`solopilot-ai.top` / `www.solopilot-ai.top` / 本地 host 都不触发，绝无死循环；`github.io` 上的根路径分流脚本会抢先 return，不会再把迁移目标覆盖成相对路径 `./home.html`。
 - 新增回归测试（`tool/showcase.test.mjs`）：三文件迁移脚本必须先于任何 link/script；覆盖 `/`、无尾斜杠、`/home.html?…#…`、`/app/?guest=1&flow=login#…`、目标域不触发、www 不触发、本地不触发、根 router 在 github.io 不再二次跳转。
-- 构建产物 `build/site/index.html`、`build/site/home.html`、`build/site/app/index.html` 已逐个头检查：迁移脚本均在第一个 `<link>`/`<script>` 之前。当前测试 **45 项 Flutter + 25 项 Node**。
+- 构建产物 `build/site/index.html`、`build/site/home.html`、`build/site/app/index.html` 已逐个头检查：迁移脚本均在第一个 `<link>`/`<script>` 之前。当前测试 **51 项 Flutter + 25 项 Node**。
 
 ## P0：全链路一致性
 
@@ -130,7 +130,7 @@
 - **收窄 Demo 快捷规则**：只有三句官网固定剧本原句（忽略空白）或显式 `presetId` 才走本地固定卡；其它自由报价统一 `_parseDynamicQuoteText`（优先「一共/总工时」数字，严格 `总价÷总工时`）或模型输出；低于 Store 动态底线渲染动态 `guardrail`（`1000 元详情页 / 8h / 6 轮 → ¥125/h`），达标渲染 `opportunity`，不再套用海报 `12.5h/¥80/h` 或周六话术。
 - **遗忘机制**：`SoloMemory` 增加 `source`（seed/ai/dismiss）；AI 记忆被 `×` 删除（或撤销）时写入 `forgottenMemories`（最近 10 条）；再次主动声明同一内容才移除。快照注入 `forgottenMemories`，Prompt 增加绝不主动提及/引用/推荐的硬约束，并在 Worker 侧用 `filterForgottenHistory` 从旧对话历史中滤掉相关轮次，防止历史复读。
 - **交互细节**：点「暂不安排」先只展开原因胶囊与「跳过」，不追加气泡、不把卡片滚出视口；点原因或跳过（或直接发下一条消息）后才追加确认回复。`本月赚了多少 + 还有哪笔尾款没收` 同时命中收入与尾款时走 `_answerIncomeAndArrears`，一段话合并到账/目标/待收明细并弹尾款卡。
-- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**45 项 Flutter + 25 项 Node 测试**通过。
+- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**51 项 Flutter + 25 项 Node 测试**通过。
 
 ### 5. 其它 P0 修正
 
@@ -143,6 +143,17 @@
 - 输入框沿用参考图的白色胶囊（麦克风 + 三横线菜单 + 有字时发送键），底部 Tab 放大图标/字号。
 - 数据改动后刷新页面仍在；网关「重置演示」→ `?reset=<时间戳>` → Store 恢复初始预置态并从 URL 清掉 reset 参数。
 - 首屏加载：静态资源 SW 只缓存带 hash 的 main/assets/CanvasKit/字体，`index.html` 与 `version.json` 永远网络（no-store）；字体策略见上方「移动端首屏急救」。手机裸链 / 扫码默认免登；PC 官网右侧真机 / 全屏新窗口走 `guest=0&flow=login` 的欢迎开屏 → 登录完整流程（见上方「PC 演示登录全流程」）；`?guest=0` 同样保留欢迎开屏 → 登录。
+
+### 6. 常驻工具 Tab 卡片景深与阴影体系精修（2026-12-30）
+
+- 日程 / 任务 / 钱包 / 我的四个工具 Tab 画布统一 `#F7F6F3`（`SoloColor.tabCanvas`，由 `SoloHomeShell` 按 Tab 切换；「有余」聊天仍为纯白）。底部导航保持原样。
+- 新增三层共享视觉 token（`solo_ui.dart`）：
+  - `soloHeroCard()`：圆角 22、`#FFFDFA → #FFFFFF` top-center 渐变（stops 0 / 0.36）、`rgba(24,26,31,.045)` 0.5px 边框、暖棕双层阴影 `0.065 / blur 26 / y8` + `0.03 / blur 4 / y1.5`。用于日程顶部概览、钱包「可提现」资产卡、我的档案卡，以及钱包「收支明细」页顶部摘要。
+  - `soloInsetGroupCard()`：纯白圆角 20、`rgba(24,26,31,.04)` 0.5px 边框、暖棕双层阴影 `0.045 / blur 14 / y3` + `0.02 / blur 2 / y1`。
+  - `soloInsetDivider()`：`height:1, thickness:.5, indent:62, endIndent:16, #F4F1EC`；行内容与 62 缩进对齐（左侧图标列 + 文案起于约 61–62）。
+- 分组列表改为一张大卡：任务页当前筛选结果、日程「接下来」、钱包「收支明细」4 笔、我的三项配置入口、以及「收支明细」全页；行改为无边框平铺 + 分隔线，整行仍可点击。任务长时间文案改用 `FittedBox.scaleDown`，避免分组后时间/客户被截断。
+- 钱包资产卡右上角叠加 `rgba(255,212,146,.22)→0` 径向暖杏微光；移除资产卡右上角的「收支明细 4 笔 ›」胶囊与底部「查看全部收支明细（4 笔）」长按钮，只保留「收支明细 · 4 笔」标题右侧「查看全部 ›」。
+- 回归：新增 `test/ui/solo_tabs_style_test.dart` 6 项（token 数值、四工具 Tab 画布与聊天纯白、分组条数、钱包去重）；**51 项 Flutter + 25 项 Node 测试**全过；390×844 本地截图 0 报错，分组行/账单/配置入口点击仍正常跳转。
 
 ## 工程结构
 
