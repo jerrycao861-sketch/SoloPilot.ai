@@ -499,61 +499,63 @@ class _SoloChatPageState extends State<SoloChatPage> {
     return Column(
       children: [
         SizedBox(height: top + 16),
-        Padding(
-          padding: EdgeInsets.only(bottom: rpx(4)),
-          child: Column(
-            children: [
-              SizedBox.square(
-                dimension: 56,
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x10201c16),
-                        offset: Offset(0, 4),
-                        blurRadius: 18,
-                      ),
-                    ],
-                  ),
-                  child: SoloPilotMascot(
-                    variant: MascotVariant.icon,
-                    size: 56,
-                    showIconBackground: false,
-                    interactive: false,
-                  ),
+        Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFDF8),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: const Color.fromRGBO(24, 26, 31, 0.05),
+                  width: 0.5,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '有余',
-                    style: TextStyle(
-                      fontSize: rpx(26),
-                      fontWeight: FontWeight.w800,
-                      color: SoloColor.ink,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: Color(0xff2d9b95),
-                      shape: BoxShape.circle,
-                    ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color.fromRGBO(32, 28, 22, 0.08),
+                    blurRadius: 18,
+                    offset: Offset(0, 5),
                   ),
                 ],
               ),
-            ],
-          ),
+              child: SoloPilotMascot(
+                variant: MascotVariant.icon,
+                size: 46,
+                showIconBackground: false,
+                interactive: false,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '有余',
+                  style: TextStyle(
+                    fontSize: rpx(26),
+                    fontWeight: FontWeight.w800,
+                    color: SoloColor.ink,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: Color(0xff2d9b95),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         Expanded(
           child: ListView(
             controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
             children: rows,
           ),
         ),
@@ -847,7 +849,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
   }
 
   Widget _quickMenu() => Container(
-    margin: EdgeInsets.fromLTRB(rpx(24), 0, rpx(24), rpx(8)),
+    margin: const EdgeInsets.fromLTRB(18, 0, 18, 8),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(rpx(22)),
@@ -963,7 +965,7 @@ class _SoloChatPageState extends State<SoloChatPage> {
     final hasText = _input.text.trim().isNotEmpty;
     return Container(
       color: Colors.white,
-      padding: EdgeInsets.fromLTRB(rpx(28), rpx(6), rpx(28), rpx(10)),
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -987,12 +989,15 @@ class _SoloChatPageState extends State<SoloChatPage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(rpx(52)),
-              border: Border.all(color: SoloColor.hairline),
+              border: Border.all(
+                color: const Color.fromRGBO(24, 26, 31, 0.06),
+                width: 0.5,
+              ),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x0c201c16),
-                  offset: Offset(0, 3),
-                  blurRadius: 16,
+                  color: Color.fromRGBO(32, 28, 22, 0.075),
+                  blurRadius: 22,
+                  offset: Offset(0, 6),
                 ),
               ],
             ),

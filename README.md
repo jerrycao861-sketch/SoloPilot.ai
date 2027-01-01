@@ -46,7 +46,7 @@
 - 三个入口的 `<head>` 最顶部（`<meta charset>` 之后、所有 `<link>` / `<script>` 之前）都加入同一段迁移脚本：`landing/index.html`（根路径）、`landing/home.html`（PC 官网）、`web/index.html`（构建后为 `app/index.html`）；`meta charset` 已前置，避免中文编码问题。
 - 只要 `location.hostname.endsWith('github.io')`，就剥离 `/SoloPilot.ai` 前缀并保留剩余 path + search + hash，`location.replace('https://solopilot-ai.top' + …)`。`solopilot-ai.top` / `www.solopilot-ai.top` / 本地 host 都不触发，绝无死循环；`github.io` 上的根路径分流脚本会抢先 return，不会再把迁移目标覆盖成相对路径 `./home.html`。
 - 新增回归测试（`tool/showcase.test.mjs`）：三文件迁移脚本必须先于任何 link/script；覆盖 `/`、无尾斜杠、`/home.html?…#…`、`/app/?guest=1&flow=login#…`、目标域不触发、www 不触发、本地不触发、根 router 在 github.io 不再二次跳转。
-- 构建产物 `build/site/index.html`、`build/site/home.html`、`build/site/app/index.html` 已逐个头检查：迁移脚本均在第一个 `<link>`/`<script>` 之前。当前测试 **51 项 Flutter + 25 项 Node**。
+- 构建产物 `build/site/index.html`、`build/site/home.html`、`build/site/app/index.html` 已逐个头检查：迁移脚本均在第一个 `<link>`/`<script>` 之前。当前测试 **54 项 Flutter + 26 项 Node**。
 
 ## P0：全链路一致性
 
@@ -130,7 +130,7 @@
 - **收窄 Demo 快捷规则**：只有三句官网固定剧本原句（忽略空白）或显式 `presetId` 才走本地固定卡；其它自由报价统一 `_parseDynamicQuoteText`（优先「一共/总工时」数字，严格 `总价÷总工时`）或模型输出；低于 Store 动态底线渲染动态 `guardrail`（`1000 元详情页 / 8h / 6 轮 → ¥125/h`），达标渲染 `opportunity`，不再套用海报 `12.5h/¥80/h` 或周六话术。
 - **遗忘机制**：`SoloMemory` 增加 `source`（seed/ai/dismiss）；AI 记忆被 `×` 删除（或撤销）时写入 `forgottenMemories`（最近 10 条）；再次主动声明同一内容才移除。快照注入 `forgottenMemories`，Prompt 增加绝不主动提及/引用/推荐的硬约束，并在 Worker 侧用 `filterForgottenHistory` 从旧对话历史中滤掉相关轮次，防止历史复读。
 - **交互细节**：点「暂不安排」先只展开原因胶囊与「跳过」，不追加气泡、不把卡片滚出视口；点原因或跳过（或直接发下一条消息）后才追加确认回复。`本月赚了多少 + 还有哪笔尾款没收` 同时命中收入与尾款时走 `_answerIncomeAndArrears`，一段话合并到账/目标/待收明细并弹尾款卡。
-- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**51 项 Flutter + 25 项 Node 测试**通过。
+- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**54 项 Flutter + 26 项 Node 测试**通过。
 
 ### 5. 其它 P0 修正
 
@@ -139,7 +139,7 @@
 - 「快捷对话」改成对话内的面板，不再用悬浮 Tooltip 盖住底部导航「我的」。
 - 「关于这个作品」页重写文案、底部留白 `96px`，固定「开始体验」按钮不再盖住卡片；旧业务配图已全部移除。
 - 主聊天页头部改为透明背景的 56px 领航员矢量本体（移除米色方底/棕边），顶部 `padding-top: 16px`、与「有余」间距 8px，删除副标题并在标题旁加 6px `#2D9B95` 在线点；开场/AI 正文 15px、`line-height: 1.62`、左右 20px；输入框占位 `问问有余，或说说想接的活...`。
-- 建档卡改为 20px 圆角、`1px #EFECE6` 边与柔暖投影；进度条改 2.5px 青绿细条；技能/时薪/红线选中胶囊统一 `#F5F2EC` + `1.5px #181A1F` 描边 + 深炭黑字（未选中白底 `#E8E4DC` 边 + `#5E626B` 字），仅底部 `下一步 / 完成建档` 保留深炭黑实心主按钮。
+- 建档卡改为 20px 圆角、`1px #EFECE6` 边与柔暖投影；进度条改 2.5px 青绿细条；技能/时薪/红线胶囊已按 2027-01-01 精修：全圆角 999、选中 `#E9F7F5` 底 + `#1D7A74` 字 + `1px #B8E5E1` 边，未选 `#F6F5F2` 底 + `#5A5650` 字 + `0.5px #ECE8E0` 边（不再有粗黑描边），仅底部 `下一步 / 完成建档` 保留深炭黑实心主按钮。
 - 输入框沿用参考图的白色胶囊（麦克风 + 三横线菜单 + 有字时发送键），底部 Tab 放大图标/字号。
 - 数据改动后刷新页面仍在；网关「重置演示」→ `?reset=<时间戳>` → Store 恢复初始预置态并从 URL 清掉 reset 参数。
 - 首屏加载：静态资源 SW 只缓存带 hash 的 main/assets/CanvasKit/字体，`index.html` 与 `version.json` 永远网络（no-store）；字体策略见上方「移动端首屏急救」。手机裸链 / 扫码默认免登；PC 官网右侧真机 / 全屏新窗口走 `guest=0&flow=login` 的欢迎开屏 → 登录完整流程（见上方「PC 演示登录全流程」）；`?guest=0` 同样保留欢迎开屏 → 登录。
@@ -153,7 +153,16 @@
   - `soloInsetDivider()`：`height:1, thickness:.5, indent:62, endIndent:16, #F4F1EC`；行内容与 62 缩进对齐（左侧图标列 + 文案起于约 61–62）。
 - 分组列表改为一张大卡：任务页当前筛选结果、日程「接下来」、钱包「收支明细」4 笔、我的三项配置入口、以及「收支明细」全页；行改为无边框平铺 + 分隔线，整行仍可点击。任务长时间文案改用 `FittedBox.scaleDown`，避免分组后时间/客户被截断。
 - 钱包资产卡右上角叠加 `rgba(255,212,146,.22)→0` 径向暖杏微光；移除资产卡右上角的「收支明细 4 笔 ›」胶囊与底部「查看全部收支明细（4 笔）」长按钮，只保留「收支明细 · 4 笔」标题右侧「查看全部 ›」。
-- 回归：新增 `test/ui/solo_tabs_style_test.dart` 6 项（token 数值、四工具 Tab 画布与聊天纯白、分组条数、钱包去重）；**51 项 Flutter + 25 项 Node 测试**全过；390×844 本地截图 0 报错，分组行/账单/配置入口点击仍正常跳转。
+- 回归：新增 `test/ui/solo_tabs_style_test.dart`（token 数值、四工具 Tab 画布与聊天纯白、分组条数、钱包去重、底部安全区白底）；**51 项 Flutter + 25 项 Node 测试**全过；390×844 本地截图 0 报错，分组行/账单/配置入口点击仍正常跳转。
+
+### 7. 主对话页 / 建档卡片精修 + iOS 安全区修复（2027-01-01）
+
+- **建档胶囊**：技能 / 底线时薪 / 红线统一 `BorderRadius.circular(999)`，`horizontal:14, vertical:8`，Wrap `spacing:8, runSpacing:8`；选中 `#E9F7F5` 底 + `#1D7A74` w600 字 + `1px #B8E5E1` 边，未选 `#F6F5F2` 底 + `#5A5650` 字 + `0.5px #ECE8E0` 边；彻底移除 1.5px 黑框。
+- **信息减法**：删除第 1 步「可多选…」解释与「自己说一个」标题行；自定义技能输入改为内嵌胶囊（`#F7F6F3`、圆角 12、无描边，placeholder `补充其他擅长方向，如：小红书封面设计`，右侧白底 `0.5px` 暖边「添加」按钮）；删除「已选 N 项」。第 2 步只保留问题、实时小时汇总、时间网格；第 3 步只保留问题、底线时薪 / 拒接红线选项；第 2/3 步的解释段与底部汇总文案移除，嵌入时间网格的说明行也不再重复显示（独立调整时间弹窗仍保留）；建档卡内边距统一 `EdgeInsets.fromLTRB(18, 18, 18, 18)`。
+- **主对话对齐**：ListView 左右 `18`（`fromLTRB(18,20,18,22)`），快捷菜单与输入胶囊同步 18，欢迎正文、用户气泡、嵌入卡片左边缘严格对齐；顶部头像换为 52×52 圆底 `#FFFDF8` + `rgba(24,26,31,.05)` 0.5px 边 + `rgba(32,28,22,.08)` blur18/y5 轻投影；「有余 •」与开场白间隔 20px。
+- **悬浮输入胶囊**：`rgba(24,26,31,.06)` 0.5px 边 + `rgba(32,28,22,.075)` blur22/y6 悬浮阴影，外层底部留白 10px 至 TabBar。
+- **iOS 底部安全区（上白下黄）**：`app/index.html` viewport 加 `viewport-fit=cover`，`theme-color` 与 `html, body` 改 `#ffffff`，`manifest.json` 的 `background_color/theme_color` 改白；`hideBoot()` 移除遮罩后设置 html/body 内联白底，并把 `theme-color` 切 `#fefefe`→rAF 切回 `#ffffff` 强制 Safari 重采样。底部 TabBar 外层改用 `Container(color: #FFFFFF)` 包在 `SafeArea(top:false)` 外侧，安全区始终纯白；顶部 `theme-color` 在「有余」与工具 Tab/详情页/About 间动态同步（聊天/详情白，工具 Tab `#F7F6F3`）。
+- **回归**：新增 `test/ui/solo_chat_polish_test.dart` 2 项（18px 对齐 / 头像底座 / 输入胶囊 / 卡片内边距；胶囊色值与信息减法、三步骤文案）与底部安全区白底 widget 测试、`tool/showcase.test.mjs` 安全区 meta/重采样断言；**54 项 Flutter + 26 项 Node 测试**全过。390×844 实测：步骤 1/2/3 排版、选中/未选、添加自定义技能、主题色切换 0 报错。
 
 ## 工程结构
 

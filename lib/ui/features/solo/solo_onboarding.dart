@@ -272,7 +272,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
         : (_reds.isNotEmpty && _rateValid);
     return Container(
       decoration: _onboardingCardDecoration(),
-      padding: EdgeInsets.all(rpx(28)),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -376,7 +376,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
           else if (_step == 1)
             ..._slotsStep(total, assigned)
           else
-            ..._rateStep(total),
+            ..._rateStep(),
           SizedBox(height: rpx(20)),
           Row(
             children: [
@@ -438,19 +438,10 @@ class _OnboardingCardState extends State<OnboardingCard> {
         color: SoloColor.ink,
       ),
     ),
-    SizedBox(height: rpx(6)),
-    Text(
-      '可多选，常见方向都在下面；没找到合适的，就自己说一个。',
-      style: TextStyle(
-        fontSize: rpx(21),
-        color: SoloColor.secondary,
-        height: 1.45,
-      ),
-    ),
-    SizedBox(height: rpx(14)),
+    const SizedBox(height: 12),
     Wrap(
-      spacing: rpx(10),
-      runSpacing: rpx(10),
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (final skill in _allSkills)
           _Choice(
@@ -472,39 +463,16 @@ class _OnboardingCardState extends State<OnboardingCard> {
           ),
       ],
     ),
-    SizedBox(height: rpx(14)),
-    Row(
-      children: [
-        Icon(Icons.edit_outlined, size: rpx(20), color: SoloColor.secondary),
-        SizedBox(width: rpx(5)),
-        Text(
-          '自己说一个',
-          style: TextStyle(
-            fontSize: rpx(22),
-            fontWeight: FontWeight.w700,
-            color: SoloColor.ink,
-          ),
-        ),
-        SizedBox(width: rpx(8)),
-        Expanded(
-          child: Text(
-            '你擅长的不在上面？直接写下来。',
-            style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
-          ),
-        ),
-      ],
-    ),
-    SizedBox(height: rpx(8)),
-    Row(
-      children: [
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(rpx(14)),
-              border: Border.all(color: SoloColor.hairline),
-            ),
-            padding: EdgeInsets.symmetric(horizontal: rpx(14)),
+    const SizedBox(height: 12),
+    Container(
+      padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F6F3),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
             child: TextField(
               controller: _skillCtrl,
               enabled: !_busy,
@@ -514,28 +482,49 @@ class _OnboardingCardState extends State<OnboardingCard> {
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: rpx(14)),
-                hintText: '比如：小红书封面设计',
+                contentPadding: EdgeInsets.symmetric(vertical: rpx(12)),
+                hintText: '补充其他擅长方向，如：小红书封面设计',
                 hintStyle: TextStyle(fontSize: rpx(21), color: SoloColor.muted),
               ),
             ),
           ),
-        ),
-        SizedBox(width: rpx(8)),
-        SoloButton(
-          label: '添加',
-          kind: SoloButtonKind.outline,
-          expand: false,
-          height: 44,
-          fontSize: 21,
-          onPressed: _busy ? null : _addCustomSkill,
-        ),
-      ],
-    ),
-    SizedBox(height: rpx(12)),
-    Text(
-      '已选 ${_skills.length} 项${_customSkills.isEmpty ? '' : ' · 其中 ${_customSkills.length} 项是你自己说的'}',
-      style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
+          const SizedBox(width: 6),
+          Semantics(
+            button: true,
+            enabled: !_busy,
+            label: '添加自定义擅长方向',
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              child: InkWell(
+                onTap: _busy ? null : _addCustomSkill,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFFFF),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color.fromRGBO(24, 26, 31, 0.08),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Text(
+                    '添加',
+                    style: TextStyle(
+                      fontSize: rpx(22),
+                      fontWeight: FontWeight.w700,
+                      color: SoloColor.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   ];
 
@@ -548,16 +537,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
         color: SoloColor.ink,
       ),
     ),
-    SizedBox(height: rpx(6)),
-    Text(
-      '在下面点选或长按拖选你每周能空出来的时间，半小时一格。',
-      style: TextStyle(
-        fontSize: rpx(21),
-        color: SoloColor.secondary,
-        height: 1.45,
-      ),
-    ),
-    SizedBox(height: rpx(12)),
+    const SizedBox(height: 12),
     Container(
       padding: EdgeInsets.symmetric(horizontal: rpx(16), vertical: rpx(12)),
       decoration: BoxDecoration(
@@ -587,7 +567,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
         ],
       ),
     ),
-    SizedBox(height: rpx(12)),
+    const SizedBox(height: 12),
     Container(
       // Internal scrolling: on a 390×844 first screen this keeps the
       // 上一步 / 下一步 row above the composer instead of pushing it below.
@@ -608,14 +588,9 @@ class _OnboardingCardState extends State<OnboardingCard> {
         onChanged: _onAvailability,
       ),
     ),
-    SizedBox(height: rpx(10)),
-    Text(
-      '已选 ${formatHours(total)} 小时/周，会实时同步到日程、我的接活偏好和调整时间弹窗。',
-      style: TextStyle(fontSize: rpx(19), color: SoloColor.muted, height: 1.45),
-    ),
   ];
 
-  List<Widget> _rateStep(double total) => [
+  List<Widget> _rateStep() => [
     Text(
       '什么价以下、什么情况，\n先替你挡掉？',
       style: TextStyle(
@@ -625,16 +600,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
         height: 1.35,
       ),
     ),
-    SizedBox(height: rpx(6)),
-    Text(
-      '挑一个你的底线时薪。低于它，或者碰到下面这些情况，我会先提醒你，不擅自改你的排期。',
-      style: TextStyle(
-        fontSize: rpx(21),
-        color: SoloColor.secondary,
-        height: 1.45,
-      ),
-    ),
-    SizedBox(height: rpx(14)),
+    const SizedBox(height: 12),
     Text(
       '底线时薪',
       style: TextStyle(
@@ -643,10 +609,10 @@ class _OnboardingCardState extends State<OnboardingCard> {
         color: SoloColor.ink,
       ),
     ),
-    SizedBox(height: rpx(8)),
+    const SizedBox(height: 8),
     Wrap(
-      spacing: rpx(10),
-      runSpacing: rpx(10),
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (final r in _rateOptions)
           _Choice(
@@ -679,14 +645,13 @@ class _OnboardingCardState extends State<OnboardingCard> {
     ),
     if (_customRate)
       Padding(
-        padding: EdgeInsets.only(top: rpx(10)),
+        padding: const EdgeInsets.only(top: 10),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(rpx(14)),
-            border: Border.all(color: SoloColor.hairline),
+            color: const Color(0xFFF7F6F3),
+            borderRadius: BorderRadius.circular(12),
           ),
-          padding: EdgeInsets.symmetric(horizontal: rpx(14)),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: TextField(
             controller: _rateCtrl,
             enabled: !_busy,
@@ -709,24 +674,19 @@ class _OnboardingCardState extends State<OnboardingCard> {
           ),
         ),
       ),
-    SizedBox(height: rpx(16)),
+    const SizedBox(height: 16),
     Text(
-      '哪些情况，你想让我直接帮你挡掉？',
+      '拒接红线',
       style: TextStyle(
         fontSize: rpx(21),
         fontWeight: FontWeight.w700,
         color: SoloColor.ink,
       ),
     ),
-    SizedBox(height: rpx(4)),
-    Text(
-      '拒接红线 · 可多选',
-      style: TextStyle(fontSize: rpx(19), color: SoloColor.muted),
-    ),
-    SizedBox(height: rpx(8)),
+    const SizedBox(height: 8),
     Wrap(
-      spacing: rpx(10),
-      runSpacing: rpx(10),
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (final red in _allReds)
           _Choice(
@@ -747,11 +707,6 @@ class _OnboardingCardState extends State<OnboardingCard> {
                   },
           ),
       ],
-    ),
-    SizedBox(height: rpx(14)),
-    Text(
-      '底线 ${_rateValid ? '${yuan(_rate, cents: false)}/h' : '待填写'} · ${_skills.length} 项技能 · 每周 ${hourText(total)} 小时',
-      style: TextStyle(fontSize: rpx(20), color: SoloColor.muted, height: 1.5),
     ),
   ];
 }
@@ -807,27 +762,35 @@ class _Choice extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: selected ? const Color(0xfff5f2ec) : Colors.white,
-    borderRadius: BorderRadius.circular(rpx(16)),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(rpx(16)),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: rpx(18), vertical: rpx(13)),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(rpx(16)),
-          border: Border.all(
-            color: selected ? SoloColor.ink : const Color(0xffe8e4dc),
-            width: selected ? 1.5 : 1,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: selected ? const Color(0xFFE9F7F5) : const Color(0xFFF6F5F2),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFFB8E5E1)
+                  : const Color(0xFFECE8E0),
+              width: selected ? 1 : 0.5,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: rpx(22),
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            color: selected ? SoloColor.ink : SoloColor.secondary,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: rpx(22),
+              fontWeight: FontWeight.w600,
+              color: selected
+                  ? const Color(0xFF1D7A74)
+                  : const Color(0xFF5A5650),
+            ),
           ),
         ),
       ),

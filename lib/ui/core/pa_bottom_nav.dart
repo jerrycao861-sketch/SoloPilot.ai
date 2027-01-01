@@ -18,28 +18,34 @@ class PaBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = ConversationStyle.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: style.canvas,
-        border: Border(
-          top: BorderSide(color: style.hairline, width: rpx(1)),
+    // The pure-white bottom chrome stays outside SafeArea so the TabBar's
+    // backdrop runs all the way under the iOS home indicator. The warm tool
+    // canvas must never leak into the bottom safe area (上白下黄).
+    return Container(
+      color: const Color(0xFFFFFFFF),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFFFF),
+          border: Border(
+            top: BorderSide(color: style.hairline, width: rpx(1)),
+          ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        // 桌面官网把 H5 放进手机外框时没有系统安全区；给底部圆角留出
-        // 呼吸空间，避免最下面的 tab 文字贴住边框。有系统安全区的
-        // 真机仍按系统值走，不会被额外垫高。
-        minimum: EdgeInsets.only(bottom: rpx(36)),
-        child: SizedBox(
-          height: rpx(112),
-          child: Row(
-            children: [
-              for (var i = 0; i < _labels.length; i++)
-                Expanded(
-                  child: _item(i, active: i == index, style: style),
-                ),
-            ],
+        child: SafeArea(
+          top: false,
+          // 桌面官网把 H5 放进手机外框时没有系统安全区；给底部圆角留出
+          // 呼吸空间，避免最下面的 tab 文字贴住边框。有系统安全区的
+          // 真机仍按系统值走，不会被额外垫高。
+          minimum: EdgeInsets.only(bottom: rpx(36)),
+          child: SizedBox(
+            height: rpx(112),
+            child: Row(
+              children: [
+                for (var i = 0; i < _labels.length; i++)
+                  Expanded(
+                    child: _item(i, active: i == index, style: style),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -70,7 +76,7 @@ class PaBottomNav extends StatelessWidget {
               active: active,
               color: color,
               size: rpx(46),
-              background: style.canvas,
+              background: const Color(0xFFFFFFFF),
             ),
             SizedBox(height: rpx(7)),
             Text(

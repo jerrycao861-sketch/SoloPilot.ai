@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zhuanqiandazi/data/solo_store.dart';
 import 'package:zhuanqiandazi/data/solo_store_storage.dart';
+import 'package:zhuanqiandazi/ui/core/pa_bottom_nav.dart';
 import 'package:zhuanqiandazi/ui/features/solo/solo_home.dart';
 import 'package:zhuanqiandazi/ui/features/solo/solo_pages.dart';
 import 'package:zhuanqiandazi/ui/features/solo/solo_ui.dart';
@@ -102,6 +103,38 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+
+  testWidgets(
+    'bottom nav keeps a pure-white backdrop through the bottom safe area',
+    (tester) async {
+      clearSoloStore();
+      soloStore.reset();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: SoloHomeShell(onLogout: () async {})),
+      );
+      await tester.pump();
+
+      final nav = find.byType(PaBottomNav);
+      expect(nav, findsOneWidget);
+      expect(tester.getSize(nav).height, greaterThan(85));
+      final safe = find
+          .descendant(of: nav, matching: find.byType(SafeArea))
+          .first;
+      // The white Container is outside SafeArea, so it covers the 34px bottom
+      // inset instead of leaving the warm canvas to show through.
+      final outer = tester.widgetList<Container>(
+        find.ancestor(of: safe, matching: find.byType(Container)),
+      );
+      expect(outer.any((c) => c.color == const Color(0xFFFFFFFF)), isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
 
   testWidgets('task filters merge their rows into one inset grouped card', (
     tester,

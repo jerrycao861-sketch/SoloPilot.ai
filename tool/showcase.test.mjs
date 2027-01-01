@@ -138,6 +138,29 @@ test('github.io entry heads migrate to solopilot-ai.top before any link/script; 
   );
 });
 
+test('app shell covers iOS safe areas with a white canvas and re-samples Safari chrome', () => {
+  const app = read('web/index.html');
+  assert.ok(
+    app.includes(
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">',
+    ),
+  );
+  assert.ok(app.includes('<meta name="theme-color" content="#ffffff">'));
+  assert.ok(
+    app.includes('html, body { margin: 0; min-height: 100%; background: #ffffff; }'),
+  );
+  const removeAt = app.indexOf('boot.parentNode.removeChild(boot)');
+  const htmlBgAt = app.indexOf("document.documentElement.style.background = '#ffffff';");
+  const bodyBgAt = app.indexOf("document.body.style.background = '#ffffff';");
+  assert.ok(removeAt > 0 && htmlBgAt > removeAt && bodyBgAt > htmlBgAt);
+  assert.ok(app.includes("tc.setAttribute('content', '#fefefe');"));
+  assert.ok(app.includes("tc.setAttribute('content', '#ffffff');"));
+  assert.ok(app.includes("requestAnimationFrame(function () { tc.setAttribute('content', '#ffffff'); });"));
+  const manifest = JSON.parse(read('web/manifest.json'));
+  assert.equal(manifest.background_color, '#ffffff');
+  assert.equal(manifest.theme_color, '#ffffff');
+});
+
 test('mobile root showcase has the brand hero, CTA and 3 previews within 200 KB', () => {
   assert.ok(showcase.includes('href="./app/?guest=1#/pages/splash/splash"'));
   assert.ok(showcase.includes('class="hero-art"'));

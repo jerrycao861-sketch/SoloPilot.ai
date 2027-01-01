@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/pa_bottom_nav.dart';
+import '../../../data/services/browser_theme.dart';
 import '../../../data/services/prompt_inbox.dart';
 import '../../../data/solo_store.dart';
 import 'solo_chat.dart';
@@ -35,6 +36,7 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
     super.initState();
     promptInbox.addListener(_onPrompt);
     store.addListener(_drain);
+    _syncThemeColor();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onPrompt();
       _drain();
@@ -43,6 +45,9 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
 
   @override
   void dispose() {
+    // Login / splash sit on a white canvas; never leave Safari's status bar
+    // sampling the tool-tab warm grey after the shell goes away.
+    setBrowserThemeColor('#FFFFFF');
     promptInbox.removeListener(_onPrompt);
     store.removeListener(_drain);
     _queue.clear();
@@ -71,10 +76,16 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
   void _selectTab(int index) {
     if (_tab == index) return;
     setState(() => _tab = index);
+    _syncThemeColor();
   }
 
-  void _openTask(String taskId) {
-    Navigator.of(context).push(
+  void _syncThemeColor() =>
+      setBrowserThemeColor(_tab == 0 ? '#FFFFFF' : '#F7F6F3');
+
+  Future<void> _openTask(String taskId) async {
+    // Task detail is gallery-white, unlike the tool tabs that open it.
+    setBrowserThemeColor('#FFFFFF');
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SoloTaskDetailPage(
           store: store,
@@ -83,10 +94,13 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
         ),
       ),
     );
+    if (mounted) _syncThemeColor();
   }
 
-  void _openBills() {
-    Navigator.of(context).push(
+  Future<void> _openBills() async {
+    // Bills is the warm-canvas wallet detail page.
+    setBrowserThemeColor('#F7F6F3');
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AnimatedBuilder(
           animation: store,
@@ -98,10 +112,12 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
         ),
       ),
     );
+    if (mounted) _syncThemeColor();
   }
 
-  void _openDelegation() {
-    Navigator.of(context).push(
+  Future<void> _openDelegation() async {
+    setBrowserThemeColor('#FFFFFF');
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AnimatedBuilder(
           animation: store,
@@ -113,6 +129,13 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
         ),
       ),
     );
+    if (mounted) _syncThemeColor();
+  }
+
+  Future<void> _openAbout() async {
+    setBrowserThemeColor('#FFFFFF');
+    await context.push('/pages/about');
+    if (mounted) _syncThemeColor();
   }
 
   void _openSlots() {
@@ -158,7 +181,7 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
                 store: store,
                 onOpenDelegation: _openDelegation,
                 onAdjust: _openSlots,
-                onOpenAbout: () => context.push('/pages/about'),
+                onOpenAbout: _openAbout,
                 onLogout: _logout,
               ),
             ],

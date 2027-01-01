@@ -235,21 +235,14 @@ class _WeeklyTimeSheetState extends State<WeeklyTimeSheet> {
             child: DelegationSheetHeader(title: widget.title),
           ),
         if (!widget.weeklyOnly) _Tabs(weekly: _weekly, onChanged: _setTab),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            rpx(widget.embedded ? 8 : 38),
-            rpx(widget.embedded ? 4 : 30),
-            rpx(widget.embedded ? 8 : 38),
-            rpx(widget.embedded ? 8 : 12),
-          ),
-          child: Text(
-            '每个时段至少选 2 小时，支持点选和长按拖选。',
-            style: TextStyle(
-              fontSize: rpx(widget.embedded ? 21 : 24),
-              color: Pa.secondary,
+        if (!widget.embedded)
+          Padding(
+            padding: EdgeInsets.fromLTRB(rpx(38), rpx(30), rpx(38), rpx(12)),
+            child: Text(
+              '每个时段至少选 2 小时，支持点选和长按拖选。',
+              style: TextStyle(fontSize: rpx(24), color: Pa.secondary),
             ),
           ),
-        ),
         if (widget.embedded)
           Expanded(
             child: SizedBox(
