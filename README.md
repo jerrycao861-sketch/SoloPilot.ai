@@ -16,7 +16,7 @@
 ## 移动端首屏急救（2026-12-30）
 
 - **根路径 `/` 不再把手机强跳 4.8 MB 的 `/app/`**：手机访问 `/` 直接看到轻量「产品图解演示」页（`landing/index.html`，单文件内联样式、无 iframe / PC JS / 外部字体）。首屏 = 品牌头图 + 核心价值 + 3 张关键交互预览（建档 / 真实时薪护栏 / 博查核价 × 动态记忆）+ 醒目主按钮「进入在线交互体验 →」与按钮下浅灰小字「首次加载约 3–4 MB」。首屏最终文案：角标「个人经营 Agent」/ 主标题「SoloPilot · 有余」/ 副标题「时间归自己，收入更有余」/ 正文「AI 替你全网筛出高时薪好单，自动核对市场行情与空闲档期 ——少花时间刷单算账，把每一份空闲变成高回报。」/ 4 枚胶囊「AI 委托筛单 · 实时行情核价 · 真实有效时薪 · 可控人机审批」（390 宽单行 4 个，≤350 宽自动 2×2）。只有用户点 CTA 才进入 `/app/?guest=1#/pages/splash/splash`。
-- **预算硬卡点**：实测展示页首屏资源（HTML + `mascot.webp` + 3 张 WebP 预览 + `version-check.js`）**162.8 KB 解码 / 约 148 KB 传输**，低于 200 KB；`mascot.webp` 16.6 KB（`mascot.png` 302 KB → WebP，原 PNG 已移除）。`tool/assemble_site.mjs` 每次构建都会复算并拒绝超过 200 KB 的构建。/app/ 加载超时兜底链接跳 `/?view=showcase`。
+- **预算硬卡点**：实测展示页首屏资源（HTML + `mascot.webp` + 3 张 WebP 预览 + `version-check.js`）**173.5 KB 资源计账 / 首屏实际约 149 KB 传输**（含 9.5 KB 主屏 apple-touch-icon 与 home.html 计账），低于 200 KB；`mascot.webp` 16.6 KB（`mascot.png` 302 KB → WebP，原 PNG 已移除）。`tool/assemble_site.mjs` 每次构建都会复算并拒绝超过 200 KB 的构建。/app/ 加载超时兜底链接跳 `/?view=showcase`。
 - **桌面官网保留**：PC 官网移到同目录 `home.html`；桌面访问 `/` 时由根页轻量脚本分流到 `home.html`（保留 query/hash），视觉与 iframe 真机 / 三剧本不变。`?view=landing` 强制 PC；`?view=showcase` 任意设备都看图解；`?embed=1` / iframe 内嵌沿用旧直入 `/app/`。
 - **字体与首屏下载**：移除 `/app/index.html` 的 `<link rel="preload" href="fonts/NotoSansCJKsc-Regular.otf">`；能走 webparagraph / TextCluster 的浏览器（系统原生 PingFang SC / 无衬线）完全不下载中文字库。CanvasKit 无法直接读取系统字体，因此其余移动端改为**首帧只等 185 KB `NotoSansCJKsc-Mobile.otf`（App 全量字符子集）**；`flutter-first-frame` 后再以独立 `fontFamilyFallback` family 后台补全 821 KB 的 GB2312 全量字库（不阻塞首帧，已验证「龚」等字正常回退，不再豆腐块）。桌面端仍加载完整字库。`fontFallbackBaseUrl` 改为同源 `fonts/fallback/`，**不再请求 Google Fonts CDN**；本地仅自托管 5.5 KB 的 Noto Sans Symbols 2 分片补 `✎ / ✦`，其余远程回退关闭；CJK 子集已从上游恢复 `≈ / ｜ / 渲 / ￥` 等此前缺失字形。
 - **`#boot` 兜底**：28 秒超时提示「加载较慢 · 点此刷新重试」下方常驻 **「或返回查看产品图解演示」**（`../?view=showcase`），加载失败/网络慢时也不会走入死胡同。
@@ -46,7 +46,7 @@
 - 三个入口的 `<head>` 最顶部（`<meta charset>` 之后、所有 `<link>` / `<script>` 之前）都加入同一段迁移脚本：`landing/index.html`（根路径）、`landing/home.html`（PC 官网）、`web/index.html`（构建后为 `app/index.html`）；`meta charset` 已前置，避免中文编码问题。
 - 只要 `location.hostname.endsWith('github.io')`，就剥离 `/SoloPilot.ai` 前缀并保留剩余 path + search + hash，`location.replace('https://solopilot-ai.top' + …)`。`solopilot-ai.top` / `www.solopilot-ai.top` / 本地 host 都不触发，绝无死循环；`github.io` 上的根路径分流脚本会抢先 return，不会再把迁移目标覆盖成相对路径 `./home.html`。
 - 新增回归测试（`tool/showcase.test.mjs`）：三文件迁移脚本必须先于任何 link/script；覆盖 `/`、无尾斜杠、`/home.html?…#…`、`/app/?guest=1&flow=login#…`、目标域不触发、www 不触发、本地不触发、根 router 在 github.io 不再二次跳转。
-- 构建产物 `build/site/index.html`、`build/site/home.html`、`build/site/app/index.html` 已逐个头检查：迁移脚本均在第一个 `<link>`/`<script>` 之前。当前测试 **54 项 Flutter + 26 项 Node**。
+- 构建产物 `build/site/index.html`、`build/site/home.html`、`build/site/app/index.html` 已逐个头检查：迁移脚本均在第一个 `<link>`/`<script>` 之前。当前测试 **54 项 Flutter + 27 项 Node**。
 
 ## P0：全链路一致性
 
@@ -130,7 +130,7 @@
 - **收窄 Demo 快捷规则**：只有三句官网固定剧本原句（忽略空白）或显式 `presetId` 才走本地固定卡；其它自由报价统一 `_parseDynamicQuoteText`（优先「一共/总工时」数字，严格 `总价÷总工时`）或模型输出；低于 Store 动态底线渲染动态 `guardrail`（`1000 元详情页 / 8h / 6 轮 → ¥125/h`），达标渲染 `opportunity`，不再套用海报 `12.5h/¥80/h` 或周六话术。
 - **遗忘机制**：`SoloMemory` 增加 `source`（seed/ai/dismiss）；AI 记忆被 `×` 删除（或撤销）时写入 `forgottenMemories`（最近 10 条）；再次主动声明同一内容才移除。快照注入 `forgottenMemories`，Prompt 增加绝不主动提及/引用/推荐的硬约束，并在 Worker 侧用 `filterForgottenHistory` 从旧对话历史中滤掉相关轮次，防止历史复读。
 - **交互细节**：点「暂不安排」先只展开原因胶囊与「跳过」，不追加气泡、不把卡片滚出视口；点原因或跳过（或直接发下一条消息）后才追加确认回复。`本月赚了多少 + 还有哪笔尾款没收` 同时命中收入与尾款时走 `_answerIncomeAndArrears`，一段话合并到账/目标/待收明细并弹尾款卡。
-- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**54 项 Flutter + 26 项 Node 测试**通过。
+- 压测自检（390×844 公网）：5 个验收 case 全部通过；`flutter analyze` 无问题，**54 项 Flutter + 27 项 Node 测试**通过。
 
 ### 5. 其它 P0 修正
 
@@ -166,7 +166,8 @@
   - TabBar 去掉历史 `36rpx` 最小底距（`SafeArea.minimum`），贴住真实视口底部；390×844 截图 TabBar 顶线/文字整体下移约 18.7px，外层纯白 Container 结构不变。
   - 上一版只在 `#boot` 移除时重采样；Flutter 自身开屏/登录仍是暖色，进入白色聊天后 Safari 底栏仍保留暖色。现 `SoloHomeShell` 首帧、每次 Tab/路由切页都调用 `setBrowserThemeColor(..., resample: true)`：先把 `theme-color` 切近白 `#fefefe/#fefefd` 并翻 `html/body` 内联背景，下一帧再写回目标色与白底；实测进入聊天、切钱包、切回聊天均产生 `#fefefe→#ffffff` / `#fefefd→#f7f6f3` 序列。
   - 补 `<meta name="apple-mobile-web-app-capable" content="yes">` + manifest `display: standalone`：iOS Safari 顶部 `solopilot-ai.top` 地址栏是系统 UI，网页无法移除；从 Safari「分享 → 添加到主屏幕」再以图标打开即无地址栏全屏版，头像直接位于最顶部。
-- **回归**：新增 `test/ui/solo_chat_polish_test.dart` 2 项（18px 对齐 / 头像底座 / 输入胶囊 / 卡片内边距；胶囊色值与信息减法、三步骤文案）与底部安全区白底 widget 测试、`tool/showcase.test.mjs` 安全区 meta/重采样断言；**54 项 Flutter + 26 项 Node 测试**全过。390×844 实测：步骤 1/2/3 排版、选中/未选、添加自定义技能、主题色切换 0 报错。
+  - 根路径 PWA 安装：新增 `landing/manifest.json`（`start_url: ./app/?guest=1`、`scope: ./`、`display: standalone`、192/512/maskable 图标）以及 `apple-touch-icon` / `apple-mobile-web-app-capable` 元信息；根分流在 standalone 模式直接 `location.replace('./app/?guest=1#/pages/splash/splash')`。从扫码首屏「添加到主屏幕」的新图标，会无地址栏直接进对话 App；此前的旧主屏幕图标打开仍会拉最新版（HTML 网络优先 + 新哈希资源），但要拿到全屏/新安全区，建议删除旧图标后从新域重新添加。
+- **回归**：新增 `test/ui/solo_chat_polish_test.dart` 2 项（18px 对齐 / 头像底座 / 输入胶囊 / 卡片内边距；胶囊色值与信息减法、三步骤文案）与底部安全区白底 widget 测试、`tool/showcase.test.mjs` 安全区 meta/重采样断言；**54 项 Flutter + 27 项 Node 测试**全过。390×844 实测：步骤 1/2/3 排版、选中/未选、添加自定义技能、主题色切换 0 报错。
 
 ## 工程结构
 

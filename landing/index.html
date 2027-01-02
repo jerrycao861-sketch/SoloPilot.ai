@@ -17,6 +17,11 @@
   <meta name="description" content="SoloPilot · 有余 — 个人经营 Agent。AI 替你全网筛出高时薪好单，自动核对市场行情与空闲档期——少花时间刷单算账，把每一份空闲变成高回报。">
   <meta name="theme-color" content="#FBF6EE">
   <meta name="solopilot-version" content="__SOLOPILOT_VERSION__">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SoloPilot 有余">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/webp" href="./assets/mascot.webp">
   <link rel="preload" as="image" href="./assets/mascot.webp">
   <link rel="preload" as="image" href="./assets/showcase/onboarding.webp">
@@ -32,6 +37,15 @@
       // On github.io the head migration script above already sends us to
       // solopilot-ai.top; bail out so this router cannot overwrite that target.
       if (location.hostname.endsWith('github.io')) return;
+      // 旧的主屏幕图标若仍落到根路径（早于 root manifest 添加），在 standalone
+      // 里直接进入完整交互 App，而不是停在产品图解页。
+      var standalone =
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        navigator.standalone === true;
+      if (standalone) {
+        window.location.replace('./app/?guest=1#/pages/splash/splash');
+        return;
+      }
       var params = new URLSearchParams(window.location.search);
       var view = params.get('view');
       if (view === 'showcase' || view === 'mobile') return;

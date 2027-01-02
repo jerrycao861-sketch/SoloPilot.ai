@@ -47,7 +47,7 @@ function runMigration(file, href) {
   return calls;
 }
 
-function runRouter({ href, mobile = true, embedded = false, ua }) {
+function runRouter({ href, mobile = true, embedded = false, standalone = false, ua }) {
   const calls = [];
   const parsed = new URL(href);
   const location = {
@@ -59,7 +59,11 @@ function runRouter({ href, mobile = true, embedded = false, ua }) {
   };
   const window = {
     location,
-    matchMedia: (query) => ({ matches: mobile && /max-width:\s*767px/.test(query) }),
+    matchMedia: (query) => ({
+      matches:
+        (standalone && /display-mode:\s*standalone/.test(query)) ||
+        (mobile && /max-width:\s*767px/.test(query)),
+    }),
     self: null,
     top: null,
   };
@@ -67,7 +71,10 @@ function runRouter({ href, mobile = true, embedded = false, ua }) {
   window.top = embedded ? {} : window;
   const context = {
     window,
-    navigator: { userAgent: ua ?? (mobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148' : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)') },
+    navigator: {
+      userAgent: ua ?? (mobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148' : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'),
+      standalone,
+    },
     location,
     URL,
     URLSearchParams,
@@ -79,6 +86,10 @@ function runRouter({ href, mobile = true, embedded = false, ua }) {
 test('mobile root stays on the lightweight showcase; only an explicit view=landing/embed leaves it', () => {
   const base = 'https://example.test/SoloPilot.ai/';
   assert.deepEqual(runRouter({ href: base, mobile: true }), []);
+  assert.deepEqual(
+    runRouter({ href: base, mobile: true, standalone: true }),
+    ['./app/?guest=1#/pages/splash/splash'],
+  );
   assert.deepEqual(runRouter({ href: base + '?guest=1', mobile: true }), []);
   assert.deepEqual(runRouter({ href: base + '?view=showcase', mobile: true }), []);
   assert.deepEqual(runRouter({ href: base + '?view=showcase', mobile: false }), []);
@@ -160,6 +171,26 @@ test('app shell covers iOS safe areas with a white canvas and re-samples Safari 
   const manifest = JSON.parse(read('web/manifest.json'));
   assert.equal(manifest.background_color, '#ffffff');
   assert.equal(manifest.theme_color, '#ffffff');
+});
+
+test('root showcase can be added to Home Screen and launches the app full-screen', () => {
+  assert.ok(showcase.includes('<link rel="manifest" href="./manifest.json">'));
+  assert.ok(showcase.includes('<meta name="apple-mobile-web-app-capable" content="yes">'));
+  assert.ok(showcase.includes('<meta name="apple-mobile-web-app-title" content="SoloPilot 有余">'));
+  assert.ok(
+    showcase.includes('<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">'),
+  );
+  assert.equal(existsSync(join(ROOT, 'landing/assets/apple-touch-icon.png')), true);
+  const manifest = JSON.parse(read('landing/manifest.json'));
+  assert.equal(manifest.start_url, './app/?guest=1');
+  assert.equal(manifest.scope, './');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.background_color, '#ffffff');
+  assert.equal(manifest.theme_color, '#ffffff');
+  for (const icon of manifest.icons) {
+    const src = icon.src.replace(/^\.\/app\//, '');
+    assert.equal(existsSync(join(ROOT, 'web', src)), true, `missing icon ${src}`);
+  }
 });
 
 test('mobile root showcase has the brand hero, CTA and 3 previews within 200 KB', () => {
