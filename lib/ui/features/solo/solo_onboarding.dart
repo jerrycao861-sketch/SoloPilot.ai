@@ -377,7 +377,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
             ..._slotsStep(total, assigned)
           else
             ..._rateStep(),
-          SizedBox(height: rpx(20)),
+          SizedBox(height: rpx(12)),
           Row(
             children: [
               if (_step > 0) ...[
@@ -386,8 +386,8 @@ class _OnboardingCardState extends State<OnboardingCard> {
                     label: '上一步',
                     kind: SoloButtonKind.outline,
                     onPressed: _busy ? null : _prev,
-                    height: 46,
-                    fontSize: 23,
+                    height: 96,
+                    fontSize: 28,
                   ),
                 ),
                 SizedBox(width: rpx(12)),
@@ -397,8 +397,8 @@ class _OnboardingCardState extends State<OnboardingCard> {
                 child: SoloButton(
                   label: _step == 2 ? '完成建档' : '下一步',
                   onPressed: _busy || !canNext ? null : _next,
-                  height: 46,
-                  fontSize: 23,
+                  height: 96,
+                  fontSize: 28,
                 ),
               ),
             ],

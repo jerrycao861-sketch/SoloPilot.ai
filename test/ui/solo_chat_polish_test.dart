@@ -4,6 +4,7 @@ import 'package:zhuanqiandazi/data/solo_store.dart';
 import 'package:zhuanqiandazi/ui/core/solo_pilot_mascot.dart';
 import 'package:zhuanqiandazi/ui/features/solo/solo_chat.dart';
 import 'package:zhuanqiandazi/ui/features/solo/solo_onboarding.dart';
+import 'package:zhuanqiandazi/ui/features/solo/solo_ui.dart';
 
 SoloStore _store() =>
     SoloStore(restore: false, clock: () => DateTime(2026, 12, 30, 10));
@@ -212,6 +213,45 @@ void main() {
     expect(find.textContaining('项技能 · 每周'), findsNothing);
     expect(find.text('拒接红线'), findsOneWidget);
     expect(find.text('完成建档'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('onboarding action buttons get a comfortable tap height', (
+    tester,
+  ) async {
+    await _pumpChat(tester, _store());
+    await _settleEntrance(tester);
+
+    final next = find.widgetWithText(SoloButton, '下一步');
+    expect(next, findsOneWidget);
+    expect(
+      tester.getSize(next).height,
+      greaterThanOrEqualTo(44),
+      reason: '下一步 must meet the 44px minimum tap target',
+    );
+    expect(tester.getSize(next).height, closeTo(96 * 390 / 750, 0.2));
+
+    await tester.tap(find.text('下一步'));
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump();
+    expect(
+      tester.getSize(find.widgetWithText(SoloButton, '下一步')).height,
+      greaterThanOrEqualTo(44),
+    );
+    expect(
+      tester.getSize(find.widgetWithText(SoloButton, '上一步')).height,
+      greaterThanOrEqualTo(44),
+    );
+
+    await tester.tap(find.text('下一步'));
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump();
+    expect(
+      tester.getSize(find.widgetWithText(SoloButton, '完成建档')).height,
+      greaterThanOrEqualTo(44),
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
