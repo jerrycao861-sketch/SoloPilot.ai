@@ -166,6 +166,12 @@ test('app shell covers iOS safe areas with a white canvas and re-samples Safari 
   const bodyBgAt = app.indexOf("document.body.style.background = '#ffffff';");
   assert.ok(removeAt > 0 && htmlBgAt > removeAt && bodyBgAt > htmlBgAt);
   assert.ok(app.includes("tc.setAttribute('content', '#fefefe');"));
+  assert.ok(
+    app.includes(
+      'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 62%, #ffffff 88%, #ffffff 100%)',
+    ),
+    'boot must end white for Safari bottom-toolbar sampling',
+  );
   assert.ok(app.includes("tc.setAttribute('content', '#ffffff');"));
   assert.ok(app.includes("requestAnimationFrame(function () { tc.setAttribute('content', '#ffffff'); });"));
   const manifest = JSON.parse(read('web/manifest.json'));

@@ -62,7 +62,11 @@
       position: fixed; inset: 0; z-index: 2147483647;
       display: flex; align-items: center; justify-content: center;
       padding: 24px; box-sizing: border-box;
+      /* iOS Safari 26 samples the page's bottom edge for its floating bottom
+         toolbar. Keep the warm boot glow only in the upper area and fade the
+         bottom to pure white so Safari never picks up #f6e7d3 for that chrome. */
       background:
+        linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 62%, #ffffff 88%, #ffffff 100%),
         radial-gradient(120% 90% at 50% 30%, rgba(255,214,142,.42) 0%, rgba(248,194,132,.14) 42%, rgba(248,194,132,0) 72%),
         linear-gradient(172deg, #fffdfb 0%, #fcf5ea 58%, #f6e7d3 100%);
       color: #181a1f;

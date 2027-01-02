@@ -168,6 +168,7 @@
   - 补 `<meta name="apple-mobile-web-app-capable" content="yes">` + manifest `display: standalone`：iOS Safari 顶部 `solopilot-ai.top` 地址栏是系统 UI，网页无法移除；从 Safari「分享 → 添加到主屏幕」再以图标打开即无地址栏全屏版，头像直接位于最顶部。
   - 根路径 PWA 安装：新增 `landing/manifest.json`（`start_url: ./app/?guest=1`、`scope: ./`、`display: standalone`、192/512/maskable 图标）以及 `apple-touch-icon` / `apple-mobile-web-app-capable` 元信息；根分流在 standalone 模式直接 `location.replace('./app/?guest=1#/pages/splash/splash')`。从扫码首屏「添加到主屏幕」的新图标，会无地址栏直接进对话 App；此前的旧主屏幕图标打开仍会拉最新版（HTML 网络优先 + 新哈希资源），但要拿到全屏/新安全区，建议删除旧图标后从新域重新添加。
 - **2027-01-02 晚：经营底盘主按钮加高**：`上一步 / 下一步 / 完成建档` 高度 `46 → 96rpx`（390 宽约 50px，高于 44px 最小点按区），字号 `23 → 28rpx`，按钮前间距 `20 → 12rpx`；步骤 2 按钮底边 677px、输入框顶 731px，仍在首屏无遮挡。新增 `test/ui/solo_chat_polish_test.dart` 第 3 项断言。
+- **2027-01-02 晚 Safari 底栏暖带复盘**：真机截图显示按钮已是加高版 v55（并非旧缓存），底部暖色精确为 `#F7E7D7`，说明 iOS Safari 26 的浮动底栏取样的是开屏 `#boot` 底部暖色（不是 `theme-color` 重采样能改掉的系统 chrome）。修复：保留 `#boot` 上方暖杏光，但底部 62%→88% 渐隐纯白并保持纯白到页底，从启动起页底只出现白色；`theme-color`/html/body 白色重采样继续保留。
 - **回归**：新增 `test/ui/solo_chat_polish_test.dart` 2 项（18px 对齐 / 头像底座 / 输入胶囊 / 卡片内边距；胶囊色值与信息减法、三步骤文案）与底部安全区白底 widget 测试、`tool/showcase.test.mjs` 安全区 meta/重采样断言；**55 项 Flutter + 27 项 Node 测试**全过。390×844 实测：步骤 1/2/3 排版、选中/未选、添加自定义技能、主题色切换 0 报错。
 
 ## 工程结构
