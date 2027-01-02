@@ -146,6 +146,7 @@ test('app shell covers iOS safe areas with a white canvas and re-samples Safari 
     ),
   );
   assert.ok(app.includes('<meta name="theme-color" content="#ffffff">'));
+  assert.ok(app.includes('<meta name="apple-mobile-web-app-capable" content="yes">'));
   assert.ok(
     app.includes('html, body { margin: 0; min-height: 100%; background: #ffffff; }'),
   );

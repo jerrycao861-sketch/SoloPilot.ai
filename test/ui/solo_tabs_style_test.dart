@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zhuanqiandazi/data/solo_store.dart';
@@ -65,6 +67,8 @@ void main() {
   testWidgets('tool tabs sit on the warm canvas while chat stays white', (
     tester,
   ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     clearSoloStore();
     soloStore.reset();
     tester.view.physicalSize = const Size(390, 844);
@@ -78,6 +82,9 @@ void main() {
       tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
       Colors.white,
     );
+    // The TabBar sits on the true bottom edge: no desktop-era 36rpx minimum
+    // padding is added under its labels.
+    expect(tester.getSize(find.byType(PaBottomNav)).height, lessThan(70));
 
     await tester.tap(find.text('钱包'));
     await tester.pump();

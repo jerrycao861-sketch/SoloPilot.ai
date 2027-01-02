@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../features/conversation/views/conversation_style.dart';
@@ -18,6 +20,14 @@ class PaBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = ConversationStyle.of(context);
+    // The phone UI has no extra bottom gap: the bar sits on the true viewport
+    // edge and real safe-area padding is handled by SafeArea. Only the PC
+    // site's rounded phone frame (desktop browsers) keeps the old breathing
+    // room so labels never crowd the rounded corners.
+    final desktopFrame =
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux;
     // The pure-white bottom chrome stays outside SafeArea so the TabBar's
     // backdrop runs all the way under the iOS home indicator. The warm tool
     // canvas must never leak into the bottom safe area (上白下黄).
@@ -32,10 +42,9 @@ class PaBottomNav extends StatelessWidget {
         ),
         child: SafeArea(
           top: false,
-          // 桌面官网把 H5 放进手机外框时没有系统安全区；给底部圆角留出
-          // 呼吸空间，避免最下面的 tab 文字贴住边框。有系统安全区的
-          // 真机仍按系统值走，不会被额外垫高。
-          minimum: EdgeInsets.only(bottom: rpx(36)),
+          minimum: desktopFrame
+              ? EdgeInsets.only(bottom: rpx(36))
+              : EdgeInsets.zero,
           child: SizedBox(
             height: rpx(112),
             child: Row(

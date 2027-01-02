@@ -38,6 +38,7 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
     store.addListener(_drain);
     _syncThemeColor();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncThemeColor(resample: true);
       _onPrompt();
       _drain();
     });
@@ -76,15 +77,17 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
   void _selectTab(int index) {
     if (_tab == index) return;
     setState(() => _tab = index);
-    _syncThemeColor();
+    _syncThemeColor(resample: true);
   }
 
-  void _syncThemeColor() =>
-      setBrowserThemeColor(_tab == 0 ? '#FFFFFF' : '#F7F6F3');
+  void _syncThemeColor({bool resample = false}) => setBrowserThemeColor(
+    _tab == 0 ? '#FFFFFF' : '#F7F6F3',
+    resample: resample,
+  );
 
   Future<void> _openTask(String taskId) async {
     // Task detail is gallery-white, unlike the tool tabs that open it.
-    setBrowserThemeColor('#FFFFFF');
+    setBrowserThemeColor('#FFFFFF', resample: true);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SoloTaskDetailPage(
@@ -94,12 +97,12 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
         ),
       ),
     );
-    if (mounted) _syncThemeColor();
+    if (mounted) _syncThemeColor(resample: true);
   }
 
   Future<void> _openBills() async {
     // Bills is the warm-canvas wallet detail page.
-    setBrowserThemeColor('#F7F6F3');
+    setBrowserThemeColor('#F7F6F3', resample: true);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AnimatedBuilder(
@@ -112,11 +115,11 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
         ),
       ),
     );
-    if (mounted) _syncThemeColor();
+    if (mounted) _syncThemeColor(resample: true);
   }
 
   Future<void> _openDelegation() async {
-    setBrowserThemeColor('#FFFFFF');
+    setBrowserThemeColor('#FFFFFF', resample: true);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AnimatedBuilder(
@@ -129,13 +132,13 @@ class _SoloHomeShellState extends State<SoloHomeShell> {
         ),
       ),
     );
-    if (mounted) _syncThemeColor();
+    if (mounted) _syncThemeColor(resample: true);
   }
 
   Future<void> _openAbout() async {
-    setBrowserThemeColor('#FFFFFF');
+    setBrowserThemeColor('#FFFFFF', resample: true);
     await context.push('/pages/about');
-    if (mounted) _syncThemeColor();
+    if (mounted) _syncThemeColor(resample: true);
   }
 
   void _openSlots() {

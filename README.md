@@ -162,6 +162,10 @@
 - **主对话对齐**：ListView 左右 `18`（`fromLTRB(18,20,18,22)`），快捷菜单与输入胶囊同步 18，欢迎正文、用户气泡、嵌入卡片左边缘严格对齐；顶部头像换为 52×52 圆底 `#FFFDF8` + `rgba(24,26,31,.05)` 0.5px 边 + `rgba(32,28,22,.08)` blur18/y5 轻投影；「有余 •」与开场白间隔 20px。
 - **悬浮输入胶囊**：`rgba(24,26,31,.06)` 0.5px 边 + `rgba(32,28,22,.075)` blur22/y6 悬浮阴影，外层底部留白 10px 至 TabBar。
 - **iOS 底部安全区（上白下黄）**：`app/index.html` viewport 加 `viewport-fit=cover`，`theme-color` 与 `html, body` 改 `#ffffff`，`manifest.json` 的 `background_color/theme_color` 改白；`hideBoot()` 移除遮罩后设置 html/body 内联白底，并把 `theme-color` 切 `#fefefe`→rAF 切回 `#ffffff` 强制 Safari 重采样。底部 TabBar 外层改用 `Container(color: #FFFFFF)` 包在 `SafeArea(top:false)` 外侧，安全区始终纯白；顶部 `theme-color` 在「有余」与工具 Tab/详情页/About 间动态同步（聊天/详情白，工具 Tab `#F7F6F3`）。
+- **2027-01-02 真机复测修正**：
+  - TabBar 去掉历史 `36rpx` 最小底距（`SafeArea.minimum`），贴住真实视口底部；390×844 截图 TabBar 顶线/文字整体下移约 18.7px，外层纯白 Container 结构不变。
+  - 上一版只在 `#boot` 移除时重采样；Flutter 自身开屏/登录仍是暖色，进入白色聊天后 Safari 底栏仍保留暖色。现 `SoloHomeShell` 首帧、每次 Tab/路由切页都调用 `setBrowserThemeColor(..., resample: true)`：先把 `theme-color` 切近白 `#fefefe/#fefefd` 并翻 `html/body` 内联背景，下一帧再写回目标色与白底；实测进入聊天、切钱包、切回聊天均产生 `#fefefe→#ffffff` / `#fefefd→#f7f6f3` 序列。
+  - 补 `<meta name="apple-mobile-web-app-capable" content="yes">` + manifest `display: standalone`：iOS Safari 顶部 `solopilot-ai.top` 地址栏是系统 UI，网页无法移除；从 Safari「分享 → 添加到主屏幕」再以图标打开即无地址栏全屏版，头像直接位于最顶部。
 - **回归**：新增 `test/ui/solo_chat_polish_test.dart` 2 项（18px 对齐 / 头像底座 / 输入胶囊 / 卡片内边距；胶囊色值与信息减法、三步骤文案）与底部安全区白底 widget 测试、`tool/showcase.test.mjs` 安全区 meta/重采样断言；**54 项 Flutter + 26 项 Node 测试**全过。390×844 实测：步骤 1/2/3 排版、选中/未选、添加自定义技能、主题色切换 0 报错。
 
 ## 工程结构

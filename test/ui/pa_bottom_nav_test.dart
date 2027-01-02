@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zhuanqiandazi/ui/core/pa_bottom_nav.dart';
@@ -6,6 +8,9 @@ void main() {
   testWidgets('bottom tabs keep clear of rounded screen corners', (
     tester,
   ) async {
+    // This is the PC site's rounded phone frame (desktop browser only).
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
